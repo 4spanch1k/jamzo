@@ -1,0 +1,3 @@
+https://raw.githubusercontent.com/openai/plugins/b81fd9eb0c96f5cfa06cab4479560bdec4c52592/plugins/game-studio/skills/game-playtest/SKILL.md
+https://github.com/openai/plugins/blob/b81fd9eb0c96f5cfa06cab4479560bdec4c52592/plugins/game-studio/.codex-plugin/plugin.json
+License: MIT (plugin manifest)
