@@ -1,0 +1,13 @@
+import { defineConfig } from "@playwright/test";
+
+export default defineConfig({
+  testDir: "./apps/web/e2e",
+  testMatch: "**/*.e2e.ts",
+  use: { baseURL: "http://127.0.0.1:3001", browserName: "chromium" },
+  webServer: {
+    command: "pnpm start",
+    url: "http://127.0.0.1:3001/health",
+    reuseExistingServer: false,
+    timeout: 30_000,
+  },
+});

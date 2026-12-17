@@ -1,0 +1,15 @@
+.scores { margin-top: 36px; font-weight: 700; font-size: clamp(1.2rem, 3vw, 3rem); }
+.scores div { display: grid; }
+.scores div:last-child { text-align: right; }
+.scores b { font-size: clamp(2rem, 5vw, 5rem); font-variant-numeric: tabular-nums; }
+.blue { color: #79b8ff; }
+.red { color: #ff8d7e; }
+.track { position: relative; height: clamp(32px, 5vw, 80px); border-radius: 999px; margin: 24px 0; background: linear-gradient(90deg, #397fd0, #79b8ff 47%, #e6e0d7 50%, #ff8d7e 53%, #c7483c); }
+.marker { position: absolute; top: 50%; width: 1.5em; height: 1.5em; font-size: clamp(28px, 4vw, 64px); border: 4px solid #171923; border-radius: 50%; background: #efc75a; transform: translate(-50%, -50%); transition: left .18s ease-out; }
+.pad { display: grid; place-items: center; align-content: center; gap: 16px; min-height: 55vh; text-align: center; }
+.push { width: min(80vw, 360px); aspect-ratio: 1; border-radius: 50%; font-size: clamp(2rem, 9vw, 4rem); color: #101218; }
+.pad.blue .push { background: #79b8ff; }
+.pad.red .push { background: #ff8d7e; }
+@media (prefers-reduced-motion: reduce) {
+  .marker { transition: none; }
+}

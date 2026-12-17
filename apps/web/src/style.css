@@ -1,0 +1,47 @@
+:root {
+  font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+  color: #f4f3ef;
+  background: #101218;
+  font-synthesis: none;
+}
+* { box-sizing: border-box; }
+body { margin: 0; min-width: 320px; }
+main { min-height: 100dvh; padding: clamp(16px, 3vw, 48px); }
+header, .stage-title, .scores, .actions { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+header { margin-bottom: 32px; }
+header strong { font-size: 1.35rem; letter-spacing: -.06em; }
+select, input, button, .actions a {
+  font: inherit;
+  border: 1px solid #414653;
+  border-radius: 12px;
+  padding: 12px 16px;
+  color: inherit;
+  background: #222630;
+}
+button, .actions a { cursor: pointer; touch-action: manipulation; }
+button { background: #efc75a; border-color: transparent; color: #17140d; font-weight: 750; }
+button:active { transform: scale(.98); }
+button:disabled { opacity: .45; cursor: default; }
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+.status { color: #ff9e90; font-size: .85rem; }
+.status.online { color: #8de2b4; }
+.intro, form { max-width: 640px; margin: 10vh auto; }
+form { display: grid; gap: 16px; }
+h1 { font-size: clamp(2rem, 5vw, 5rem); line-height: 1; letter-spacing: -.055em; margin: 8px 0; }
+h2, p { margin: 8px 0; }
+.eyebrow { font-size: .8rem; letter-spacing: .2em; color: #efc75a; font-weight: 700; }
+.stage { padding: clamp(20px, 4vw, 64px); background: #1b1e27; border: 1px solid #343948; border-radius: 24px; }
+.clock { font-size: clamp(1.5rem, 4vw, 4rem); font-variant-numeric: tabular-nums; }
+.details { display: flex; justify-content: space-between; gap: 20px; padding: 24px 0; }
+.actions { justify-content: flex-start; flex-wrap: wrap; margin-top: 16px; }
+.actions a { text-decoration: none; }
+.qr { text-align: center; }
+.qr svg { background: white; border: 8px solid white; border-radius: 8px; }
+.controller { padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom)); }
+.controller header { flex-wrap: wrap; }
+.error { color: #ff9e90; }
+@media (max-width: 600px) {
+  .details { flex-direction: column; }
+  .qr { align-self: flex-start; }
+  header { gap: 8px; }
+}

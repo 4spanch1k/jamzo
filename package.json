@@ -1,0 +1,28 @@
+{
+  "name": "partyverse",
+  "private": true,
+  "version": "0.1.0",
+  "packageManager": "pnpm@11.25.0",
+  "scripts": {
+    "dev": "pnpm --parallel --filter @partyverse/server --filter @partyverse/web dev",
+    "build": "pnpm --filter @partyverse/web build && pnpm --filter @partyverse/server build",
+    "start": "pnpm --filter @partyverse/server start",
+    "lint": "biome lint apps/server/src apps/server/tests apps/web/src apps/web/vite.config.ts packages/*/src games/*/src apps/web/e2e playwright.config.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm build",
+    "load": "pnpm --filter @partyverse/server load",
+    "e2e": "pnpm build && playwright test"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.11",
+    "@playwright/test": "^1.66.0",
+    "@types/node": "^24.0.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "esbuild": "^0.28.2",
+    "tsx": "^4.23.16",
+    "typescript": "~5.9.3",
+    "vitest": "^4.0.0"
+  }
+}

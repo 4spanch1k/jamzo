@@ -1,0 +1,16 @@
+{
+  "name": "@partyverse/power-battle",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./screen": "./src/screen.tsx"
+  },
+  "dependencies": {
+    "@partyverse/game-sdk": "workspace:*",
+    "zod": "^4.6.7"
+  },
+  "peerDependencies": {
+    "react": "^19.0.0"
+  }
+}
