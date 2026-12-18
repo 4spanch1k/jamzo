@@ -450,7 +450,22 @@ function makeScene(
         vec2 c=(p-vec2(12.,8.))*vec2(.061,.089);
         float falloff=1.-min(1.,dot(c,c));
         vec3 base=vec3(.22,.30,.48)*finish.a;
-        if(own>0) base=teamInk[clamp(own-1,0,3)]*(.73+.22*finish.b)+vec3(.040,.041,.052)*finish.b*finish.b;
+        // World-locked screenprinting: circles, slashes, bars and diamonds remain
+        // distinguishable when projection washes out team colours. Derivatives are
+        // evaluated before the owner branch so paint boundaries cannot shimmer.
+        vec2 motif=fract(p*.80)-.5;
+        vec2 px=fwidth(p)*.80;
+        float aa=max(.014,max(px.x,px.y)*.55);
+        if(own>0){
+          float distanceToMark;
+          if(own==1) distanceToMark=length(motif)-.115;
+          else if(own==2) distanceToMark=max(abs(motif.x+motif.y)*.707-.058,abs(motif.x-motif.y)*.707-.25);
+          else if(own==3) distanceToMark=max(abs(motif.x)-.235,abs(motif.y)-.063);
+          else distanceToMark=abs(motif.x)+abs(motif.y)-.225;
+          float stamp=1.-smoothstep(-aa,aa,distanceToMark);
+          base=teamInk[clamp(own-1,0,3)]*(.73+.22*finish.b)+vec3(.040,.041,.052)*finish.b*finish.b;
+          base*=1.-.55*stamp;
+        }
         gl_FragColor=vec4(base*(.81+.19*falloff),1.);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -494,13 +509,38 @@ function makeScene(
   }
   drawTiles(neutral);
 
-  const shadowMaterial = new T.MeshBasicMaterial({
-    color: "#181123",
+  // A single batched contact decal, replacing (not overlaying) the old shadow.
+  // Its dark keyline separates the skater from its own ink; its lit point shows
+  // their smoothed heading, including with motion effects disabled.
+  const shadowMaterial = new T.ShaderMaterial({
     transparent: true,
-    opacity: 0.34,
     depthWrite: false,
+    vertexShader: `
+      varying vec2 markerUv;
+      void main(){
+        markerUv=vec2(uv.x,1.-uv.y)*2.-1.;
+        gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);
+      }`,
+    fragmentShader: `
+      varying vec2 markerUv;
+      void main(){
+        vec2 q=markerUv;
+        float radius=length(q);
+        float ring=abs(radius-.62)-.080;
+        // Implicit isosceles triangle, pointing along local +Z.
+        float tip=max(.37-q.y,abs(q.x)*1.78+q.y-.96);
+        float symbol=min(ring,tip);
+        float aa=clamp(max(fwidth(q.x),fwidth(q.y))*.65,.012,.15);
+        float light=1.-smoothstep(-aa,aa,symbol);
+        float key=1.-smoothstep(.025-aa,.11+aa,symbol);
+        float contact=(1.-smoothstep(.07,.65,radius))*.40;
+        float opacity=max(contact,key*.93);
+        gl_FragColor=vec4(mix(vec3(.006,.013,.029),vec3(.86,.95,1.),light),opacity);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`,
   });
-  const shadow = new T.InstancedMesh(new T.CircleGeometry(1, 16), shadowMaterial, capacity);
+  const shadow = new T.InstancedMesh(new T.CircleGeometry(1, 16).rotateX(-Math.PI / 2), shadowMaterial, capacity);
   shadow.frustumCulled = false;
   shadow.renderOrder = 1;
   scene.add(shadow);
@@ -821,6 +861,9 @@ function makeScene(
     }
     const players = round?.players ?? [];
     const count = Math.min(capacity, players.length);
+    // At the full 300-avatar capacity a one-tile badge per player hides the
+    // very territory it identifies. Taper its physical footprint in a crowd.
+    const badgeScale = 1 - .27 * Math.min(1, Math.max(0, (count - 24) / 120));
     const trailTick = now - trailTime > 54;
     if (trailTick) trailTime = now;
     let trailCount = 0;
@@ -858,7 +901,7 @@ function makeScene(
         prevColor[i] = color;
         recolor = true;
       }
-      shadow.setMatrixAt(i, transform(draw.x, 0.075, draw.z, 0.37, 0.29, 1, -Math.PI * 0.5));
+      shadow.setMatrixAt(i, transform(draw.x, 0.084, draw.z, 0.82 * badgeScale, 1, 0.96 * badgeScale, 0, draw.angle));
       if (!reducedMotion && trailTick) {
         if (travel > 0.036) draw.tail.unshift({ x: draw.x, z: draw.z });
         else draw.tail.shift();
@@ -973,10 +1016,16 @@ const css = `
 .jam-color__team { display:flex; align-items:center; gap:8px; padding:8px 11px; background:#160e2bcf; border:1px solid #ecdfff34;
   border-radius:11px; overflow:hidden; min-width:0; box-shadow:0 4px 11px #160c22a0; font-weight:750; font-size:12px; }
 .jam-color__team span { display:block; width:8px; height:8px; border-radius:999px; flex:none; box-shadow:0 0 9px currentColor; background:currentColor; }
+/* Same physical glyphs as the four court screenprints. */
+.jam-color__team [data-ink="2"], .jam-color__map i[data-ink="2"]::before { border-radius:12%; transform:rotate(-45deg) scaleY(.46); }
+.jam-color__team [data-ink="3"], .jam-color__map i[data-ink="3"]::before { border-radius:12%; transform:scaleY(.42); }
+.jam-color__team [data-ink="4"], .jam-color__map i[data-ink="4"]::before { border-radius:4%; transform:rotate(45deg) scale(.85); }
 .jam-color__team b { margin-left:auto; font-size:16px; font-variant-numeric:tabular-nums; font-weight:900; }
 .jam-color__caption { position:absolute; z-index:1; bottom:57px; left:0; right:0; text-align:center; color:#d9c5f0; font-size:11px; font-weight:750; pointer-events:none; }
 .jam-color__map { position:absolute; inset:118px 20px 75px; display:grid; grid-template-columns:repeat(24,1fr); grid-template-rows:repeat(16,1fr); gap:1px; background:#211a3b; border:2px solid #7d68a2; overflow:hidden; }
-.jam-color__map i { border-radius:2px; }
+.jam-color__map i { border-radius:2px; display:grid; place-items:center; }
+.jam-color__map i[data-ink]:not([data-ink="0"])::before { content:""; width:27%; aspect-ratio:1; background:#111628a8; }
+.jam-color__map i[data-ink="1"]::before { border-radius:50%; }
 .jam-color__map [data-skater],.jam-color__map [data-pickup] { position:absolute; width:clamp(5px,1.1vw,13px); aspect-ratio:1; box-sizing:border-box; pointer-events:none; transform:translate(-50%,-50%); border:2px solid white; border-radius:50%; box-shadow:0 1px 3px #181225; }
 .jam-color__map [data-pickup] { background:#ffbf40; transform:translate(-50%,-50%) rotate(45deg); border-radius:2px; }
 @media (min-width:1100px) { .jam-color { min-height:650px; } }
@@ -1042,7 +1091,7 @@ export default function ColorWar({ room, language, seconds }: Props) {
       {fallback && (
         <div className="jam-color__map" role="img" aria-label={text.map} title={text.light}>
           {grid.map(({ x, y }) => (
-            <i key={`${x},${y}`} style={{ background: palette[Number(cells[y * width + x])] }} />
+            <i key={`${x},${y}`} data-ink={cells[y * width + x]} style={{ background: palette[Number(cells[y * width + x])] }} />
           ))}
           {state?.bonus.active && (
             <span
@@ -1070,7 +1119,7 @@ export default function ColorWar({ room, language, seconds }: Props) {
       <div className="jam-color__score">
         {teams.map((team, i) => (
           <div className="jam-color__team" key={team}>
-            <span style={{ color: palette[i + 1] }} aria-hidden="true" />
+            <span data-ink={i + 1} style={{ color: palette[i + 1] }} aria-hidden="true" />
             {text.teams[i]}
             <b>{counts[i + 1]}</b>
           </div>
