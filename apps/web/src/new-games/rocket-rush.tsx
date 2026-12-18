@@ -889,6 +889,8 @@ function mountScene(
 		tracked = false,
 		w = 1,
 		h = 1;
+	// Outer pad centers are ±15.6; reserve a 40-unit field for the four hulls.
+	const laneFitDistance = 20 / Math.tan((camera.fov * Math.PI) / 360);
 	const resize = () => {
 		padDrawn = false;
 		const box = canvas.getBoundingClientRect();
@@ -984,7 +986,10 @@ function mountScene(
 		easedLead += (maxFrac - easedLead) * sf;
 		const altitude = easedLead * 145;
 		const centerY = altitude - 0.46 * spread;
-		const distance = Math.max(43 + spread * 0.72, 47 / Math.max(0.3, w / h));
+		const distance = Math.max(
+			43 + spread * 0.72,
+			laneFitDistance / Math.max(0.24, w / h),
+		);
 		const dogleg = reduced ? 0 : Math.sin(easedLead * Math.PI) * 2.8;
 		camera.position.set(
 			5.2 + dogleg,
@@ -1145,6 +1150,11 @@ export default function RocketRush({ room, language, seconds }: Props) {
  .jr-bottom{position:absolute;bottom:0;left:0;right:0;padding:20px clamp(10px,2.4cqw,30px) clamp(10px,1.8cqw,22px);background:linear-gradient(transparent,#0a172ade 78%);pointer-events:none}
  .jr-lanes{display:grid;grid-template-columns:repeat(4,1fr);gap:clamp(5px,1.9cqw,25px);color:#fff}.jr-lane{min-width:0;padding-top:5px}.jr-meter{position:relative;height:3px;background:#d4def24b;overflow:hidden}.jr-meter i{display:block;height:100%;min-width:4px}.jr-readout{display:flex;align-items:center;justify-content:space-between;gap:4px;white-space:nowrap;margin:7px 0 0;font:700 clamp(9px,1.05cqw,15px)/1.1 ui-monospace,monospace}.jr-readout b{letter-spacing:.12em}.jr-unit{font-size:.8em;color:#c1cfdf}
  .jr-error{position:absolute;inset:40% 0 auto;padding:1rem;text-align:center;background:#162841}.jr-offline{font-size:11px;color:#e2e8f0;margin:0 0 8px}
+ /* A live host can be opened on a phone, not just the TV/projector.
+    Preserve a broadcast window; a 72vh portrait stage exposed matte edge
+    pixels beneath the real pad and clipped both outside racers. */
+ @media(max-width:600px){.jamzo-rocket{height:auto;aspect-ratio:4/3;max-height:72svh}}
+ @container(max-width:360px){.jr-readout b{letter-spacing:0;font-size:clamp(7px,2.35cqw,9px)}}
  @container(max-width:520px){.jr-readout{flex-direction:column;align-items:flex-start;gap:4px}.jr-sign small,.jr-time small{letter-spacing:.045em}.jr-bottom{padding-top:12px}}
  `}</style>
 			<Horizon layer={day} src="/rocket-rush/steppe-dawn.webp" />

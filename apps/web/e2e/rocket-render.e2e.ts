@@ -45,6 +45,43 @@ test("Rocket Rush | four independent controllers, rendered frames and pacing", a
 			body: await scene.screenshot(),
 			contentType: "image/png",
 		});
+		// Parked frames are cached. Check both CSS AND the adaptive WebGL
+		// buffer rather than mistaking a resized/misaligned bitmap for a redraw.
+		const canvas = scene.locator("canvas");
+		const frameSize = () =>
+			canvas.evaluate((c: HTMLCanvasElement) => {
+				const { width, height } = c.getBoundingClientRect();
+				const scale = c.width / width;
+				return {
+					width: Math.round(width),
+					height: Math.round(height),
+					ready:
+						scale >= 0.69 &&
+						scale <= 1.01 &&
+						Math.abs(scale - c.height / height) < 0.01,
+				};
+			});
+		await expect.poll(async () => (await frameSize()).ready).toBe(true);
+		const wide = await frameSize();
+		await host.setViewportSize({ width: 390, height: 844 });
+		await expect
+			.poll(
+				async () => {
+					const { width, height, ready } = await frameSize();
+					return (
+						ready && width < wide.width && width <= 390 && width / height >= 1.3
+					);
+				},
+				{ timeout: 10_000 },
+			)
+			.toBe(true);
+		await expect(canvas).toHaveAttribute("aria-label", "Launchpad");
+		await info.attach("pad-narrow", {
+			body: await scene.screenshot(),
+			contentType: "image/png",
+		});
+		await host.setViewportSize({ width: 1440, height: 900 });
+		await expect.poll(frameSize, { timeout: 10_000 }).toEqual(wide);
 		const crew = ["Blue", "Red", "Yellow", "Green"];
 		const phones = clients.slice(1);
 		const crewOf = async (phone: Page) =>
@@ -74,7 +111,6 @@ test("Rocket Rush | four independent controllers, rendered frames and pacing", a
 				205 + 25 * i,
 			);
 		}
-		const canvas = scene.locator("canvas");
 		await canvas.evaluate((element) => {
 			const phase = () => element.getAttribute("aria-label") ?? "";
 			const seen = [phase()];
@@ -90,15 +126,11 @@ test("Rocket Rush | four independent controllers, rendered frames and pacing", a
 		});
 		// Start watching both stages BEFORE the first thrust. Neither screenshot
 		// nor the six-second pacing window is allowed to postpone the orbit watcher.
-		await scene.scrollIntoViewIfNeeded();
-		const clip = await scene.boundingBox();
-		if (!clip) throw new Error("Host scene has no capture bounds");
-		const region = clip;
 		async function capture(label: string, tag: string) {
 			const atStage = scene.locator(`canvas[aria-label="${label}"]`);
 			await atStage.waitFor({ timeout: 58_000 });
 			const before = await canvas.getAttribute("aria-label");
-			const image = await host.screenshot({ clip: region });
+			const image = await scene.screenshot();
 			const after = await canvas.getAttribute("aria-label");
 			// A busy software GPU can advance across a transition during readback.
 			// Preserve the real image and its window; do not label it a pure phase.
