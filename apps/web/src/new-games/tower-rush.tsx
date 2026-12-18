@@ -459,9 +459,47 @@ function addSky(scene: T.Scene) {
 	scene.add(sky);
 	return sky;
 }
+// A city block in plan: inset paving, loading bays, service lane and planted verges.
+// All detail stays on the existing ground draw and mipmaps away towards the skyline.
+function serviceBlockSurface() {
+	const canvas = document.createElement("canvas");
+	canvas.width = canvas.height = 512;
+	const g = canvas.getContext("2d");
+	if (!g) return;
+	const rect = (color: string, x: number, y: number, w: number, h: number) => {
+		g.fillStyle = color;
+		g.fillRect(x, y, w, h);
+	};
+	rect("#49534b", 0, 0, 512, 512);
+	rect("#6c6d63", 31, 62, 407, 397);
+	rect("#595c5b", 36, 67, 397, 387);
+	rect("#343c42", 0, 0, 512, 42);
+	rect("#333a3f", 454, 0, 44, 512);
+	for (let i = 0; i < 512; i += 41) {
+		rect("#8b8979", i, 20, 19, 1.5);
+		rect("#8b8979", 475, i, 1.5, 19);
+	}
+	for (let i = 0; i < 9; i++) {
+		rect("#a09b83", 51 + i * 31, 82, 1.8, 54);
+		rect("#53584c", 52 + i * 31, 81, 19, 3);
+	}
+	rect("#485443", 53, 342, 260, 91);
+	const rng = random(491);
+	for (let i = 0; i < 12000; i++) {
+		const x = rng() * 512,
+			y = rng() * 512;
+		rect(i % 2 ? "#ffffff0b" : "#10162115", x, y, 1 + rng() * 4, 1.5);
+	}
+	const map = new T.CanvasTexture(canvas);
+	map.colorSpace = T.SRGBColorSpace;
+	map.wrapS = map.wrapT = T.RepeatWrapping;
+	map.repeat.set(8, 8);
+	map.anisotropy = 2;
+	return map;
+}
 function addCity(scene: T.Scene) {
 	const rng = random(83038);
-	const backdropMap = paintFacade("#99a7dc", 3135);
+	const backdropMap = paintFacade("#c5c1ac", 3135);
 	if (backdropMap) {
 		backdropMap.wrapT = T.RepeatWrapping;
 		backdropMap.repeat.y = 7;
@@ -469,10 +507,10 @@ function addCity(scene: T.Scene) {
 	// Distant planar facades have constant normals. Vertex lighting retains the
 	// reflections baked into their atlas without a costly per-fragment PBR pass.
 	const wall = new T.MeshLambertMaterial({
-		color: "#8c98bd",
+		color: "#c3c3bd",
 		map: backdropMap,
 		emissiveMap: backdropMap,
-		emissive: "#809ed4",
+		emissive: "#bd9c84",
 		emissiveIntensity: 0.26,
 	});
 	const roofs = material("#394777", 0.28, 0.57);
@@ -490,6 +528,14 @@ function addCity(scene: T.Scene) {
 	shell.clearGroups();
 	shell.addGroup(0, 24, 0);
 	shell.addGroup(24, 6, 1);
+	const facadeTints = [
+		"#af9f8e",
+		"#9aabb1",
+		"#b6aca1",
+		"#869298",
+		"#a58d7c",
+		"#b8b3a4",
+	];
 	const city = new T.InstancedMesh(shell, [wall, roofs], 95);
 	for (let i = 0; i < 95; i++) {
 		const band = i % 5,
@@ -505,11 +551,16 @@ function addCity(scene: T.Scene) {
 		city.setMatrixAt(i, dummy.matrix);
 		city.setColorAt(
 			i,
-			new T.Color().setHSL(0.58 + rng() * 0.12, 0.23, 0.35 + rng() * 0.5),
+			new T.Color(
+				facadeTints[Math.floor(rng() * facadeTints.length)],
+			).multiplyScalar(0.8 + rng() * 0.45),
 		);
 	}
 	scene.add(city);
-	const ground = material("#494751", 0.18, 0.84);
+	const ground = new T.MeshLambertMaterial({
+		color: "#aeb8b6",
+		map: serviceBlockSurface(),
+	});
 	box(scene, ground, 0, -0.39, 7, 153, 0.6, 142);
 	const drive = new T.MeshLambertMaterial({
 		color: "#a0a3ae",
