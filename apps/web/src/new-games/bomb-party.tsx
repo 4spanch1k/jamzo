@@ -29,8 +29,8 @@ const words = {
 		round: "Раунд",
 		waiting: "Ждём игроков",
 		holding: "Звезда у игрока",
-		passing: "Звезда в игре",
-		popped: "Хлоп!",
+		from: "Передача от",
+		popped: "Хлоп! Вне игры",
 		finish: "Игра окончена",
 		passes: "Передачи",
 		players: "В игре",
@@ -46,8 +46,8 @@ const words = {
 		round: "Раунд",
 		waiting: "Ойыншыларды күтеміз",
 		holding: "Жұлдыз осы ойыншыда",
-		passing: "Жұлдыз ойында",
-		popped: "Тарс!",
+		from: "Жұлдызды берген:",
+		popped: "Тарс! Ойыннан шықты",
 		finish: "Ойын аяқталды",
 		passes: "Беріліс",
 		players: "Ойында",
@@ -63,8 +63,8 @@ const words = {
 		round: "Round",
 		waiting: "Waiting for players",
 		holding: "Holding the star",
-		passing: "Star in play",
-		popped: "Pop!",
+		from: "Pass from",
+		popped: "Pop! Out this round",
 		finish: "Game over",
 		passes: "Passes",
 		players: "In play",
@@ -855,8 +855,21 @@ export default function BombPartyStage({ room, language }: StageProps) {
 	}, []);
 	const text = words[language];
 	const holder = game?.players.find(({ id }) => id === game.holderId);
-	const playerName =
-		holder && room.players?.find(({ id }) => id === holder.id)?.name;
+	// Only use the last public event: this callout never tracks or estimates the hidden fuse.
+	const event = game?.lastEvent;
+	const participantName = (id?: string | null) => {
+		if (!id) return undefined;
+		const member = game?.players.find((p) => p.id === id);
+		return (
+			room.players?.find((p) => p.id === id)?.name ??
+			(member && text.teams[member.team])
+		);
+	};
+	const sender =
+		event?.kind === "pass" ? participantName(event.fromId) : undefined;
+	const isPop = game?.phase === "pop";
+	const isPass = game?.phase === "live" && !!sender;
+	const mark = isPop ? "✹" : isPass ? "→" : "★";
 	const alive = game?.players.filter(({ alive }) => alive) ?? [];
 	const counts =
 		game && game.players.length > 14
@@ -871,13 +884,15 @@ export default function BombPartyStage({ room, language }: StageProps) {
 			? text.popped
 			: game.phase === "finished"
 				? text.finish
-				: text.passing;
+				: isPass
+					? `${text.from} ${sender}`
+					: text.holding;
 	const detail =
 		game?.phase === "finished" && game.winningTeams.length > 0
 			? game.winningTeams.map((team) => text.teams[team]).join(" · ")
-			: holder && game?.phase === "live"
-				? (playerName ?? text.teams[holder.team])
-				: undefined;
+			: isPop
+				? participantName(event?.playerId)
+				: participantName(holder?.id);
 	return (
 		<section className="bp-broadcast" aria-labelledby="bp-title">
 			<style>{`
@@ -893,9 +908,15 @@ export default function BombPartyStage({ room, language }: StageProps) {
         .bp-round { margin:0; padding:.53em .88em; border-radius:44px; font-weight:800;
           font-size:clamp(11px,1.4cqw,18px); background:#512760; color:#fff0fa; white-space:nowrap; font-variant-numeric:tabular-nums; }
         .bp-bottom { bottom:clamp(13px,2.2cqw,32px); align-items:end; }
-        .bp-state p { margin:0; }
-        .bp-state p:first-child { font-weight:850; font-size:clamp(19px,2.55cqw,35px); line-height:1.02; letter-spacing:-.022em; }
-        .bp-state p:last-child:not(:first-child) { margin-top:.32em; color:#ffc6e8; font-weight:700; font-size:clamp(12px,1.6cqw,19px); }
+        .bp-state { min-width:0; display:flex; align-items:center; gap:clamp(7px,1.15cqw,14px); }
+        .bp-copy { min-width:0; }
+        .bp-ticket { flex:none; display:grid; place-items:center; width:clamp(32px,4.6cqw,58px); aspect-ratio:1;
+          border:2px solid #fff0ba; border-radius:36%; color:#462343; background:linear-gradient(145deg,#fff8d0,#ffc96a);
+          box-shadow:0 3px 0 #b8716e; font:900 clamp(22px,3.2cqw,44px)/1 system-ui; }
+        .bp-state[data-event="pop"] .bp-ticket { color:#4a2047; background:#ffd9e5; border-color:#fff2f5; }
+        .bp-state p { margin:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+        .bp-state p:first-child { color:#ffe4ec; font-weight:770; font-size:clamp(12px,1.55cqw,21px); line-height:1.13; }
+        .bp-state p:last-child { margin-top:.05em; font-weight:900; font-size:clamp(21px,3.1cqw,43px); line-height:1.08; letter-spacing:-.025em; text-shadow:0 2px 2px #23122b; }
         .bp-stats { display:flex; gap:clamp(12px,2.2cqw,28px); margin:0; font-variant-numeric:tabular-nums; text-align:right; }
         .bp-stats dt { color:#ffd1ef; font-size:clamp(10px,1.3cqw,16px); }
         .bp-stats dd { color:#fff5fb; margin:0; font-weight:870; font-size:clamp(20px,3.1cqw,43px); line-height:.95; }
@@ -933,14 +954,22 @@ export default function BombPartyStage({ room, language }: StageProps) {
 				<div
 					className="bp-state"
 					role="status"
-					aria-label={holder ? `${text.holding}: ${detail}` : undefined}
+					aria-atomic="true"
+					data-event={isPop ? "pop" : isPass ? "pass" : game?.phase}
 				>
-					<p>{headline}</p>
-					{detail && (
-						<p style={holder ? { color: tints[holder.team] } : undefined}>
-							{detail}
-						</p>
+					{game && (
+						<span className="bp-ticket" aria-hidden="true">
+							{mark}
+						</span>
 					)}
+					<div className="bp-copy">
+						<p>{headline}</p>
+						{detail && (
+							<p style={holder ? { color: tints[holder.team] } : undefined}>
+								{detail}
+							</p>
+						)}
+					</div>
 				</div>
 				{game && (
 					<dl className="bp-stats">
