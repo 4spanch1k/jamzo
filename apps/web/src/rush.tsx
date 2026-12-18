@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
 	boost,
 	finish,
@@ -8,10 +8,11 @@ import {
 	startRace,
 	status,
 	steer,
-	tick,
 } from "../../../games/almaty-rush/src/race";
+import { soloClock } from "../../../games/almaty-rush/src/solo-clock";
 import "./rush.css";
 import { Circuit } from "./rush-scene";
+import { RushMark, RaceCourse } from "./rush-broadcast";
 
 const copy = {
 	ru: {
@@ -109,34 +110,46 @@ const copy = {
 export function RushPage() {
 	const lang = new URLSearchParams(location.search).get("lang");
 	const t = copy[lang === "en" || lang === "kk" ? lang : "ru"];
-	const race = useRef(startRace());
-	const [frame, setFrame] = useState(race.current);
+	const [frame, setFrame] = useState(startRace);
+	const race = useRef(frame);
+	const liveFrame = useRef(frame);
+	const clock = useRef<ReturnType<typeof soloClock> | null>(null);
 	const [run, setRun] = useState(0);
 	const [graphicsFailed, setGraphicsFailed] = useState(false);
 	const phase = run ? status(frame) : "ready";
 	function start() {
 		race.current = startRace();
-		setFrame({ ...race.current });
+		clock.current = soloClock(race.current, performance.now());
+		liveFrame.current = race.current;
+		setFrame(race.current);
 		setRun((n) => n + 1);
 	}
+	const drive = useCallback((action: "boost" | -1 | 1) => {
+		if (document.hidden || !clock.current) return;
+		// Do not apply a steering command retroactively to earlier missed frames.
+		clock.current.advance(performance.now());
+		if (action === "boost") boost(race.current);
+		else steer(race.current, action);
+		liveFrame.current = { ...race.current };
+		setFrame(liveFrame.current);
+	}, []);
 	useEffect(() => {
-		if (!run) return;
-		let id = 0,
-			prev = 0,
-			accumulated = 0;
-		function draw(now: number) {
-			if (prev) accumulated += Math.min((now - prev) / 1000, 0.1);
-			prev = now;
-			while (accumulated >= 1 / 60) {
-				tick(race.current);
-				accumulated -= 1 / 60;
+		const timeline = clock.current;
+		if (!run || !timeline) return;
+		let id = 0, lastHud = -Infinity;
+		const draw = (now: number) => {
+			if (!document.hidden && timeline.advance(now)) {
+				liveFrame.current = { ...race.current };
+				// The clock displays tenths; the canvas still receives every physics update.
+				if (now - lastHud >= 100 || status(race.current) !== "racing") {
+					setFrame(liveFrame.current);
+					lastHud = now;
+				}
 			}
-			setFrame({ ...race.current });
 			if (status(race.current) === "racing") id = requestAnimationFrame(draw);
-		}
+		};
 		const visibility = () => {
-			prev = 0;
-			accumulated = 0;
+			if (!document.hidden) timeline.resume(performance.now());
 		};
 		function onKey(e: KeyboardEvent) {
 			if (
@@ -160,8 +173,7 @@ export function RushPage() {
 				return;
 			e.preventDefault();
 			if (e.repeat) return;
-			if (e.code === "Space") boost(race.current);
-			else steer(race.current, e.code === "ArrowLeft" ? -1 : 1);
+			drive(e.code === "Space" ? "boost" : e.code === "ArrowLeft" ? -1 : 1);
 		}
 		id = requestAnimationFrame(draw);
 		document.addEventListener("visibilitychange", visibility);
@@ -171,7 +183,7 @@ export function RushPage() {
 			document.removeEventListener("visibilitychange", visibility);
 			window.removeEventListener("keydown", onKey);
 		};
-	}, [run]);
+	}, [run, drive]);
 	const standings = [
 		{
 			id: 0,
@@ -193,6 +205,7 @@ export function RushPage() {
 			<div className="rush-scene">
 				<Circuit
 					race={frame}
+					liveRace={liveFrame}
 					label={t.track}
 					failed={graphicsFailed}
 					onFailed={setGraphicsFailed}
@@ -206,27 +219,7 @@ export function RushPage() {
 				/>
 				<div className="rush-overlay">
 					<div className="rush-grid-leaders">
-						<h1 className="rush-mark" aria-label="Almaty Rush">
-							<svg viewBox="0 0 242 68" aria-hidden="true" focusable="false">
-								<path
-									d="M2 65L46 35l18 1 30-26 18 11L143 3l65 35 23 8-39-6-47-32-28 18 13 13-21-9-18-13-32 26-12-4L2 65z"
-									fill="currentColor"
-								/>
-								<path
-									d="m74 56 23-30 13 14-14-6zm45-4 25-29 27 17-24-11-12 8 7 2z"
-									fill="currentColor"
-								/>
-							</svg>
-							<span aria-hidden="true">
-								ALMATY
-								<strong>
-									RUSH
-									<span className="rush-mark-checks">
-										▰<br />▰
-									</span>
-								</strong>
-							</span>
-						</h1>
+						<RushMark />
 						<ol aria-label={t.standings} className="rush-leaderboard">
 							{standings.map((driver, i) => (
 								<li
@@ -322,7 +315,7 @@ export function RushPage() {
 							<button
 								type="button"
 								aria-label={t.left}
-								onClick={() => steer(race.current, -1)}
+								onClick={() => drive(-1)}
 							>
 								←
 							</button>
@@ -330,7 +323,7 @@ export function RushPage() {
 								type="button"
 								className="rush-boost"
 								disabled={!frame.charges || frame.turbo > 0 || frame.impact > 0}
-								onClick={() => boost(race.current)}
+								onClick={() => drive("boost")}
 							>
 								<svg
 									viewBox="0 0 12 16"
@@ -349,7 +342,7 @@ export function RushPage() {
 							<button
 								type="button"
 								aria-label={t.right}
-								onClick={() => steer(race.current, 1)}
+								onClick={() => drive(1)}
 							>
 								→
 							</button>
@@ -373,64 +366,5 @@ export function RushPage() {
 				<p className="rush-help">{t.keys}</p>
 			</div>
 		</main>
-	);
-}
-
-function RaceCourse({ distance, label }: { distance: number; label: string }) {
-	const ratio = Math.max(0, Math.min(1, distance / finish));
-	return (
-		<div className="rush-course">
-			<svg
-				className="rush-course-peaks"
-				viewBox="0 0 125 56"
-				aria-hidden="true"
-				focusable="false"
-			>
-				<path
-					fill="currentColor"
-					d="M0 56 24 32l10 9L60 9l16 19 11-11 37 39H0zm6-4h108L87 22 76 35 61 17 35 47l-10-9L6 52z"
-				/>
-			</svg>
-			<div className="rush-course-inner">
-				<progress
-					className="rush-progress"
-					aria-label={label}
-					value={distance}
-					max={finish}
-				/>
-				{Array.from({ length: lapCount }, (_, i) => i / lapCount).map(
-					(point) => (
-						<span
-							className="rush-checkpoint"
-							data-passed={ratio >= point || undefined}
-							style={{ left: `${point * 100}%` }}
-							key={point}
-							aria-hidden="true"
-						/>
-					),
-				)}
-				<span
-					className="rush-tracker"
-					style={{ left: `${ratio * 100}%` }}
-					aria-hidden="true"
-				/>
-			</div>
-			<svg
-				className="rush-finish-flag"
-				viewBox="0 0 56 47"
-				aria-hidden="true"
-				focusable="false"
-			>
-				<path fill="currentColor" d="M12 2h44l-8 31H16l-3 12H1L12 2Z" />
-				<path
-					fill="#f9f5ff"
-					d="m16 8 31 1-5 18-30-1 4-18Zm-1 2-8 29h3l8-29h-3Z"
-				/>
-				<path
-					fill="currentColor"
-					d="m22 8 6 .2-1.6 6-6-.2L22 8Zm11.9.4 6.1.2-1.7 6-6.1-.2 1.7-6ZM15 13.7l5.4.3-1.5 5.8-5.5-.2 1.6-5.9Zm11.4.5 6 .2-1.8 5.9-6-.2 1.8-5.9Zm11.8.4 6 .2-1.7 5.9-6.1-.1 1.8-6ZM19 19.8l5.6.3-1.5 6.1-5.7-.2 1.6-6.2Zm11.6.5 5.8.3-1.6 6.2-6.1-.3 1.9-6.2Z"
-				/>
-			</svg>
-		</div>
 	);
 }

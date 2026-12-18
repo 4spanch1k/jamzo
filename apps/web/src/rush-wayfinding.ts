@@ -39,7 +39,9 @@ export function addRushWayfinding(scene: T.Scene, place: Place) {
 		if (side === 0) ctx.scale(-1, 1);
 		ctx.fillStyle = "#211832";
 		ctx.fillRect(0, 0, 512, 256);
-		ctx.fillStyle = "#ed9cff";
+		ctx.fillStyle = "#ffe1ff";
+		ctx.shadowColor = "#fa43ff";
+		ctx.shadowBlur = 22;
 		for (const x of [25, 175, 325]) {
 			ctx.beginPath();
 			ctx.moveTo(x, 41);
@@ -55,7 +57,7 @@ export function addRushWayfinding(scene: T.Scene, place: Place) {
 	const map = new T.CanvasTexture(atlas);
 	map.colorSpace = T.SRGBColorSpace;
 	map.anisotropy = 4;
-	const face = new T.MeshBasicMaterial({ map });
+	const face = new T.MeshBasicMaterial({ map, toneMapped: false });
 	const city: T.Matrix4[] = [],
 		left: T.Matrix4[] = [],
 		right: T.Matrix4[] = [],
@@ -76,6 +78,17 @@ export function addRushWayfinding(scene: T.Scene, place: Place) {
 		cursor.scale.set(0.12, poleHeight, 0.12);
 		cursor.updateMatrix();
 		posts.push(cursor.matrix.clone());
+	}
+	// Low LED plates run along the inside face of both rails. They share the bend
+	// sign batches and point along the race direction, not across the driving lane.
+	for (let m = 3; m < lapLength; m += 16) {
+		for (const side of [-1, 1]) {
+			place(cursor, m, side * 7.17, 0.51);
+			cursor.rotation.y -= side * Math.PI / 2;
+			cursor.scale.set(3.4, 0.66, 1);
+			cursor.updateMatrix();
+			(side < 0 ? right : left).push(cursor.matrix.clone());
+		}
 	}
 	for (const m of [29, 153]) sign(m, -1, true, city);
 	for (let m = 48; m < lapLength; m += 22) {

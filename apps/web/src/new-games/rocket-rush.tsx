@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import * as T from "three";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import type {
 	RocketSnapshot,
 	RocketTeam,
@@ -126,6 +127,7 @@ function builder(parent: T.Object3D) {
 	const cube = new T.BoxGeometry(),
 		cylinder = new T.CylinderGeometry(1, 1, 1, 16),
 		ball = new T.SphereGeometry(1, 14, 10);
+	const strut = new T.CylinderGeometry(1, 1, 1, 6, 1, true);
 	const queue = new Map<T.BufferGeometry, Map<T.Material, T.Matrix4[]>>();
 	const o = new T.Object3D(),
 		axis = v(0, 1, 0);
@@ -184,7 +186,7 @@ function builder(parent: T.Object3D) {
 				l = along.length(),
 				mid = a.clone().add(b).multiplyScalar(0.5);
 			stamp(
-				cylinder,
+				strut,
 				m,
 				mid.x,
 				mid.y,
@@ -206,7 +208,8 @@ function builder(parent: T.Object3D) {
 					inst.receiveShadow = true;
 					parent.add(inst);
 				}
-			for (const g of [cube, cylinder, ball]) if (!queue.has(g)) g.dispose();
+			for (const g of [cube, cylinder, ball, strut])
+				if (!queue.has(g)) g.dispose();
 		},
 	};
 }
@@ -233,11 +236,150 @@ function latch(parent: T.Object3D, profile: number[][], mat: T.Material) {
 		mat,
 	);
 }
-function makeRocket(index: number) {
+// Static rigid pieces share vertex colours in one batch; no CPU/GPU per-rivet draws.
+function batchRigid(root: T.Group, material: T.Material) {
+	root.updateWorldMatrix(true, true);
+	const parts: T.BufferGeometry[] = [],
+		old = new Set<T.BufferGeometry>(),
+		retired = new Set<T.Material>(),
+		remove: T.Mesh[] = [];
+	const inst = new T.Matrix4(),
+		local = new T.Matrix4(),
+		inverse = root.matrixWorld.clone().invert();
+	root.traverse((obj) => {
+		if (!(obj instanceof T.Mesh) || Array.isArray(obj.material)) return;
+		const m = obj.material as T.MeshStandardMaterial;
+		if (m.transparent || m.map || !m.color) return;
+		old.add(obj.geometry);
+		retired.add(m);
+		remove.push(obj);
+		for (let k = 0; k < (obj instanceof T.InstancedMesh ? obj.count : 1); k++) {
+			local.copy(inverse).multiply(obj.matrixWorld);
+			if (obj instanceof T.InstancedMesh) {
+				obj.getMatrixAt(k, inst);
+				local.multiply(inst);
+			}
+			// Keep the author's shared vertices. Expanding indexed triangles made
+			// every hull ring and gantry brace pay repeated vertex shading.
+			const geom = obj.geometry.clone();
+			if (!geom.index) {
+				const count = geom.getAttribute("position").count;
+				geom.setIndex(
+					new T.BufferAttribute(
+						Uint32Array.from({ length: count }, (_, i) => i),
+						1,
+					),
+				);
+			}
+			geom.applyMatrix4(local);
+			geom.clearGroups();
+			const n = geom.getAttribute("position").count,
+				rgb = new Float32Array(n * 3);
+			for (let t = 0; t < n; t++) {
+				rgb[t * 3] = m.color.r;
+				rgb[t * 3 + 1] = m.color.g;
+				rgb[t * 3 + 2] = m.color.b;
+			}
+			for (const key of Object.keys(geom.attributes))
+				if (key !== "position" && key !== "normal") geom.deleteAttribute(key);
+			geom.setAttribute("color", new T.BufferAttribute(rgb, 3));
+			parts.push(geom);
+		}
+	});
+	if (!parts.length) return;
+	const merged = mergeGeometries(parts, false);
+	if (merged) {
+		for (const o of remove) {
+			o.removeFromParent();
+			if (o instanceof T.InstancedMesh) o.dispose();
+		}
+		root.add(new T.Mesh(merged, material));
+		for (const g of old) g.dispose();
+		for (const m of retired) m.dispose();
+	}
+	for (const g of parts) g.dispose();
+}
+// A reusable photographic softbox response. Gloss stays on curved surfaces as they turn.
+function glasshouseReflectance() {
+	return canvasTex(160, 160, (c) => {
+		const im = c.createImageData(160, 160);
+		const cap = (a: number) => Math.max(0, Math.min(1, a));
+		for (let iy = 0; iy < 160; iy++)
+			for (let ix = 0; ix < 160; ix++) {
+				const x = (ix + 0.5) / 80 - 1,
+					y = 1 - (iy + 0.5) / 80,
+					z = Math.sqrt(Math.max(0, 1 - x * x - y * y));
+				const sun = Math.max(0, -0.54 * x + 0.7 * y + 0.47 * z),
+					rim = (1 - z) ** 2;
+				const refl = 2 * z * y,
+					line = Math.exp(-(((refl + 0.12) / 0.065) ** 2));
+				const spec = Math.exp(
+					-(((x + 0.39) / 0.12) ** 2 + ((y - 0.49) / 0.43) ** 2),
+				);
+				const fill = Math.exp(
+					-(((x - 0.63) / 0.23) ** 2 + ((y - 0.12) / 0.48) ** 2),
+				);
+				const radiance = 0.06 + 0.59 * sun + 0.115 * (y * 0.5 + 0.5);
+				const i = (iy * 160 + ix) * 4;
+				const order = [
+					radiance + 0.18 * sun + 0.5 * spec + 0.21 * rim + 0.2 * line,
+					radiance + 0.38 * spec + 0.16 * fill + 0.21 * rim + 0.13 * line,
+					radiance + 0.22 * fill + 0.3 * rim + 0.14 * line,
+				];
+				for (let ch = 0; ch < 3; ch++)
+					im.data[i + ch] = Math.round(cap(order[ch]) ** 0.4545 * 255);
+				im.data[i + 3] = 255;
+			}
+		c.putImageData(im, 0, 0);
+	});
+}
+// Original fictional enamel and foil livery. UVs stick to the rotating hull,
+// so panel edges and worn fasteners never swivel when the camera moves.
+function hullFinish() {
+	return canvasTex(768, 512, (c) => {
+		const random = rng(841);
+		c.fillStyle = "#eeebe1";
+		c.fillRect(0, 0, 768, 512);
+		for (let band = 0; band < 8; band++) {
+			for (let col = 0; col < 12; col++) {
+				const x = col * 64 + (band % 2) * 32 - 32,
+					y = band * 64;
+				c.fillStyle = `rgba(70,64,55,${0.025 + random() * 0.055})`;
+				c.fillRect(x, y, 63, 63);
+				c.fillStyle = "rgba(67,60,54,.28)";
+				c.fillRect(x, y, 64, 1.2);
+				c.fillRect(x, y, 1.4, 64);
+				c.fillStyle = "rgba(255,255,253,.85)";
+				c.fillRect(x + 1.4, y + 1.4, 62, 1);
+				for (let j = 0; j < 4; j++) {
+					c.fillStyle = "rgba(65,60,55,.32)";
+					c.fillRect(x + 3 + j * 17, y + 3, 1.7, 1.7);
+				}
+			}
+		}
+		for (let k = 0; k < 16000; k++) {
+			const x = random() * 768,
+				y = random() * 512;
+			c.fillStyle =
+				random() > 0.5 ? "rgba(62,55,51,.055)" : "rgba(255,255,255,.20)";
+			c.fillRect(x, y, 0.8 + random(), 1);
+		}
+		for (let i = 0; i < 6; i++) {
+			const x = i * 128 + 22;
+			c.fillStyle = "#677783";
+			c.fillRect(x, 401, 7, 2);
+			c.fillRect(x, 405, 16, 1.5);
+			c.fillRect(x, 408.5, 11, 1.5);
+			c.fillStyle = "#cf7049";
+			c.fillRect(x - 7, 400, 3.5, 10);
+		}
+	});
+}
+function makeRocket(index: number, reflect: T.Texture, finish: T.Texture) {
 	const o = new T.Group(),
 		ink = painted(0x172335, 0.55),
 		trim = painted(0x9eafb4, 0.75, 0.26),
-		shell = painted(0xeee8d3, 0.24, 0.31),
+		shell = new T.MeshMatcapMaterial({ map: finish, matcap: reflect }),
 		accent = painted(teamColors[index], 0.45, 0.31);
 	const glass = new T.MeshPhysicalMaterial({
 		color: 0x153247,
@@ -350,49 +492,11 @@ function makeRocket(index: number) {
 		addMesh(pivot, fin, accent);
 	}
 	b.finish();
+	batchRigid(
+		o,
+		new T.MeshMatcapMaterial({ matcap: reflect, vertexColors: true }),
+	);
 	return o;
-}
-function skyline(parent: T.Group) {
-	const random = rng(198);
-	const mats = [
-		painted(0x77778b, 0.1, 1),
-		painted(0x77798e, 0.1, 1),
-		painted(0x575f78, 0.1, 1),
-	];
-	for (let l = 0; l < 3; l++) {
-		const verts: number[] = [],
-			idx: number[] = [],
-			cols: number[] = [],
-			n = 95,
-			rows = 8;
-		const wave = (x: number) =>
-			3.5 * Math.sin(x * 0.067 + l) +
-			2.8 * Math.sin(x * 0.16 + 2.1 * l) +
-			6 * Math.cos(0.031 * x + l);
-		for (let j = 0; j < rows; j++)
-			for (let i = 0; i <= n; i++) {
-				const x = -240 + (i * 480) / n + random() * 1.8,
-					f = j / (rows - 1),
-					h = (l * 3 + 12 + wave(x) + random() * 2) * (1 - f);
-				verts.push(x, h - 1, -158 + l * 40 + f * 34);
-				const c = new T.Color(h > 13 && l === 0 ? 0xffd9be : 0xffffff);
-				c.multiplyScalar(0.87 + random() * 0.13);
-				cols.push(c.r, c.g, c.b);
-				if (j && i) {
-					const p = j * (n + 1) + i;
-					idx.push(p - 1, p - n - 2, p, p, p - n - 2, p - n - 1);
-				}
-			}
-		const g = new T.BufferGeometry();
-		g.setAttribute("position", new T.Float32BufferAttribute(verts, 3));
-		g.setAttribute("color", new T.Float32BufferAttribute(cols, 3));
-		g.setIndex(idx);
-		g.computeVertexNormals();
-		mats[l].vertexColors = true;
-		mats[l].flatShading = true;
-		mats[l].side = T.DoubleSide;
-		addMesh(parent, g, mats[l]);
-	}
 }
 const laneX = (i: number) => (i - 1.5) * 10.4;
 function launchComplex(parent: T.Group) {
@@ -407,7 +511,7 @@ function launchComplex(parent: T.Group) {
 		amber = unlit(0xffbe70),
 		red = unlit(0xff5447),
 		windows = unlit(0x8fbed5);
-	b.box(concrete, 0, -0.63, -15, 400, 1, 330);
+	b.box(concrete, 0, -0.63, -13, 125, 1, 109);
 	b.box(tar, 0, -0.02, -8, 49, 0.1, 20);
 	for (let n = -26; n <= 26; n += 3)
 		b.box(cream, n, 0.074, 8, 1.5, 0.014, 0.13);
@@ -477,9 +581,24 @@ function launchComplex(parent: T.Group) {
 		c.fillRect(0, 2, 256, 1);
 	});
 	paving.wrapS = paving.wrapT = T.RepeatWrapping;
-	paving.repeat.set(54, 45);
+	paving.repeat.set(18, 16);
 	paving.anisotropy = 4;
 	concrete.map = paving;
+	// Dissolve the far apron into the real horizon. A hard rectangle through the
+	// foothills looked like a flat grey wall during the camera climb.
+	concrete.transparent = true;
+	concrete.alphaMap = canvasTex(16, 128, (c) => {
+		const g = c.createLinearGradient(0, 0, 0, 128);
+		g.addColorStop(0, "#000");
+		g.addColorStop(0.14, "#151515");
+		g.addColorStop(0.35, "#e2e2e2");
+		g.addColorStop(0.46, "#fff");
+		g.addColorStop(1, "#fff");
+		c.fillStyle = g;
+		c.fillRect(0, 0, 16, 128);
+	});
+	concrete.alphaMap.colorSpace = T.NoColorSpace;
+	concrete.depthWrite = false;
 	for (let x = -30; x <= 30; x += 2.5)
 		if (Math.abs(x) > 21 || x % 5 === 0)
 			b.box(amber, x, 0.06, 7.7, 0.26, 0.014, 0.07);
@@ -568,46 +687,162 @@ function launchComplex(parent: T.Group) {
 		b.box(amber, k * 6 - 0.3, 3.75, -13, 0.7, 0.12, 0.22);
 	}
 	b.finish();
-	skyline(parent);
+	batchRigid(parent, new T.MeshLambertMaterial({ vertexColors: true }));
 }
 
-function skyDome() {
-	const g = new T.SphereGeometry(270, 40, 24),
-		m = new T.ShaderMaterial({
-			side: T.BackSide,
-			depthWrite: false,
-			fog: false,
-			uniforms: { ascent: { value: 0 } },
-			vertexShader: `varying vec3 d; void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-			fragmentShader: `varying vec3 d;uniform float ascent;
- float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
- float noise2(vec2 uv){vec2 i=floor(uv), f=fract(uv);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),mix(hash(i+vec2(0.,1.)),hash(i+1.),f.x),f.y);}
- void main(){vec3 ray=normalize(d);float a=clamp(ascent,0.,1.),h=ray.y;float orbit=smoothstep(.46,.91,a);
- vec3 dusk=mix(vec3(.84,.45,.37),vec3(.39,.46,.67),smoothstep(-.13,.06,h));dusk=mix(dusk,vec3(.038,.075,.24),smoothstep(-.015,.48,h));
- float sd=max(0.,dot(ray,normalize(vec3(-.46,.034,-1.))));dusk+=vec3(.63,.25,.09)*pow(sd,14.)+vec3(1.,.69,.35)*smoothstep(.9991,.9998,sd);
- vec3 deep=mix(vec3(.12,.18,.35),vec3(.012,.018,.065),smoothstep(-.28,.25,h));vec3 col=mix(dusk,deep,orbit);
- float band=pow(max(0.,1.-abs(ray.x*.39+ray.y+.09)*2.9),7.)*noise2(ray.xy*8.)*.12;col+=vec3(.38,.22,.54)*band*orbit;
- vec2 sphereUv=vec2(atan(ray.z,ray.x),asin(ray.y));vec2 grid=sphereUv*280.;vec2 ci=floor(grid);float seed=hash(ci);float point=max(0.,1.-length(fract(grid)-.5)*2.25);col+=vec3(.84,.91,1.)*point*smoothstep(.981,.999,seed)*(.14+.86*orbit);
- vec3 pc=normalize(vec3(.05,-1.17,-1.4));float limb=dot(ray,pc)-.831;float planet=smoothstep(-.001,.003,limb);float gleam=exp(-abs(limb)*85.);
- vec2 uv=sphereUv*9.; vec2 bend=vec2(noise2(uv*.75),noise2(uv*.65+13.));uv+=bend*1.25;
- float land=noise2(uv)*.5+noise2(uv*3.)*.29+noise2(uv*8.)*.15+noise2(uv*20.)*.06;
- vec2 cur=uv*vec2(1.2,3.4);cur.y+=1.23*sin(cur.x*.86+noise2(cur*.32));float vapor=noise2(cur)*.48+noise2(cur*2.8)*.34+noise2(cur*8.)*.18;
- vec3 earth=mix(vec3(.03,.14,.24),vec3(.16,.28,.30),smoothstep(.47,.57,land));earth=mix(earth,vec3(.66,.77,.80),smoothstep(.48,.79,vapor)*.82);earth=mix(earth,vec3(.3,.55,.69),gleam*.77);
- col=mix(col,earth,planet*orbit);col+=vec3(.22,.57,1.)*gleam*.57*orbit;
- gl_FragColor=vec4(col,1.);}`,
-		});
-	const mesh = new T.Mesh(g, m);
-	mesh.renderOrder = -100;
+// Only scenery beyond the playable space is a photographed-style matte. The launch
+// complex, vehicles, lighting details, exhaust and near cloud layer are real 3D.
+// Only the photographic horizon uses compositor layers. Rendering a screen-wide
+// sky shader in front of every pixel competed with vehicle materials on small GPUs.
+// Source image pixels remain native-resolution even when the 3-D budget scales.
+function photoSky(day: HTMLDivElement, space: HTMLDivElement) {
+	let w = 1,
+		h = 1,
+		iw = 1,
+		ih = 1;
+	let lastX = NaN,
+		lastY = NaN,
+		lastMix = -1;
+	function resize(width: number, height: number) {
+		w = width;
+		h = height;
+		const aspect = w / h,
+			crop = 0.962;
+		iw = w / (Math.min(aspect / (16 / 9), 1) * crop);
+		ih = h / (Math.min(16 / 9 / aspect, 1) * crop);
+		for (const layer of [day, space]) {
+			layer.style.width = `${iw}px`;
+			layer.style.height = `${ih}px`;
+		}
+		lastX = NaN;
+	}
+	function position(ascent: number, yaw: number) {
+		const climb = T.MathUtils.smoothstep(ascent, 0.01, 0.26);
+		const x = Math.round((w / 2 - (0.5 + yaw) * iw) * 2) / 2;
+		const dayY =
+			Math.round((h / 2 - (0.48 + 0.3 * (1 - climb) - 0.23 * climb) * ih) * 2) /
+			2;
+		if (x !== lastX || dayY !== lastY) {
+			day.style.transform = `translate3d(${x}px,${dayY}px,0)`;
+			space.style.transform = `translate3d(${x}px,${h / 2 - 0.48 * ih}px,0)`;
+			lastX = x;
+			lastY = dayY;
+		}
+		const mix =
+			Math.round(T.MathUtils.smoothstep(ascent, 0.27, 0.82) * 255) / 255;
+		if (mix !== lastMix) {
+			space.style.opacity = String(mix);
+			day.style.visibility = mix >= 1 ? "hidden" : "visible";
+			lastMix = mix;
+		}
+	}
+	return { resize, position };
+}
+function Horizon({
+	src,
+	layer,
+}: {
+	src: string;
+	layer: React.RefObject<HTMLDivElement | null>;
+}) {
+	// Duplicate single edge rows only where the camera sees outside the photograph;
+	// equivalent to the old clamp-to-edge sampler. There is no full-screen shader.
+	return (
+		<div className="jr-photo" ref={layer} aria-hidden="true">
+			<svg
+				aria-hidden="true"
+				viewBox="0 0 1535 864"
+				overflow="visible"
+				preserveAspectRatio="none"
+				width="100%"
+				height="100%"
+			>
+				<image
+					href={src}
+					width="1535"
+					height="864"
+					preserveAspectRatio="none"
+				/>
+				<svg
+					aria-hidden="true"
+					x="0"
+					y="-432"
+					width="1535"
+					height="432"
+					viewBox="0 0 1535 1"
+					preserveAspectRatio="none"
+				>
+					<image
+						href={src}
+						width="1535"
+						height="864"
+						preserveAspectRatio="none"
+					/>
+				</svg>
+				<svg
+					aria-hidden="true"
+					x="0"
+					y="864"
+					width="1535"
+					height="432"
+					viewBox="0 863 1535 1"
+					preserveAspectRatio="none"
+				>
+					<image
+						href={src}
+						width="1535"
+						height="864"
+						preserveAspectRatio="none"
+					/>
+				</svg>
+			</svg>
+		</div>
+	);
+}
+// A whole camera-facing wash of vapour takes one draw, not one per puff.
+function vaporBatch(texture: T.Texture, capacity: number, dynamic: boolean) {
+	const geo = new T.InstancedBufferGeometry();
+	const q = new T.PlaneGeometry(1, 1);
+	geo.setIndex(q.index);
+	geo.setAttribute("position", q.getAttribute("position"));
+	geo.setAttribute("uv", q.getAttribute("uv"));
+	const centres = new T.InstancedBufferAttribute(
+			new Float32Array(capacity * 3),
+			3,
+		),
+		scales = new T.InstancedBufferAttribute(new Float32Array(capacity * 2), 2),
+		data = new T.InstancedBufferAttribute(new Float32Array(capacity * 4), 4);
+	for (const a of [centres, scales, data])
+		if (dynamic) a.setUsage(T.DynamicDrawUsage);
+	geo.setAttribute("centerPoint", centres);
+	geo.setAttribute("puffSize", scales);
+	geo.setAttribute("tint", data);
+	geo.instanceCount = capacity;
+	const mat = new T.ShaderMaterial({
+		transparent: true,
+		depthWrite: false,
+		toneMapped: false,
+		uniforms: { tex: { value: texture } },
+		// The tint is flat across a puff: convert it once per vertex, not once per
+		// covered translucent pixel. The renderer outputs sRGB.
+		vertexShader: `#include <colorspace_pars_fragment>
+attribute vec3 centerPoint;attribute vec2 puffSize;attribute vec4 tint;varying vec4 col;varying vec2 puv;void main(){puv=uv;col=sRGBTransferOETF(tint);vec4 mv=modelViewMatrix*vec4(centerPoint,1.);mv.xy+=position.xy*puffSize;gl_Position=projectionMatrix*mv;}`,
+		fragmentShader: `uniform sampler2D tex;varying vec4 col;varying vec2 puv;void main(){float alpha=texture2D(tex,puv).a*col.a;gl_FragColor=vec4(col.rgb,alpha);}`,
+	});
+	const mesh = new T.Mesh(geo, mat);
 	mesh.frustumCulled = false;
-	return { mesh, m };
+	mesh.renderOrder = 3;
+	return { geo, mesh, centres, scales, data };
 }
 function mountScene(
 	canvas: HTMLCanvasElement,
+	day: HTMLDivElement,
+	space: HTMLDivElement,
 	read: () => RocketSnapshot | null,
 ) {
 	const renderer = new T.WebGLRenderer({
 		canvas,
-		alpha: false,
+		alpha: true,
 		antialias: true,
 		powerPreference: "high-performance",
 	});
@@ -621,8 +856,7 @@ function mountScene(
 	const camera = new T.PerspectiveCamera(34, 1, 0.33, 495),
 		fog = new T.FogExp2(0x9ca7c5, 0.0095);
 	scene.fog = fog;
-	const sky = skyDome();
-	scene.add(sky.mesh);
+	const sky = photoSky(day, space);
 	scene.add(new T.HemisphereLight(0xffe2d0, 0x3d516d, 1.72));
 	const sun = new T.DirectionalLight(0xffbd90, 3.75);
 	sun.position.set(-40, 34, 22);
@@ -662,29 +896,24 @@ function mountScene(
 	const cloudTex = vaporTexture(),
 		glowTex = starMap();
 	const random = rng(308);
-	const cloudMats = [0xf3d9cf, 0xdacbd9, 0xa6b1ce].map(
-		(c) =>
-			new T.SpriteMaterial({
-				map: cloudTex,
-				color: c,
-				opacity: 0.51,
-				transparent: true,
-				depthWrite: false,
-				rotation: 0,
-			}),
-	);
-	const clouds = new T.Group();
-	scene.add(clouds);
-	for (let k = 0; k < 64; k++) {
-		const s = new T.Sprite(cloudMats[k % 3]);
-		const upper = k >= 33;
-		const y = upper ? 42 + random() * 30 : 8 + random() * 6;
-		s.position.set((random() - 0.5) * 148, y, -89 + random() * 69);
-		s.scale.set(12 + random() * 22, 4 + random() * 7, 1);
-		clouds.add(s);
+	const cloudLayer = vaporBatch(cloudTex, 20, false);
+	for (let k = 0; k < 20; k++) {
+		cloudLayer.centres.setXYZ(
+			k,
+			(random() - 0.5) * 155,
+			27 + random() * 41,
+			-70 + random() * 48,
+		);
+		cloudLayer.scales.setXY(k, 15 + random() * 22, 3 + random() * 5);
+		cloudLayer.data.setXYZW(k, 0.83, 0.79, 0.85, 0.46);
 	}
+	scene.add(cloudLayer.mesh);
+	const exhaust = vaporBatch(cloudTex, 48, true);
+	scene.add(exhaust.mesh);
+	const reflect = glasshouseReflectance(),
+		hullMap = hullFinish();
 	const rockets = teams.map((_team, i) => {
-		const craft = makeRocket(i);
+		const craft = makeRocket(i, reflect, hullMap);
 		craft.scale.setScalar(1.12);
 		craft.position.set(laneX(i), 0.51, i % 2 ? -2.1 : 0);
 		scene.add(craft);
@@ -704,6 +933,8 @@ function mountScene(
 			blending: T.AdditiveBlending,
 			depthWrite: false,
 			side: T.DoubleSide,
+			// Addition is order-independent; draw both faces in one pass.
+			forceSinglePass: true,
 		});
 		latch(
 			flame,
@@ -737,20 +968,10 @@ function mountScene(
 		glow.scale.set(4.7, 4.7, 1);
 		glow.position.y = -0.38;
 		flame.add(glow);
-		const puffs = Array.from({ length: 12 }, (_v, j) => {
-			const mat = new T.SpriteMaterial({
-				map: cloudTex,
-				color: j % 3 ? 0xd6d7dc : 0xc0c9dc,
-				opacity: 0,
-				depthWrite: false,
-			});
-			const s = new T.Sprite(mat);
-			scene.add(s);
-			return s;
-		});
-		return { craft, flame, puffs, smoothed: 0 };
+		return { craft, flame, smoothed: 0 };
 	});
 	const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+	let padDrawn = false;
 	let raf = 0,
 		last = 0,
 		easedLead = 0,
@@ -760,10 +981,12 @@ function mountScene(
 		w = 1,
 		h = 1;
 	const resize = () => {
+		padDrawn = false;
 		const box = canvas.getBoundingClientRect();
 		w = Math.max(1, box.width);
 		h = Math.max(1, box.height);
 		renderer.setSize(w, h, false);
+		sky.resize(w, h);
 		camera.aspect = w / h;
 		camera.updateProjectionMatrix();
 	};
@@ -771,31 +994,68 @@ function mountScene(
 	observer.observe(canvas);
 	resize();
 	const look = new T.Vector3(),
-		lightOne = new T.Color(0x9ca7c5),
+		lightOne = new T.Color(0xc19d90),
 		lightTwo = new T.Color(0x343f68);
 	// Lower only the WebGL backing buffer when the display cannot sustain the scene;
 	// scoreboard, labels and phone input keep their native resolution.
 	let budgetStart = 0,
 		budgetFrames = 0,
 		fastWindows = 0;
+	// Snapshots are delivered at server tick rate. Cache rank/spread between ticks:
+	// the visual loop should not allocate new arrays for the same game state.
+	const lanes: (RocketSnapshot["rockets"][number] | undefined)[] = new Array(4);
+	let cached: RocketSnapshot | null = null,
+		finish = 1400,
+		maxFrac = 0,
+		spread = 0;
 	function frame(now: number) {
 		if (dead) return;
 		raf = requestAnimationFrame(frame);
 		const dt = Math.min(0.085, (now - (last || now)) / 1000);
 		last = now;
 		if (document.hidden) {
+			padDrawn = false;
 			budgetStart = 0;
 			budgetFrames = 0;
 			return;
 		}
+		const data = read();
+		if (data !== cached) {
+			cached = data;
+			finish = data?.finishHeight || 1400;
+			maxFrac = 0;
+			let minActive = 1;
+			for (let i = 0; i < 4; i++) {
+				const l = data?.rockets.find((r) => r.team === teams[i]);
+				lanes[i] = l;
+				const a = (l?.altitude || 0) / finish;
+				if (a > 0 && a < minActive) minActive = a;
+				if (a > maxFrac) maxFrac = a;
+			}
+			spread = Math.min(30, Math.max(0, maxFrac - minActive) * 145);
+		}
+		// A parked pad has no moving geometry until any team provides input.
+		// Keep its submitted frame; CSS matte images and HUD load/update independently.
+		// Never count these idle browser ticks in the active drawing budget.
+		const parked =
+			maxFrac === 0 &&
+			easedLead < 0.00001 &&
+			lanes.every((lane) => !lane?.speed);
+		if (parked && padDrawn) {
+			budgetStart = 0;
+			budgetFrames = 0;
+			fastWindows = 0;
+			return;
+		}
+		padDrawn = parked;
 		if (!budgetStart) budgetStart = now;
 		budgetFrames++;
 		if (now - budgetStart >= 1900) {
 			const mean = (now - budgetStart) / budgetFrames;
 			fastWindows = mean < 17.8 ? fastWindows + 1 : 0;
 			const next =
-				mean > 36
-					? Math.max(0.64, drawRatio * 0.81)
+				mean > 22
+					? Math.max(0.7, drawRatio * 0.83)
 					: fastWindows >= 3
 						? Math.min(topRatio, drawRatio + 0.12)
 						: drawRatio;
@@ -807,15 +1067,6 @@ function mountScene(
 			budgetStart = now;
 			budgetFrames = 0;
 		}
-		const data = read(),
-			lanes = rockets.map((_r, i) =>
-				data?.rockets.find((r) => r.team === teams[i]),
-			),
-			finish = data?.finishHeight || 1400;
-		const maxFrac = Math.max(
-			0,
-			...lanes.map((l) => (l?.altitude || 0) / finish),
-		);
 		const snap = !!data && !tracked;
 		tracked = !!data;
 		const s = reduced || snap ? 1 : 1 - Math.exp(-dt * 5.6),
@@ -823,20 +1074,6 @@ function mountScene(
 		elapsed += dt;
 		easedLead += (maxFrac - easedLead) * sf;
 		const altitude = easedLead * 145;
-		const active = lanes.filter((r) => r && r.altitude > 0);
-		// Track a tight racing pack, not just the leading nose. Ignore far-offscreen inactive pads.
-		const spread =
-			active.length > 1
-				? Math.min(
-						30,
-						Math.max(
-							0,
-							(maxFrac -
-								Math.min(...active.map((r) => (r?.altitude || 0) / finish))) *
-								145,
-						),
-					)
-				: 0;
 		const centerY = altitude - 0.46 * spread;
 		const distance = Math.max(43 + spread * 0.72, 47 / Math.max(0.3, w / h));
 		const dogleg = reduced ? 0 : Math.sin(easedLead * Math.PI) * 2.8;
@@ -847,14 +1084,14 @@ function mountScene(
 		);
 		look.set(0, centerY + 4.5 + easedLead * 1.8, -1.3);
 		camera.lookAt(look);
-		sky.mesh.position.copy(camera.position);
-		sky.m.uniforms.ascent.value = easedLead;
+		sky.position(easedLead, dogleg * 0.0027);
 		sun.intensity = 3.7 - easedLead;
 		rim.intensity = 2.6 + easedLead;
 		fog.color.lerpColors(lightOne, lightTwo, easedLead);
-		fog.density = 0.012 - easedLead * 0.009;
-		clouds.visible = easedLead < 0.77;
-		ground.visible = easedLead < 0.74;
+		fog.density = 0.0065 - easedLead * 0.004;
+		cloudLayer.mesh.visible = easedLead > 0.065 && easedLead < 0.63;
+		let puffCount = 0;
+		ground.visible = easedLead < 0.22;
 		for (let i = 0; i < 4; i++) {
 			const entry = rockets[i],
 				l = lanes[i],
@@ -873,27 +1110,35 @@ function mountScene(
 			entry.flame.scale.y =
 				(0.48 + 0.95 * power) *
 				(reduced ? 1 : 1 + 0.07 * Math.sin(elapsed * 14 + i));
-			for (let j = 0; j < entry.puffs.length; j++) {
-				const puff = entry.puffs[j];
-				puff.visible = burn;
-				if (!burn) continue;
-				const a =
-						(elapsed * (reduced ? 0.2 : 0.48) +
-							j / entry.puffs.length +
-							i * 0.17) %
-						1,
-					spread = a * a * (lift < 6 ? 3.15 : 1.06),
+			if (!burn) continue;
+			for (let j = 0; j < 12; j++) {
+				const a = (elapsed * (reduced ? 0.2 : 0.48) + j / 12 + i * 0.17) % 1;
+				const spread = a * a * (lift < 6 ? 3.18 : 1.13),
 					r = j * 2.399 + i;
-				const siz = 0.73 + a * (lift < 6 ? 3.9 : 2);
-				puff.scale.set(siz * 1.19, siz, 1);
-				puff.position.set(
+				const sz = 0.74 + a * (lift < 6 ? 4.15 : 2.08);
+				exhaust.centres.setXYZ(
+					puffCount,
 					ship.position.x + Math.sin(r) * spread,
 					Math.max(0.64, ship.position.y + 0.2 - a * (3.1 + power * 7)),
 					ship.position.z + Math.cos(r) * spread,
 				);
-				puff.material.opacity =
-					(1 - a) * (lift < 3 ? 0.61 : 0.3) * (0.35 + 0.65 * power);
+				exhaust.scales.setXY(puffCount, sz * 1.22, sz);
+				exhaust.data.setXYZW(
+					puffCount,
+					0.73 + 0.16 * (1 - a),
+					0.69 + 0.12 * a,
+					0.68 + 0.19 * a,
+					(1 - a) * (lift < 3 ? 0.68 : 0.33) * (0.35 + 0.65 * power),
+				);
+				puffCount++;
 			}
+		}
+		exhaust.mesh.visible = puffCount > 0;
+		exhaust.geo.instanceCount = puffCount;
+		if (puffCount) {
+			exhaust.centres.needsUpdate = true;
+			exhaust.scales.needsUpdate = true;
+			exhaust.data.needsUpdate = true;
 		}
 		renderer.render(scene, camera);
 	}
@@ -915,6 +1160,8 @@ function mountScene(
 					ms.add(m);
 			if (o instanceof T.InstancedMesh) o.dispose();
 		});
+		cloudTex.dispose();
+		reflect.dispose();
 		for (const m of ms) {
 			for (const val of Object.values(m))
 				if (val instanceof T.Texture) tx.add(val);
@@ -929,12 +1176,19 @@ export default function RocketRush({ room, language, seconds }: Props) {
 	const data = snapshot(room.game?.state),
 		ref = useRef(data),
 		canvas = useRef<HTMLCanvasElement>(null),
+		day = useRef<HTMLDivElement>(null),
+		space = useRef<HTMLDivElement>(null),
 		[fault, setFault] = useState(false);
 	ref.current = data;
 	useEffect(() => {
-		if (!canvas.current) return;
+		if (!canvas.current || !day.current || !space.current) return;
 		try {
-			return mountScene(canvas.current, () => ref.current);
+			return mountScene(
+				canvas.current,
+				day.current,
+				space.current,
+				() => ref.current,
+			);
 		} catch {
 			setFault(true);
 		}
@@ -960,6 +1214,7 @@ export default function RocketRush({ room, language, seconds }: Props) {
 		<section className="jamzo-rocket" aria-label="Rocket Rush">
 			<style>{`
  .jamzo-rocket{isolation:isolate;position:relative;overflow:hidden;width:100%;height:clamp(320px,72svh,860px);min-width:0;background:#192740;color:#f8f5e9;border-radius:16px;font-family:Inter,system-ui,sans-serif;container-type:inline-size}
+ .jr-photo{pointer-events:none;position:absolute;top:0;left:0;will-change:transform,opacity}.jr-photo svg{display:block}.jr-photo+.jr-photo{opacity:0}
  .jamzo-rocket canvas{display:block;width:100%;height:100%;position:absolute;inset:0}.jr-top{pointer-events:none;position:absolute;top:0;left:0;right:0;padding:clamp(12px,2.4cqw,30px);display:flex;align-items:flex-start;justify-content:space-between;gap:1rem;background:linear-gradient(#0a172a99,transparent)}
  .jr-sign{display:flex;align-items:center;gap:10px;line-height:1}.jr-sign svg{width:clamp(25px,3.5cqw,42px);height:auto}.jr-sign strong{display:block;font-weight:950;font-size:clamp(20px,3.1cqw,46px);font-style:italic;letter-spacing:-.045em;color:#fff}.jr-sign small,.jr-time small{display:block;font:700 clamp(9px,1.05cqw,13px)/1.4 ui-monospace,monospace;letter-spacing:.13em;color:#e6eaf3}
  .jr-time{text-align:right;font:800 clamp(20px,2.6cqw,36px)/1 ui-monospace,monospace;text-shadow:0 2px 7px #14203e}
@@ -968,6 +1223,8 @@ export default function RocketRush({ room, language, seconds }: Props) {
  .jr-error{position:absolute;inset:40% 0 auto;padding:1rem;text-align:center;background:#162841}.jr-offline{font-size:11px;color:#e2e8f0;margin:0 0 8px}
  @container(max-width:520px){.jr-readout{flex-direction:column;align-items:flex-start;gap:4px}.jr-sign small,.jr-time small{letter-spacing:.045em}.jr-bottom{padding-top:12px}}
  `}</style>
+			<Horizon layer={day} src="/rocket-rush/steppe-dawn.webp" />
+			<Horizon layer={space} src="/rocket-rush/orbital-earth.webp" />
 			<canvas ref={canvas} aria-label={words[phase]} />
 			<div className="jr-top">
 				<div className="jr-sign">

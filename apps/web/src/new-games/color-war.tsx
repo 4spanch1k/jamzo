@@ -1,9 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 import * as T from "three";
+import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import type { ColorTeam, ColorWarState } from "../../../../games/color-war/src/index";
 
 type Language = "ru" | "kk" | "en";
-type Props = { room: { game?: { state?: unknown } | null }; language: Language; seconds: number };
+type Props = {
+  room: { game?: { state?: unknown } | null };
+  language: Language;
+  seconds: number;
+};
 
 const teams = ["blue", "red", "yellow", "green"] as const;
 const palette = ["#332c5d", "#2cc9ff", "#ff4d8e", "#ffd75b", "#6bed8d"];
@@ -64,9 +69,94 @@ function readState(value: unknown): ColorWarState | undefined {
   return value as ColorWarState;
 }
 
-function makeScene(mount: HTMLElement, latest: { current: ColorWarState | undefined }) {
-  const renderer = new T.WebGLRenderer({ alpha: true, antialias: true });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.6));
+// Baked microstructure means the paint pass samples one immutable texture and
+// the tiny live ownership texture. No frame-time trigonometry or readback.
+function makeCourtFinish() {
+  const w = 768,
+    h = 512;
+  const pixels = new Uint8Array(w * h * 4);
+  for (let j = 0; j < h; j++) {
+    const y = (1 - (j + 0.5) / h) * 16,
+      cy = y - 8;
+    for (let i = 0; i < w; i++) {
+      const x = ((i + 0.5) / w) * 24,
+        cx = x - 12,
+        id = (j * w + i) * 4;
+      let hash = (Math.imul(i, 374761393) + Math.imul(j, 668265263)) >>> 0;
+      hash = Math.imul(hash ^ (hash >>> 13), 1274126177) >>> 0;
+      const grain = ((hash ^ (hash >>> 16)) >>> 0) / 4294967295 - 0.5;
+      const wx = Math.sin(y * 6.8 + Math.sin(x * 2.2)) * 0.09 + grain * 0.024;
+      const wy = Math.cos(x * 6.1 + Math.cos(y * 3.1)) * 0.09 + grain * 0.024;
+      // Soft varnish reflection, covered by the colour whenever a skater paints.
+      const gloss = Math.sin(x * 2.1 + y * 0.95 + Math.sin(y * 3.5) * 0.65) * 0.5 + 0.5;
+      const short = Math.abs(cx) - 11.5;
+      let d = Math.min(
+        Math.abs(short),
+        Math.abs(Math.abs(cy) - 7.5),
+        Math.abs(cx),
+        Math.abs(Math.hypot(cx, cy) - 2.45),
+        Math.abs(Math.hypot(short, cy) - 3.2),
+      );
+      if (Math.floor(x * 1.8) % 2 === 0) d = Math.min(d, Math.abs(Math.abs(cy) - 5.25));
+      const mark = 1 - Math.min(1, Math.max(0, (d - 0.016) / 0.04));
+      const seam =
+        Math.abs(((y * 2) % 1) - 0.5) < 0.024 ||
+        Math.abs(((x * 0.5 + Math.floor(y * 2) * 0.48) % 1) - 0.5) < 0.006
+          ? 1
+          : 0;
+      const floor = 0.14 + 0.049 * gloss + grain * 0.032 - seam * 0.045 + mark * 0.45;
+      pixels[id] = Math.round((0.5 + wx / 0.24) * 255);
+      pixels[id + 1] = Math.round((0.5 + wy / 0.24) * 255);
+      pixels[id + 2] = Math.round((0.2 + 0.52 * gloss + 0.23 * gloss ** 8 + grain * 0.09) * 255);
+      pixels[id + 3] = Math.round(floor * 255);
+    }
+  }
+  const t = new T.DataTexture(pixels, w, h);
+  t.magFilter = T.LinearFilter;
+  t.minFilter = T.LinearMipmapLinearFilter;
+  t.generateMipmaps = true;
+  t.needsUpdate = true;
+  return t;
+}
+
+function venueConcrete() {
+  const c = document.createElement("canvas");
+  c.width = 256;
+  c.height = 256;
+  const ctx = c.getContext("2d");
+  if (!ctx) return null;
+  const data = ctx.createImageData(256, 256);
+  for (let y = 0; y < 256; y++)
+    for (let x = 0; x < 256; x++) {
+      const i = (y * 256 + x) * 4;
+      // Warm aggregate marks and grouted slab joints, distinct from live paint.
+      const noise = ((Math.imul(x + 17, 1812433253) ^ Math.imul(y + 11, 1103515245)) >>> 8) % 23;
+      const n =
+        72 + noise + Math.round(6 * Math.sin(x * 0.05 + Math.sin(y * 0.08))) - (x < 3 || y < 3 ? 23 : 0);
+      data.data[i] = n - 3;
+      data.data[i + 1] = n + 1;
+      data.data[i + 2] = n + 8;
+      data.data[i + 3] = 255;
+    }
+  ctx.putImageData(data, 0, 0);
+  const tex = new T.CanvasTexture(c);
+  tex.colorSpace = T.SRGBColorSpace;
+  tex.wrapS = tex.wrapT = T.RepeatWrapping;
+  tex.repeat.set(8, 4);
+  return tex;
+}
+
+function makeScene(
+  mount: HTMLElement,
+  latest: { current: ColorWarState | undefined },
+  showMap: (visible: boolean) => void,
+) {
+  const renderer = new T.WebGLRenderer({
+    alpha: true,
+    antialias: true,
+    powerPreference: "high-performance",
+  });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
   renderer.outputColorSpace = T.SRGBColorSpace;
   renderer.toneMapping = T.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.05;
@@ -84,13 +174,12 @@ function makeScene(mount: HTMLElement, latest: { current: ColorWarState | undefi
   scene.add(light, rim);
 
   const box = new T.BoxGeometry(1, 1, 1);
-  const sphere = new T.SphereGeometry(1, 10, 7);
+  const sphere = new T.SphereGeometry(1, 12, 8);
   const capsule = new T.CapsuleGeometry(0.5, 0.5, 3, 8);
   const standard = (color: string, metalness = 0.15, roughness = 0.54) =>
     new T.MeshStandardMaterial({ color, metalness, roughness });
   const glow = (color: string) => new T.MeshBasicMaterial({ color });
   const object = new T.Object3D();
-  const matrices = new T.Matrix4();
   const warmWhite = new T.Color("#e9e4ff");
 
   function part(
@@ -163,11 +252,17 @@ function makeScene(mount: HTMLElement, latest: { current: ColorWarState | undefi
   const pennants = [
     { x: -11.2, z: -10.88, color: "#2cc9ff", width: 2.7, text: "01 • BLUE" },
     { x: -6.55, z: -10.88, color: "#ff4d8e", width: 2.7, text: "02 • PINK" },
-    { x: 0, z: -10.88, color: "#ece3ff", width: 5.8, text: "JAMZO / LIVE ARENA" },
+    {
+      x: 0,
+      z: -10.88,
+      color: "#ece3ff",
+      width: 5.8,
+      text: "JAMZO / LIVE ARENA",
+    },
     { x: 6.55, z: -10.88, color: "#ffd75b", width: 2.7, text: "03 • GOLD" },
     { x: 11.2, z: -10.88, color: "#6bed8d", width: 2.7, text: "04 • LIME" },
   ];
-  const signs: T.CanvasTexture[] = [];
+  const signs: T.Texture[] = [];
   for (const sign of pennants) {
     part(banks, box, lower, sign.x, 1.44, sign.z, sign.width + 0.18, 0.85, 0.34);
     const canvas = document.createElement("canvas");
@@ -199,7 +294,8 @@ function makeScene(mount: HTMLElement, latest: { current: ColorWarState | undefi
       1,
     );
   }
-  const spectators = new T.InstancedMesh(sphere, new T.MeshLambertMaterial({ color: "#ffffff" }), 192);
+  const spectatorHead = new T.SphereGeometry(1, 7, 5);
+  const spectators = new T.InstancedMesh(spectatorHead, new T.MeshLambertMaterial({ color: "#ffffff" }), 192);
   let seat = 0;
   for (let row = 0; row < 4; row++) {
     for (const bank of [-8.65, 0, 8.65]) {
@@ -233,51 +329,154 @@ function makeScene(mount: HTMLElement, latest: { current: ColorWarState | undefi
       part(arcade, box, dimDecal, x, 0.24, 8.98 * side, 0.84, 0.015, 0.1);
     }
   }
-  const floor = new T.InstancedMesh(
-    box,
-    new T.MeshLambertMaterial({ color: "#ffffff", emissive: "#392665", emissiveIntensity: 0.16 }),
-    width * height,
-  );
-  scene.add(floor);
-  const tileVec = (i: number) => [(i % width) - width / 2 + 0.5, Math.floor(i / width) - height / 2 + 0.5];
-  const shades = ink.map((value, index) => [
-    value.clone().multiplyScalar(index ? 0.75 : 0.6),
-    value.clone().multiplyScalar(index ? 0.91 : 0.74),
-  ]);
-  // The neutral court is an inlaid violet pitch, not an empty black grid.
-  // Any real paint replaces its inlay completely, so it cannot imply ownership.
-  const neutralBase = new T.Color("#35294e");
-  const neutralInlay = new T.Color("#584665");
-  const neutralCourt = Array.from({ length: width * height }, (_, i) => {
-    const [x, z] = tileVec(i);
-    const ax = Math.abs(x), az = Math.abs(z);
-    const centerDiamond = ax + az === 4;
-    const cornerTicks = (ax === 9.5 && az >= 5.5) || (az === 5.5 && ax >= 9.5);
-    const face = centerDiamond || cornerTicks ? neutralInlay : neutralBase;
-    return face.clone().multiplyScalar((Math.floor(i / width) + i) % 2 ? 0.86 : 1);
+  // A real club venue sits around the playing surface: low concrete terraces,
+  // billboard cladding and two cantilevered theatre-light racks.
+  const aluminium = standard("#635d71", 0.46, 0.55);
+  const concrete = standard("#a09ba7", 0.04, 0.88);
+  const aggregate = venueConcrete();
+  if (aggregate) {
+    concrete.map = aggregate;
+    signs.push(aggregate);
+  }
+  part(arcade, box, concrete, 0, -1.95, -1, 65, 0.35, 48);
+  for (const x of [-19, 19]) {
+    for (let row = 0; row < 3; row++)
+      part(arcade, box, concrete, x + Math.sign(x) * row * 1.3, row * 0.37 - 1.32, -4, 5, 0.56, 27);
+  }
+  // Painted concourse lanes and embedded low step lights break up the side
+  // terraces, guiding the eye back to the brighter inked surface.
+  const lanePaint = standard("#c09860", 0.03, 0.82);
+  const stepLight = glow("#71a0ad");
+  for (const side of [-1, 1]) {
+    for (let r = 0; r < 3; r++) {
+      const sideX = side * (17.35 + r * 1.3),
+        top = r * 0.37 - 1.028;
+      part(arcade, box, edge, sideX, top, -4, 0.105, 0.025, 26.7);
+      for (let j = 0; j < 11; j++) {
+        part(
+          arcade,
+          box,
+          j % 4 === 0 ? stepLight : lanePaint,
+          sideX + side * 0.28,
+          top + 0.004,
+          -15.8 + j * 2.4,
+          0.2,
+          0.024,
+          0.7,
+        );
+      }
+    }
+  }
+  const mural = new T.TextureLoader().load("/color-war/mural.webp");
+  mural.colorSpace = T.SRGBColorSpace;
+  signs.push(mural);
+  const muralFace = new T.MeshBasicMaterial({ map: mural, color: "#cdc4d0" });
+  part(arcade, box, aluminium, 0, 2.05, -13.35, 30.1, 5.8, 0.25);
+  part(arcade, new T.PlaneGeometry(1, 1), muralFace, 0, 2.05, -13.21, 29.8, 5.45, 1);
+  for (const side of [-1, 1]) {
+    const x = side * 15.1;
+    for (const z of [-10, 5]) {
+      for (const dx of [-0.27, 0.27]) part(arcade, box, aluminium, x + dx, 1.7, z, 0.11, 6.7, 0.13);
+      for (let i = 0; i < 4; i++) {
+        const strut = part(arcade, box, aluminium, x, -1.0 + i * 1.5, z, 0.08, 1.62, 0.1);
+        strut.rotation.z = (i % 2 ? 1 : -1) * 0.34;
+      }
+    }
+    part(arcade, box, aluminium, x, 5, -2.5, 0.3, 0.25, 16.6);
+    for (let row = 0; row < 6; row++) {
+      const z = -10 + row * 2.8;
+      part(arcade, box, lower, x, 5.02, z, 0.74, 0.26, 1.05);
+      part(arcade, box, deckLights[side < 0 ? 0 : 1], x - side * 0.38, 5.03, z, 0.02, 0.14, 0.82);
+    }
+  }
+  // Bake immovable rails, posts, seating and light housings into a handful of
+  // draws. Instance batches (spectators, skaters and paint) remain independent.
+  arcade.updateMatrixWorld(true);
+  const batches = new Map<T.Material, T.Mesh<T.BufferGeometry, T.Material>[]>();
+  arcade.traverse((node) => {
+    if (!(node instanceof T.Mesh) || node instanceof T.InstancedMesh || Array.isArray(node.material)) return;
+    const list = batches.get(node.material) ?? [];
+    list.push(node);
+    batches.set(node.material, list);
   });
+  for (const [material, list] of batches) {
+    if (list.length < 2) continue;
+    const chunks = list.map((mesh) => mesh.geometry.clone().applyMatrix4(mesh.matrixWorld));
+    const combined = mergeGeometries(chunks);
+    for (const geometry of chunks) geometry.dispose();
+    if (!combined) continue;
+    for (const mesh of list) mesh.removeFromParent();
+    scene.add(new T.Mesh(combined, material));
+  }
+
+  // 384 bytes encode the server-authoritative tiles. The fragment shader only
+  // softens their edges; each cell center always shows its real owner.
+  const owners = new Uint8Array(width * height);
+  const ownershipMap = new T.DataTexture(owners, width, height, T.RedFormat);
+  ownershipMap.needsUpdate = true;
+  const finishMap = makeCourtFinish();
+  const courtMaterial = new T.ShaderMaterial({
+    uniforms: {
+      owners: { value: ownershipMap },
+      surface: { value: finishMap },
+      teamInk: { value: ink.slice(1) },
+    },
+    vertexShader: `
+      varying vec2 courtUv;
+      void main() {courtUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+    fragmentShader: `
+      uniform sampler2D owners;
+      uniform sampler2D surface;
+      uniform vec3 teamInk[4];
+      varying vec2 courtUv;
+      void main(){
+        vec2 p=vec2(courtUv.x*24.,(1.-courtUv.y)*16.);
+        vec4 finish=texture2D(surface,courtUv);
+        vec2 cell=clamp(floor(p+(finish.rg-.5)*.24),vec2(0.),vec2(23.,15.));
+        int own=int(texture2D(owners,(cell+.5)/vec2(24.,16.)).r*255.+.5);
+        vec2 c=(p-vec2(12.,8.))*vec2(.061,.089);
+        float falloff=1.-min(1.,dot(c,c));
+        vec3 base=vec3(.39,.36,.40)*finish.a;
+        if(own>0) base=teamInk[clamp(own-1,0,3)]*(.73+.22*finish.b)+vec3(.040,.041,.052)*finish.b*finish.b;
+        gl_FragColor=vec4(base*(.81+.19*falloff),1.);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`,
+  });
+  const floor = new T.Mesh(new T.PlaneGeometry(width, height), courtMaterial);
+  floor.rotation.x = -Math.PI / 2;
+  floor.position.y = 0.072;
+  // The opaque court covers several stacked decks. Populate depth first so
+  // their textured PBR fragments under the court are rejected before shading.
+  floor.renderOrder = -1;
+  scene.add(floor);
   const neutral = "0".repeat(width * height);
   let oldTiles = "";
   const sparks = new T.InstancedMesh(new T.OctahedronGeometry(1), glow("#ffffff"), 112);
   sparks.count = 0;
   sparks.frustumCulled = false;
   scene.add(sparks);
-  const particles: { x: number; z: number; color: number; born: number; spin: number }[] = [];
+  const particles: {
+    x: number;
+    z: number;
+    color: number;
+    born: number;
+    spin: number;
+  }[] = [];
   const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
   function drawTiles(cells: string, now = 0) {
     if (cells === oldTiles) return;
     for (let i = 0; i < width * height; i++) {
-      const [x, z] = tileVec(i);
-      const color = Number(cells[i]) || 0;
-      if (!oldTiles) floor.setMatrixAt(i, transform(x, 0, z, 0.954, 0.14, 0.954));
       if (oldTiles && oldTiles[i] === cells[i]) continue;
-      floor.setColorAt(i, color && shades[color] ? shades[color][(Math.floor(i / width) + i) % 2] : neutralCourt[i]);
+      const color = Number(cells[i]) || 0;
+      owners[i] = color;
+      const x = (i % width) - width / 2 + 0.5,
+        z = Math.floor(i / width) - height / 2 + 0.5;
       if (oldTiles && color && oldTiles[i] !== cells[i] && !reducedMotion && particles.length < 112) {
         particles.push({ x, z, color, born: now, spin: i % 9 });
       }
     }
-    if (!oldTiles) floor.instanceMatrix.needsUpdate = true;
-    if (floor.instanceColor) floor.instanceColor.needsUpdate = true;
+    ownershipMap.needsUpdate = true;
     oldTiles = cells;
   }
   drawTiles(neutral);
@@ -293,34 +492,188 @@ function makeScene(mount: HTMLElement, latest: { current: ColorWarState | undefi
   shadow.renderOrder = 1;
   scene.add(shadow);
   const actor = new T.Object3D();
+  actor.scale.setScalar(1.16);
   // All skaters share model geometry; one GPU draw per piece, not per player.
   const armor = standard("#ffffff", 0.27, 0.3);
   const black = standard("#1c1634", 0.46, 0.28);
   const ivory = standard("#f4e7ff", 0.33, 0.31);
   const clear = new T.MeshBasicMaterial({ color: "#ffffff" });
-  const pieces = [
-    { g: capsule, m: armor, x: 0, y: 0.46, z: 0, sx: 0.4, sy: 0.37, sz: 0.29, tint: true },
-    { g: sphere, m: armor, x: 0, y: 0.82, z: 0.018, sx: 0.32, sy: 0.25, sz: 0.3, tint: true },
-    { g: sphere, m: black, x: 0, y: 0.8, z: 0.223, sx: 0.265, sy: 0.132, sz: 0.112, tint: false },
-    { g: sphere, m: clear, x: -0.087, y: 0.813, z: 0.322, sx: 0.038, sy: 0.065, sz: 0.021, tint: true },
-    { g: sphere, m: clear, x: 0.087, y: 0.813, z: 0.322, sx: 0.038, sy: 0.065, sz: 0.021, tint: true },
-    { g: box, m: ivory, x: 0, y: 0.46, z: -0.16, sx: 0.32, sy: 0.38, sz: 0.12, tint: false },
-    { g: sphere, m: armor, x: -0.246, y: 0.42, z: 0.02, sx: 0.121, sy: 0.18, sz: 0.108, tint: true },
-    { g: sphere, m: armor, x: 0.246, y: 0.42, z: 0.02, sx: 0.121, sy: 0.18, sz: 0.108, tint: true },
-    { g: sphere, m: black, x: -0.132, y: 0.19, z: 0.022, sx: 0.123, sy: 0.086, sz: 0.203, tint: false },
-    { g: sphere, m: black, x: 0.132, y: 0.19, z: 0.022, sx: 0.123, sy: 0.086, sz: 0.203, tint: false },
-    { g: box, m: clear, x: -0.132, y: 0.095, z: -0.03, sx: 0.18, sy: 0.041, sz: 0.33, tint: true },
-    { g: box, m: clear, x: 0.132, y: 0.095, z: -0.03, sx: 0.18, sy: 0.041, sz: 0.33, tint: true },
-  ].map(({ g, m, x, y, z, sx, sy, sz, tint }) => {
-    const mesh = new T.InstancedMesh(g, m, capacity);
+  const modelParts = [
+    {
+      g: capsule,
+      m: armor,
+      x: 0,
+      y: 0.46,
+      z: 0,
+      sx: 0.4,
+      sy: 0.37,
+      sz: 0.29,
+      tint: true,
+    },
+    {
+      g: sphere,
+      m: armor,
+      x: 0,
+      y: 0.82,
+      z: 0.018,
+      sx: 0.32,
+      sy: 0.25,
+      sz: 0.3,
+      tint: true,
+    },
+    {
+      g: sphere,
+      m: black,
+      x: 0,
+      y: 0.8,
+      z: 0.223,
+      sx: 0.265,
+      sy: 0.132,
+      sz: 0.112,
+      tint: false,
+    },
+    {
+      g: sphere,
+      m: clear,
+      x: -0.087,
+      y: 0.813,
+      z: 0.322,
+      sx: 0.038,
+      sy: 0.065,
+      sz: 0.021,
+      tint: true,
+    },
+    {
+      g: sphere,
+      m: clear,
+      x: 0.087,
+      y: 0.813,
+      z: 0.322,
+      sx: 0.038,
+      sy: 0.065,
+      sz: 0.021,
+      tint: true,
+    },
+    {
+      g: box,
+      m: ivory,
+      x: 0,
+      y: 0.46,
+      z: -0.16,
+      sx: 0.32,
+      sy: 0.38,
+      sz: 0.12,
+      tint: false,
+    },
+    {
+      g: sphere,
+      m: armor,
+      x: -0.246,
+      y: 0.42,
+      z: 0.02,
+      sx: 0.121,
+      sy: 0.18,
+      sz: 0.108,
+      tint: true,
+    },
+    {
+      g: sphere,
+      m: armor,
+      x: 0.246,
+      y: 0.42,
+      z: 0.02,
+      sx: 0.121,
+      sy: 0.18,
+      sz: 0.108,
+      tint: true,
+    },
+    {
+      g: sphere,
+      m: black,
+      x: -0.132,
+      y: 0.19,
+      z: 0.022,
+      sx: 0.123,
+      sy: 0.086,
+      sz: 0.203,
+      tint: false,
+    },
+    {
+      g: sphere,
+      m: black,
+      x: 0.132,
+      y: 0.19,
+      z: 0.022,
+      sx: 0.123,
+      sy: 0.086,
+      sz: 0.203,
+      tint: false,
+    },
+    {
+      g: box,
+      m: clear,
+      x: -0.132,
+      y: 0.095,
+      z: -0.03,
+      sx: 0.18,
+      sy: 0.041,
+      sz: 0.33,
+      tint: true,
+    },
+    {
+      g: box,
+      m: clear,
+      x: 0.132,
+      y: 0.095,
+      z: -0.03,
+      sx: 0.18,
+      sy: 0.041,
+      sz: 0.33,
+      tint: true,
+    },
+  ];
+  // Build each skater as four material groups, instead of streaming twelve
+  // matrices per player. The local part transforms never change during play.
+  const distantSphere = new T.SphereGeometry(1, 8, 5);
+  const distantEye = new T.SphereGeometry(1, 6, 3);
+  const pieces = [armor, black, ivory, clear].map((material) => {
+    const parts = modelParts.filter((part) => part.m === material);
+    function skaterGeometry(distant: boolean) {
+      const chunks = parts.map((part) => {
+        const shape =
+          distant && part.g === sphere ? (material === clear ? distantEye : distantSphere) : part.g;
+        const geometry = shape
+          .clone()
+          .applyMatrix4(transform(part.x, part.y, part.z, part.sx, part.sy, part.sz));
+        geometry.clearGroups();
+        return geometry;
+      });
+      const model = mergeGeometries(chunks);
+      for (const geometry of chunks) geometry.dispose();
+      if (!model) throw new Error("Incomplete Color War skater model");
+      return model;
+    }
+    const full = skaterGeometry(false);
+    const distant = parts.some((part) => part.g === sphere) ? skaterGeometry(true) : full;
+    const mesh = new T.InstancedMesh(full, material, capacity);
+    const tint = material === armor || material === clear;
     mesh.count = 0;
     mesh.frustumCulled = false;
-    const matrix = transform(x, y, z, sx, sy, sz).clone();
-    if (tint) mesh.setColorAt(0, warmWhite);
     scene.add(mesh);
-    return { mesh, matrix, tint };
+    return { mesh, tint, full, distant };
   });
-
+  distantSphere.dispose();
+  distantEye.dispose();
+  // The four material passes draw identical skater transforms. Share one GPU
+  // buffer for their poses and one for the two passes that use team colours.
+  const skaters = pieces[0].mesh;
+  skaters.instanceMatrix.setUsage(T.DynamicDrawUsage);
+  skaters.setColorAt(0, warmWhite);
+  for (const { mesh, tint } of pieces) {
+    mesh.instanceMatrix = skaters.instanceMatrix;
+    if (tint) mesh.instanceColor = skaters.instanceColor;
+  }
+  const prevColor: (T.Color | undefined)[] = [];
   const orb = new T.Group();
   scene.add(orb);
   const core = part(
@@ -348,25 +701,46 @@ function makeScene(mount: HTMLElement, latest: { current: ColorWarState | undefi
     opacity: 0.62,
     depthWrite: false,
   });
-  const trails = new T.InstancedMesh(sphere, trailMaterial, capacity * 5);
+  // Ink streaks lie on the court. A 12-sided unlit decal gives the same
+  // elliptical footprint without drawing a full sphere for each of five dots.
+  const trailDecal = new T.CircleGeometry(1, 12).rotateX(-Math.PI / 2);
+  const trails = new T.InstancedMesh(trailDecal, trailMaterial, capacity * 5);
   trails.frustumCulled = false;
   trails.renderOrder = 2;
   scene.add(trails);
-  type Skater = { x: number; z: number; angle: number; tail: { x: number; z: number }[] };
+  type Skater = {
+    x: number;
+    z: number;
+    angle: number;
+    tail: { x: number; z: number }[];
+  };
   const smooth = new Map<string, Skater>();
   const keep = new Set<string>();
+  let pixelScale = Math.min(window.devicePixelRatio, 1.5),
+    slowFrames = 0,
+    fastFrames = 0;
   let time = performance.now(),
     trailTime = 0,
     frame = 0;
 
+  function updateSkaterDetail() {
+    // Bound the nearest skater's projected helmet diameter in actual pixels;
+    // below 16px, an octagon differs from the round silhouette by <0.61px.
+    const depth = Math.max(1, camera.position.length() - Math.hypot(width, height) * 0.5);
+    const helmetPixels =
+      (mount.clientHeight * pixelScale * 0.64 * actor.scale.x) /
+      (2 * Math.tan(T.MathUtils.degToRad(camera.fov * 0.5)) * depth);
+    for (const piece of pieces) piece.mesh.geometry = helmetPixels <= 16 ? piece.distant : piece.full;
+  }
   function resize() {
     const w = mount.clientWidth,
       h = mount.clientHeight;
     camera.aspect = Math.max(1, w) / Math.max(1, h);
     const distance = Math.max(1, 1.42 / camera.aspect);
-    camera.position.set(9.5 * distance, 27.5 * distance, 27.8 * distance);
+    camera.position.set(4.4 * distance, 26.9 * distance, 27.2 * distance);
     camera.lookAt(0, -0.6, 0.7);
     camera.updateProjectionMatrix();
+    updateSkaterDetail();
     renderer.setSize(Math.max(1, w), Math.max(1, h), false);
   }
   const resizeObserver = new ResizeObserver(resize);
@@ -374,7 +748,26 @@ function makeScene(mount: HTMLElement, latest: { current: ColorWarState | undefi
   resize();
 
   function animate(now: number) {
-    const delta = Math.min(48, now - time);
+    const elapsed = now - time;
+    // Change resolution only after sustained pressure, and recover slowly.
+    if (document.visibilityState === "visible" && elapsed < 1000 && elapsed > 0) {
+      slowFrames = elapsed > 21 ? slowFrames + 1 : Math.max(0, slowFrames - 2);
+      fastFrames = elapsed < 17.7 ? fastFrames + 1 : 0;
+      if (
+        (slowFrames >= 8 && pixelScale > 0.78) ||
+        (fastFrames >= 175 && pixelScale < Math.min(window.devicePixelRatio, 1.5))
+      ) {
+        pixelScale = Math.min(
+          Math.min(window.devicePixelRatio, 1.5),
+          Math.max(0.78, pixelScale + (slowFrames >= 8 ? -0.12 : 0.08)),
+        );
+        renderer.setPixelRatio(pixelScale);
+        updateSkaterDetail();
+        slowFrames = 0;
+        fastFrames = 0;
+      }
+    }
+    const delta = Math.min(48, elapsed);
     time = now;
     const round = latest.current;
     drawTiles(round?.tiles ?? neutral, now);
@@ -403,8 +796,14 @@ function makeScene(mount: HTMLElement, latest: { current: ColorWarState | undefi
       sparks.setColorAt(sparkCount++, ink[color]);
     }
     sparks.count = sparkCount;
-    sparks.instanceMatrix.needsUpdate = true;
-    if (sparks.instanceColor) sparks.instanceColor.needsUpdate = true;
+    if (sparkCount) {
+      sparks.instanceMatrix.addUpdateRange(0, sparkCount * 16);
+      sparks.instanceMatrix.needsUpdate = true;
+      if (sparks.instanceColor) {
+        sparks.instanceColor.addUpdateRange(0, sparkCount * 3);
+        sparks.instanceColor.needsUpdate = true;
+      }
+    }
     const players = round?.players ?? [];
     const count = Math.min(capacity, players.length);
     const trailTick = now - trailTime > 54;
@@ -412,6 +811,7 @@ function makeScene(mount: HTMLElement, latest: { current: ColorWarState | undefi
     let trailCount = 0;
     shadow.count = count;
     keep.clear();
+    let recolor = false;
     for (let i = 0; i < count; i++) {
       const player = players[i];
       keep.add(player.id);
@@ -436,9 +836,12 @@ function makeScene(mount: HTMLElement, latest: { current: ColorWarState | undefi
       actor.rotation.set(-Math.min(travel, 0.5) * 0.23, draw.angle, 0);
       actor.updateMatrix();
       const color = teamsColor[player.team];
-      for (const { mesh, matrix, tint } of pieces) {
-        mesh.setMatrixAt(i, matrices.multiplyMatrices(actor.matrix, matrix));
-        if (tint) mesh.setColorAt(i, color);
+      const changed = prevColor[i] !== color;
+      skaters.setMatrixAt(i, actor.matrix);
+      if (changed) {
+        skaters.setColorAt(i, color);
+        prevColor[i] = color;
+        recolor = true;
       }
       shadow.setMatrixAt(i, transform(draw.x, 0.075, draw.z, 0.37, 0.29, 1, -Math.PI * 0.5));
       if (!reducedMotion && trailTick) {
@@ -458,15 +861,26 @@ function makeScene(mount: HTMLElement, latest: { current: ColorWarState | undefi
         }
     }
     for (const id of smooth.keys()) if (!keep.has(id)) smooth.delete(id);
-    shadow.instanceMatrix.needsUpdate = true;
-    for (const { mesh } of pieces) {
-      mesh.count = count;
-      mesh.instanceMatrix.needsUpdate = true;
-      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+    for (const { mesh } of pieces) mesh.count = count;
+    if (count) {
+      shadow.instanceMatrix.addUpdateRange(0, count * 16);
+      shadow.instanceMatrix.needsUpdate = true;
+      skaters.instanceMatrix.addUpdateRange(0, count * 16);
+      skaters.instanceMatrix.needsUpdate = true;
+    }
+    if (recolor && skaters.instanceColor) {
+      skaters.instanceColor.addUpdateRange(0, count * 3);
+      skaters.instanceColor.needsUpdate = true;
     }
     trails.count = trailCount;
-    trails.instanceMatrix.needsUpdate = true;
-    if (trails.instanceColor) trails.instanceColor.needsUpdate = true;
+    if (trailCount) {
+      trails.instanceMatrix.addUpdateRange(0, trailCount * 16);
+      trails.instanceMatrix.needsUpdate = true;
+      if (trails.instanceColor) {
+        trails.instanceColor.addUpdateRange(0, trailCount * 3);
+        trails.instanceColor.needsUpdate = true;
+      }
+    }
     const bonus = round?.bonus;
     orb.visible = !!bonus?.active;
     if (bonus?.active) {
@@ -482,8 +896,23 @@ function makeScene(mount: HTMLElement, latest: { current: ColorWarState | undefi
     frame = requestAnimationFrame(animate);
   }
   frame = requestAnimationFrame(animate);
-
+  // Three restores GPU resources; keep displaying the live round while they are unavailable.
+  function lost(event: Event) {
+    event.preventDefault();
+    cancelAnimationFrame(frame);
+    showMap(true);
+  }
+  function restored() {
+    time = performance.now();
+    slowFrames = fastFrames = 0;
+    frame = requestAnimationFrame(animate);
+    showMap(false);
+  }
+  renderer.domElement.addEventListener("webglcontextlost", lost);
+  renderer.domElement.addEventListener("webglcontextrestored", restored);
   return () => {
+    renderer.domElement.removeEventListener("webglcontextlost", lost);
+    renderer.domElement.removeEventListener("webglcontextrestored", restored);
     cancelAnimationFrame(frame);
     resizeObserver.disconnect();
     const geometries = new Set<T.BufferGeometry>(),
@@ -495,9 +924,18 @@ function makeScene(mount: HTMLElement, latest: { current: ColorWarState | undefi
         materials.add(material);
       if (node instanceof T.InstancedMesh) node.dispose();
     });
+    for (const { full, distant } of pieces) {
+      geometries.add(full);
+      geometries.add(distant);
+    }
     for (const geometry of geometries) geometry.dispose();
     for (const material of materials) material.dispose();
     for (const texture of signs) texture.dispose();
+    ownershipMap.dispose();
+    finishMap.dispose();
+    box.dispose();
+    sphere.dispose();
+    capsule.dispose();
     renderer.dispose();
     renderer.domElement.remove();
   };
@@ -519,8 +957,10 @@ const css = `
 .jam-color__team span { display:block; width:8px; height:8px; border-radius:999px; flex:none; box-shadow:0 0 9px currentColor; background:currentColor; }
 .jam-color__team b { margin-left:auto; font-size:16px; font-variant-numeric:tabular-nums; font-weight:900; }
 .jam-color__caption { position:absolute; z-index:1; bottom:57px; left:0; right:0; text-align:center; color:#d9c5f0; font-size:11px; font-weight:750; pointer-events:none; }
-.jam-color__map { position:absolute; inset:118px 20px 75px; display:grid; grid-template-columns:repeat(24,1fr); gap:2px; }
+.jam-color__map { position:absolute; inset:118px 20px 75px; display:grid; grid-template-columns:repeat(24,1fr); grid-template-rows:repeat(16,1fr); gap:1px; background:#211a3b; border:2px solid #7d68a2; overflow:hidden; }
 .jam-color__map i { border-radius:2px; }
+.jam-color__map [data-skater],.jam-color__map [data-pickup] { position:absolute; width:clamp(5px,1.1vw,13px); aspect-ratio:1; box-sizing:border-box; pointer-events:none; transform:translate(-50%,-50%); border:2px solid white; border-radius:50%; box-shadow:0 1px 3px #181225; }
+.jam-color__map [data-pickup] { background:#ffbf40; transform:translate(-50%,-50%) rotate(45deg); border-radius:2px; }
 @media (min-width:1100px) { .jam-color { min-height:650px; } }
 @media (max-width:560px) {
   .jam-color { min-height:390px; border-radius:20px; }
@@ -545,7 +985,7 @@ export default function ColorWar({ room, language, seconds }: Props) {
   useEffect(() => {
     if (!arena.current) return;
     try {
-      return makeScene(arena.current, latest);
+      return makeScene(arena.current, latest, setFallback);
     } catch {
       setFallback(true);
     }
@@ -585,6 +1025,26 @@ export default function ColorWar({ room, language, seconds }: Props) {
         <div className="jam-color__map" role="img" aria-label={text.map} title={text.light}>
           {grid.map(({ x, y }) => (
             <i key={`${x},${y}`} style={{ background: palette[Number(cells[y * width + x])] }} />
+          ))}
+          {state?.bonus.active && (
+            <span
+              data-pickup=""
+              style={{
+                left: `${(state.bonus.x / width) * 100}%`,
+                top: `${(state.bonus.y / height) * 100}%`,
+              }}
+            />
+          )}
+          {state?.players.map((player) => (
+            <span
+              key={player.id}
+              data-skater={player.id}
+              style={{
+                left: `${(player.x / width) * 100}%`,
+                top: `${(player.y / height) * 100}%`,
+                background: palette[teams.indexOf(player.team) + 1],
+              }}
+            />
           ))}
         </div>
       )}

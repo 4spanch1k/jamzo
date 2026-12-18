@@ -1,0 +1,2 @@
+.rocket-controller-result { display: grid; justify-items: center; gap: .35rem; margin: 1rem auto; padding: 1rem; max-width: 23rem; border-top: 2px solid #ffbd70; background: #1a243a; color: #fff4dc; }
+.rocket-controller-result span { color: #e3e9f3; font-variant-numeric: tabular-nums; }

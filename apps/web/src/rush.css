@@ -1,3 +1,4 @@
+.rush-room,
 .rush-page {
 	--rush-ink: #161a35;
 	--rush-glass: rgb(18 21 38 / 87%);
@@ -6,6 +7,9 @@
 	--rush-gold: #ffd458;
 	--rush-blue: #2dc7ff;
 	--rush-edge: clamp(16px, 2.2vw, 36px);
+}
+
+.rush-page {
 	position: relative;
 	isolation: isolate;
 	min-height: 100svh;
@@ -622,3 +626,26 @@
 		transform: none;
 	}
 }
+
+
+/* Room hosts may use a side-by-side host/display layout on a large monitor.
+   Size the broadcast HUD against the live scene instead of the whole window. */
+.rush-room { container-type: inline-size; }
+.rush-room .rush-grid-leaders { left: 2.1cqi; width: clamp(88px, 21cqi, 240px); top: 1.8cqi; }
+.rush-room .rush-mark { font-size: clamp(12px, 3.15cqi, 40px); height: 8.2cqi; margin-bottom: .65cqi; }
+.rush-room .rush-leaderboard { gap: .35cqi; }
+.rush-room .rush-leaderboard li { font-size: clamp(8px,1.3cqi,17px); min-height: 2.7cqi; padding: .27em .65em; }
+.rush-room .rush-course { display: block; top: 3.4cqi; left: 32%; width: 36%; height: 1.9cqi; min-height: 7px; }
+.rush-room .rush-badges { right: 2.1cqi; top: 2cqi; }
+.rush-room .rush-stage, .rush-room .rush-field { font-size: clamp(8px,1.28cqi,17px); }
+.rush-room .rush-stage > b { font-size: clamp(10px,2.2cqi,29px); }
+
+
+/* Projected HTML markers stay crisp independently of the renderer's pixel ratio. */
+.rush-world-markers { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.rush-world-markers i { position: absolute; top: 0; left: 0; width: 20px; height: 17px;
+	filter: drop-shadow(0 1px 1px #131327); transform-origin: center bottom; }
+.rush-world-markers i::before, .rush-world-markers i::after {
+	content: ""; position: absolute; inset: 0; clip-path: polygon(0 0,100% 0,50% 100%); background: #fff;
+}
+.rush-world-markers i::after { inset: 2px 3px 4px; background: var(--marker); }
