@@ -11,3 +11,9 @@
 - `rear-fascia.webp` is an original lossless bake of `docs/art-pipeline/almaty-rear-fascia.svg`. Its light guides and plate follow one curved, opaque 32-triangle bumper insert per coupe. It replaces the two glowing planes, plate draw, and stock taillight strip; no post-processing or downloaded art.
 
 The lighting pass uses [Three.js color-management conventions](https://threejs.org/manual/en/color-management.html) for the sRGB probe and [Filament's material guidance](https://google.github.io/filament/main/materials.html) to distinguish a coated car body from the glossy glass. The sky, ground and street bands span the actual reflection domain instead of stretching a forward-facing photo around a sphere. Glass uses just the standard specular lobe; only the colored paint needs a coat.
+
+### Reflections on the cars
+
+The host loads `paint-reflection.dds`, a prefiltered six-face cube derived from the street probe above. Each face contains GGX roughness levels at 64, 32, 16 and 8 pixels. This is uncompressed RGBA8 in a DDS container, not a GPU-specific compression format. It uses regular WebGL2 texture filtering; the level lookup still follows each car material's roughness. The sky image seen by players is unchanged.
+
+After changing `paint-reflection.webp`, run `node docs/art-pipeline/bake-rush-probe.mjs` from an installed checkout (set `CHROMIUM` for a non-default Chromium executable), then commit the regenerated DDS. The bake uses the lockfile's [Three.js PMREM generator](https://threejs.org/docs/pages/PMREMGenerator.html) rather than a hand-tuned blur; each output level samples the matching fraction of its prefiltered mip range. Static matte infrastructure uses the existing hemisphere/directional lights with [Lambert diffuse](https://threejs.org/docs/pages/MeshLambertMaterial.html); the road normal map, glass and clear-coated cars keep their separate materials.
