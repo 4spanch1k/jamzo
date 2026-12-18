@@ -1,5 +1,6 @@
 /// <reference types="vite/client" />
 import { lazy, Suspense, useEffect, useRef, useState, type ComponentType } from "react";
+import type { BombPartyState } from "../../../games/bomb-party/src/index";
 import type { RoomView } from "@partyverse/protocol";
 import type { Language } from "./locale";
 import { createCatalogFeedback } from "./catalog-feedback";
@@ -66,11 +67,6 @@ export function CatalogScene(props: GameSceneProps) {
   </section>;
 }
 
-function readHolder(state: unknown): string | undefined {
-  if (typeof state !== "object" || !state || !("holderId" in state) || typeof state.holderId !== "string") return undefined;
-  return state.holderId;
-}
-
 export function CatalogController({ room, playerId, language, enabled, send }: {
   room: GameRoomView; playerId: string; language: Language; enabled: boolean; send: (input: unknown) => void;
 }) {
@@ -85,8 +81,9 @@ export function CatalogController({ room, playerId, language, enabled, send }: {
     send(input);
   }
   const ownScore = player && Object.entries(room.game?.scores ?? {}).find(([team]) => team === player.team)?.[1];
-  const holder = readHolder(room.game?.state);
-  const targets = room.players.filter((p) => p.id !== playerId && p.connected && room.roundPlayers.includes(p.id));
+  const bomb = room.gameId === "bomb-party" ? room.game?.state as BombPartyState | undefined : undefined;
+  const survivors = bomb && new Set(bomb.players.filter((p) => p.alive).map((p) => p.id));
+  const spectating = !enabled || (!!survivors && !survivors.has(playerId));
   const button = (label: string, input: unknown, disabled = false) => (
     <button type="button" disabled={!enabled || disabled} onClick={() => play(input)}>{label}</button>
   );
@@ -128,7 +125,7 @@ export function CatalogController({ room, playerId, language, enabled, send }: {
       setSound(!sound);
     }}>{sound ? t.off : t.on}</button>
     {player && <p>{teamLabel(player.team, language)} · {room.code}{ownScore == null ? "" : ` · ${ownScore}`}</p>}
-    {!enabled && <p role="status">{room.phase === "lobby" ? t.waiting : t.spectator}</p>}
+    {spectating && <p role="status">{room.phase === "lobby" ? t.waiting : t.spectator}</p>}
     {room.gameId === "almaty-rush" && <div className="catalog-keys">
       {button(t.left, { type: "steer", direction: -1 })}
       {button(t.boost, { type: "boost" })}
@@ -136,9 +133,9 @@ export function CatalogController({ room, playerId, language, enabled, send }: {
     </div>}
     {room.gameId === "rocket-rush" && button(t.thrust, { type: "thrust" })}
     {room.gameId === "tower-rush" && button(t.drop, { type: "drop" })}
-    {room.gameId === "bomb-party" && holder === playerId
-      ? <div className="catalog-keys">{targets.map((p) => <button key={p.id} type="button" disabled={!enabled} onClick={() => play({ type: "pass", targetId: p.id })}>{t.pass}: {p.name}</button>)}</div>
-      : room.gameId === "bomb-party" && enabled && <p role="status">{t.hold}</p>}
+    {bomb?.holderId === playerId
+      ? <div className="catalog-keys">{room.players.filter((p) => p.id !== playerId && p.connected && survivors?.has(p.id)).map((p) => <button key={p.id} type="button" disabled={!enabled} onClick={() => play({ type: "pass", targetId: p.id })}>{t.pass}: {p.name}</button>)}</div>
+      : room.gameId === "bomb-party" && !spectating && <p role="status">{t.hold}</p>}
     {room.gameId === "color-war" && <div className="catalog-keys catalog-directions">
       {moveButton(t.up, 0, -1)}
       {moveButton(t.left, -1, 0)}
