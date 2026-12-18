@@ -184,16 +184,31 @@ function gumdropStage(
 			Math.PI / 2;
 	}
 
-	const archShape = new T.TorusGeometry(6.9, 0.26, 10, 64, Math.PI);
-	part(scene, archShape, candy, 0, -0.4, -5);
+	// The rear contestants stand on a real raised gallery rather than hovering over the backdrop.
+	const riser = part(scene, disc, material(0x754253, 0.6), 0, 0.375, -2.46);
+	riser.scale.set(5.02, 0.42, 2.06);
+	part(scene, disc, material(0xe6aa86, 0.48), 0, 0.584, -2.46).scale.set(
+		5.02,
+		0.055,
+		2.06,
+	);
+	part(scene, disc, material(0xa9677f, 0.8), 0, 0.616, -2.46).scale.set(
+		4.96,
+		0.04,
+		2.0,
+	);
+	const archR = 6.5,
+		archSquash = 0.86;
+	const archShape = new T.TorusGeometry(archR, 0.2, 10, 64, Math.PI);
+	part(scene, archShape, candy, 0, -0.4, -5).scale.y = archSquash;
 	part(
 		scene,
-		new T.TorusGeometry(6.9, 0.032, 6, 64, Math.PI),
+		new T.TorusGeometry(archR, 0.032, 6, 64, Math.PI),
 		glow,
 		0,
 		-0.4,
-		-4.75,
-	);
+		-4.8,
+	).scale.y = archSquash;
 
 	const archLamps = new T.InstancedMesh(
 		orb,
@@ -203,7 +218,11 @@ function gumdropStage(
 	const lampMatrix = new T.Matrix4().makeScale(0.071, 0.071, 0.071);
 	for (let i = 0; i < archLamps.count; i++) {
 		const a = (Math.PI * (i + 0.5)) / archLamps.count;
-		lampMatrix.setPosition(6.9 * Math.cos(a), 6.9 * Math.sin(a) - 0.4, -4.738);
+		lampMatrix.setPosition(
+			archR * Math.cos(a),
+			archSquash * archR * Math.sin(a) - 0.4,
+			-4.788,
+		);
 		archLamps.setMatrixAt(i, lampMatrix);
 	}
 	scene.add(archLamps);
@@ -237,7 +256,7 @@ function gumdropStage(
 	const matrix = new T.Object3D();
 	for (let i = 0; i < bulbs.count; i++) {
 		const a = (i / bulbs.count) * Math.PI * 2;
-		matrix.position.set(Math.cos(a) * 5.35, -0.13, Math.sin(a) * 5.35);
+		matrix.position.set(Math.cos(a) * 5.43, -0.032, Math.sin(a) * 5.43);
 		matrix.scale.setScalar(0.07);
 		matrix.updateMatrix();
 		bulbs.setMatrixAt(i, matrix.matrix);
@@ -255,6 +274,22 @@ function gumdropStage(
 		pen.fillRect(0, 0, 64, 64);
 	}
 	const shadowTexture = new T.CanvasTexture(shadowCanvas);
+	// A soft, real world-space contact patch pins the foreground stage to the midway ground.
+	const groundShadow = part(
+		scene,
+		new T.PlaneGeometry(1, 1),
+		new T.MeshBasicMaterial({
+			map: shadowTexture,
+			transparent: true,
+			depthWrite: false,
+			opacity: 0.76,
+		}),
+		0,
+		-0.86,
+		-0.06,
+	);
+	groundShadow.rotation.x = -Math.PI / 2;
+	groundShadow.scale.set(14.1, 12.3, 1);
 	const shade = new T.MeshBasicMaterial({
 		map: shadowTexture,
 		transparent: true,
@@ -582,8 +617,8 @@ function gumdropStage(
 		}
 		const quiet = reduced.matches;
 		if (!dirty && (quiet || document.hidden)) return;
-		if (!quiet && previous && now - previous < 250) {
-			smoothedMs += (now - previous - smoothedMs) * 0.07;
+		if (!quiet && previous && !document.hidden) {
+			smoothedMs += (Math.min(100, now - previous) - smoothedMs) * 0.07;
 			slowFrames = smoothedMs > 21 ? slowFrames + 1 : 0;
 			fastFrames = smoothedMs < 17.5 ? fastFrames + 1 : 0;
 			const next =
