@@ -131,10 +131,11 @@ function gumdropStage(
 	node.append(renderer.domElement);
 
 	const scene = new T.Scene();
-	scene.background = new T.Color(0x302844);
+	const decor = new T.Scene();
+	decor.background = new T.Color(0x302844);
 	const midway = new T.TextureLoader().load("/bomb-party/midway.webp", () => {
 		midway.colorSpace = T.SRGBColorSpace;
-		scene.background = midway;
+		decor.background = midway;
 		resize();
 	});
 	scene.fog = new T.Fog(0x572f5d, 25, 54);
@@ -316,6 +317,65 @@ function gumdropStage(
 	);
 	groundShadow.rotation.x = -Math.PI / 2;
 	groundShadow.scale.set(14.1, 12.3, 1);
+	// The broadcast camera is fixed: cache the real stage, not the animated players.
+	// Keep its depth so the risers still hide feet and confetti correctly.
+	decor.fog = scene.fog;
+	for (const child of [...scene.children]) {
+		if (child instanceof T.Light) decor.add(child.clone());
+		else decor.add(child);
+	}
+	let backdrop: T.FramebufferTexture | null = null;
+	let sceneryDirty = true;
+	const cachedZ = new T.WebGLRenderTarget(1, 1, {
+		format: T.RedFormat,
+		depthTexture: new T.DepthTexture(1, 1),
+	});
+	const depthOnly = new T.MeshBasicMaterial({ colorWrite: false });
+	const composite = new T.ShaderMaterial({
+		uniforms: {
+			photo: { value: backdrop },
+			depthMap: { value: cachedZ.depthTexture },
+		},
+		vertexShader: `varying vec2 stageUV; void main() {
+			stageUV = uv; gl_Position = vec4(position.xy, 0.0, 1.0);
+		}`,
+		fragmentShader: `uniform sampler2D photo, depthMap; varying vec2 stageUV;
+		void main() {
+			gl_FragColor = texture2D(photo, stageUV);
+			gl_FragDepth = texture2D(depthMap, stageUV).r;
+		}`,
+		depthFunc: T.AlwaysDepth,
+		toneMapped: false,
+	});
+	const plate = part(scene, new T.PlaneGeometry(2, 2), composite);
+	plate.renderOrder = -1;
+	plate.frustumCulled = false;
+	function bakeScenery() {
+		const { width, height } = renderer.domElement;
+		if (
+			!backdrop ||
+			backdrop.image.width !== width ||
+			backdrop.image.height !== height
+		) {
+			backdrop?.dispose();
+			backdrop = new T.FramebufferTexture(width, height);
+			composite.uniforms.photo.value = backdrop;
+			cachedZ.setSize(width, height);
+		}
+		renderer.render(decor, camera);
+		renderer.copyFramebufferToTexture(backdrop);
+		const sky = decor.background;
+		decor.background = null;
+		decor.overrideMaterial = depthOnly;
+		groundShadow.visible = false;
+		renderer.setRenderTarget(cachedZ);
+		renderer.render(decor, camera);
+		renderer.setRenderTarget(null);
+		groundShadow.visible = true;
+		decor.overrideMaterial = null;
+		decor.background = sky;
+		sceneryDirty = false;
+	}
 	const shade = new T.MeshBasicMaterial({
 		map: shadowTexture,
 		transparent: true,
@@ -637,8 +697,10 @@ function gumdropStage(
 		camera.fov = T.MathUtils.clamp(39 / camera.aspect, 33, 56);
 		camera.updateProjectionMatrix();
 		renderer.setSize(width, height, false);
+		sceneryDirty = true;
 		dirty = true;
 	};
+	renderer.domElement.addEventListener("webglcontextrestored", resize);
 	const observer = new ResizeObserver(resize);
 	observer.observe(node);
 	resize();
@@ -727,6 +789,7 @@ function gumdropStage(
 			pieces.instanceMatrix.needsUpdate = true;
 		}
 		pose(rosterChanged || !state);
+		if (sceneryDirty) bakeScenery();
 		renderer.render(scene, camera);
 	}
 	function stdSize(age: number, i: number) {
@@ -740,10 +803,11 @@ function gumdropStage(
 	return () => {
 		cancelAnimationFrame(raf);
 		observer.disconnect();
+		renderer.domElement.removeEventListener("webglcontextrestored", resize);
 		reduced.removeEventListener("change", motion);
 		const geometry = new Set<T.BufferGeometry>();
 		const materials = new Set<T.Material>();
-		scene.traverse((object) => {
+		const collect = (object: T.Object3D) => {
 			if (!(object instanceof T.Mesh)) return;
 			geometry.add(object.geometry);
 			for (const m of Array.isArray(object.material)
@@ -751,7 +815,12 @@ function gumdropStage(
 				: [object.material])
 				materials.add(m);
 			if (object instanceof T.InstancedMesh) object.dispose();
-		});
+		};
+		scene.traverse(collect);
+		decor.traverse(collect);
+		backdrop?.dispose();
+		cachedZ.dispose();
+		depthOnly.dispose();
 		for (const avatar of contestants)
 			avatar.root.traverse((object) => {
 				if (object instanceof T.Mesh)
