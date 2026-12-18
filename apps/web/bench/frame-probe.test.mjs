@@ -24,5 +24,8 @@ test("lost rendering at the end cannot pass with smooth early intervals", () => 
 	assert.equal(r.fps, 3);
 	assert.equal(r.worstGapMs, 949.9);
 	assert.equal(r.pacePass, false);
-	assert.equal(summarize({ durationMs: 1000, submits: [] }).p50, null);
+	const empty = summarize({ durationMs: 1000, submits: [] });
+	assert.equal(empty.p50, null);
+	assert.equal(empty.estimatedMissed60HzSlots, 60);
+	assert.equal(empty.pacePass, false);
 });

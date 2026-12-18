@@ -87,11 +87,10 @@ export function summarize(raw) {
 		sorted.length ? round(sorted[Math.ceil(p * sorted.length) - 1]) : null;
 	const first = raw.submits[0] ?? raw.durationMs;
 	const tail = raw.durationMs - (raw.submits.at(-1) ?? 0);
-	const gaps = [first, ...d, tail];
-	const lost = gaps.reduce(
-		(n, v) => n + Math.max(0, Math.round(v / (1000 / 60)) - 1),
-		0,
-	);
+	const gaps = raw.submits.length ? [first, ...d, tail] : [raw.durationMs];
+	const lost = raw.submits.length
+		? gaps.reduce((n, v) => n + Math.max(0, Math.round(v / (1000 / 60)) - 1), 0)
+		: Math.round(raw.durationMs / (1000 / 60));
 	const frameCount = raw.submits.length,
 		fps = (1000 * frameCount) / raw.durationMs;
 	const missedPercent = (100 * lost) / Math.max(1, frameCount + lost);
@@ -106,6 +105,7 @@ export function summarize(raw) {
 		estimatedMissed60HzSlots: lost,
 		estimatedMissedPercent: round(missedPercent),
 		pacePass:
+			frameCount > 1 &&
 			fps >= 59 &&
 			quantile(0.95) <= 18 &&
 			quantile(0.99) <= 25 &&
