@@ -71,6 +71,8 @@ type Crane = TowerState["towers"]["blue"];
 const step = 1.19;
 const baseY = 0.32;
 const displayLimits = 13;
+// Four uprights, four perimeter rails and four diagonal braces per mast section.
+const mastMembers = 12;
 const unitBox = new T.BoxGeometry(1, 1, 1);
 const origin = new T.Vector3();
 const vertical = new T.Vector3(0, 1, 0);
@@ -194,7 +196,7 @@ function newCrane(parent: T.Group) {
 	const mastFoot = { x: -3.42, z: -4.13 };
 	const constructionGold = material("#edaa55", 0.43, 0.4);
 	const railLights = new T.MeshBasicMaterial({ color: "#ffcf83" });
-	const mast = new T.InstancedMesh(unitBox, constructionGold, 14 * 16);
+	const mast = new T.InstancedMesh(unitBox, constructionGold, 14 * mastMembers);
 	const segmentHeight = 1.7;
 	let segments = 0;
 	for (let level = 0; level < 14; level++) {
@@ -208,9 +210,11 @@ function newCrane(parent: T.Group) {
 					[x, y + segmentHeight, z],
 					0.077,
 				);
-				segments = beam(mast, segments, [x, y, -0.48], [x, y, 0.48], 0.059);
-				segments = beam(mast, segments, [-0.48, y, z], [0.48, y, z], 0.059);
 			}
+		for (const side of [-0.48, 0.48]) {
+			segments = beam(mast, segments, [side, y, -0.48], [side, y, 0.48], 0.059);
+			segments = beam(mast, segments, [-0.48, y, side], [0.48, y, side], 0.059);
+		}
 		segments = beam(
 			mast,
 			segments,
@@ -325,12 +329,17 @@ const pad = material("#253250", 0.27, 0.63);
 const asphaltMark = new T.MeshBasicMaterial({ color: "#eab578" });
 const foundationEdge = material("#455371", 0.37, 0.43);
 
-function site(scene: T.Scene, index: number, x: number, z: number) {
+function site(
+	scene: T.Scene,
+	deck: T.Material,
+	index: number,
+	x: number,
+	z: number,
+) {
 	const root = new T.Group();
 	root.position.set(x, 0, z);
 	scene.add(root);
 	const tone = new T.Color(tones[index]);
-	const deck = material("#36425e", 0.35, 0.46);
 	const signage = new T.MeshBasicMaterial({ color: tone });
 	const map = officeAtlas(tones[index], 590 + index * 73);
 	const facade = new T.MeshLambertMaterial({
@@ -349,18 +358,20 @@ function site(scene: T.Scene, index: number, x: number, z: number) {
 	modules.frustumCulled = false;
 	modules.count = 0;
 	root.add(modules);
-	box(root, pad, 0, 0.015, 0.12, 9.5, 0.14, 10);
-	box(root, foundationEdge, 0, 0.13, 0.25, 8.46, 0.23, 7.8);
-	box(root, deck, 0, 0.275, 0.25, 7.94, 0.15, 7.28);
+	// All four sites share a world-space batch for their static props.
+	const fixtures = new T.Group();
+	box(fixtures, pad, 0, 0.015, 0.12, 9.5, 0.14, 10);
+	box(fixtures, foundationEdge, 0, 0.13, 0.25, 8.46, 0.23, 7.8);
+	box(fixtures, deck, 0, 0.275, 0.25, 7.94, 0.15, 7.28);
 	for (const at of [-4.13, 4.13]) {
-		box(root, signage, at, 0.264, 0.25, 0.1, 0.04, 7.7);
+		box(fixtures, signage, at, 0.264, 0.25, 0.1, 0.04, 7.7);
 		for (const z of [-3.35, 3.85])
-			box(root, signage, at, 0.263, z, 0.45, 0.05, 0.34);
+			box(fixtures, signage, at, 0.263, z, 0.45, 0.05, 0.34);
 	}
 	for (const z of [-4.55, 4.88]) {
 		for (let i = 0; i < 15; i++) {
 			const marking = box(
-				root,
+				fixtures,
 				asphaltMark,
 				-4.25 + i * 0.6,
 				0.096,
@@ -373,17 +384,30 @@ function site(scene: T.Scene, index: number, x: number, z: number) {
 		}
 	}
 	// Site stores, steel stacks, safety rails and illuminated corner bollards ground each team.
-	box(root, foundationEdge, 3.15, 0.65, -2.46, 1.11, 0.88, 1.84);
-	box(root, deck, 3.15, 1.12, -2.46, 1.17, 0.12, 1.92);
-	box(root, signage, 3.15, 0.82, -1.53, 0.76, 0.17, 0.028);
+	box(fixtures, foundationEdge, 3.15, 0.65, -2.46, 1.11, 0.88, 1.84);
+	box(fixtures, deck, 3.15, 1.12, -2.46, 1.17, 0.12, 1.92);
+	box(fixtures, signage, 3.15, 0.82, -1.53, 0.76, 0.17, 0.028);
 	for (let j = 0; j < 3; j++) {
-		box(root, foundationEdge, -3.13, 0.48 + j * 0.14, 2.18, 0.53, 0.12, 1.62);
-		box(root, asphaltMark, -3.13, 0.48 + j * 0.14, 2.18, 0.55, 0.13, 0.07);
+		box(
+			fixtures,
+			foundationEdge,
+			-3.13,
+			0.48 + j * 0.14,
+			2.18,
+			0.53,
+			0.12,
+			1.62,
+		);
+		box(fixtures, asphaltMark, -3.13, 0.48 + j * 0.14, 2.18, 0.55, 0.13, 0.07);
 	}
 	for (let j = 0; j < 8; j++) {
 		const u = -3.6 + j;
-		box(root, foundationEdge, u, 0.55, 3.67, 0.06, 0.45, 0.06);
-		if (j < 7) box(root, asphaltMark, u + 0.5, 0.74, 3.67, 1, 0.039, 0.045);
+		box(fixtures, foundationEdge, u, 0.55, 3.67, 0.06, 0.45, 0.06);
+		if (j < 7) box(fixtures, asphaltMark, u + 0.5, 0.74, 3.67, 1, 0.039, 0.045);
+	}
+	for (const mesh of [...fixtures.children]) {
+		mesh.position.add(root.position);
+		scene.add(mesh);
 	}
 	const footShadow = new T.Mesh(
 		new T.PlaneGeometry(7.15, 7.15),
@@ -398,7 +422,6 @@ function site(scene: T.Scene, index: number, x: number, z: number) {
 	footShadow.rotation.x = -Math.PI / 2;
 	footShadow.position.set(0.12, 0.355, 0.18);
 	root.add(footShadow);
-	groupStaticBoxes(root, unitBox);
 	const floors = Array.from({ length: displayLimits }, floorHandle);
 	const held = floorHandle(),
 		debris = floorHandle();
@@ -431,7 +454,8 @@ function addSky(scene: T.Scene) {
 			depthWrite: false,
 		}),
 	);
-	sky.renderOrder = -5;
+	// Opaque geometry fills depth first, so covered sky pixels do not sample the background.
+	sky.renderOrder = 1;
 	scene.add(sky);
 	return sky;
 }
@@ -452,11 +476,21 @@ function addCity(scene: T.Scene) {
 		emissiveIntensity: 0.26,
 	});
 	const roofs = material("#394777", 0.28, 0.57);
-	const city = new T.InstancedMesh(
-		unitBox,
-		[wall, wall, roofs, wall, wall, wall],
-		95,
-	);
+	// Keep the original UVs and normals, but submit the four facade faces in one draw.
+	// BoxGeometry face order: +X, -X, +Y, -Y, +Z, -Z. The base is below the ground.
+	const shell = unitBox.clone();
+	const index = shell.getIndex();
+	if (!index) throw new Error("Tower facades require indexed box geometry");
+	const indices = Array.from(index.array);
+	shell.setIndex([
+		...indices.slice(0, 12),
+		...indices.slice(24, 36),
+		...indices.slice(12, 18),
+	]);
+	shell.clearGroups();
+	shell.addGroup(0, 24, 0);
+	shell.addGroup(24, 6, 1);
+	const city = new T.InstancedMesh(shell, [wall, roofs], 95);
 	for (let i = 0; i < 95; i++) {
 		const band = i % 5,
 			j = Math.floor(i / 5);
@@ -616,8 +650,6 @@ function addCity(scene: T.Scene) {
 			lightPool.setMatrixAt(pool++, dummy.matrix);
 		}
 	scene.add(lightPool);
-	// Instancing is per material and leaves the gameplay rigs mutable.
-	groupStaticBoxes(scene, unitBox);
 }
 
 function placeBlock(o: T.Object3D, block: TowerBlock, y: number) {
@@ -658,7 +690,7 @@ function animateSite(
 		14,
 		Math.max(1, Math.ceil((anchorY - 0.1) / rig.segmentHeight)),
 	);
-	rig.mast.count = 16 * mastSections;
+	rig.mast.count = mastMembers * mastSections;
 	rig.mast.scale.y = (anchorY - 0.1) / (mastSections * rig.segmentHeight);
 	rig.swing.position.set(rig.mastFoot.x, anchorY, rig.mastFoot.z);
 	const cableX = offered?.x ?? (top?.x ?? 0) + Math.cos(phase) * 2.4;
@@ -766,9 +798,11 @@ function createStage(
 
 	const sky = addSky(scene);
 	addCity(scene);
+	const deck = material("#36425e", 0.35, 0.46);
 	const plots = teams.map((_, i) =>
-		site(scene, i, (i - 1.5) * 10.45, i === 1 || i === 2 ? -0.45 : 0.88),
+		site(scene, deck, i, (i - 1.5) * 10.45, i === 1 || i === 2 ? -0.45 : 0.88),
 	);
+	groupStaticBoxes(scene, unitBox);
 	const ambient = new T.HemisphereLight("#dce7ff", "#706264", 1.7);
 	scene.add(ambient);
 	const evening = new T.DirectionalLight("#ffae6e", 3.1);
