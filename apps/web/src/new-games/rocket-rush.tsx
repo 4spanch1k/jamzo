@@ -425,13 +425,13 @@ function makeRocket(index: number, reflect: T.Texture, finish: T.Texture) {
 	return o;
 }
 const laneX = (i: number) => (i - 1.5) * 10.4;
-function launchComplex(parent: T.Group) {
+function launchComplex(parent: T.Group, invalidate: () => void) {
 	const b = builder(parent),
 		inkPad = painted(0x28343d, 0.48, 0.54),
 		steel = painted(0x32475a, 0.62),
 		braces = painted(0x9b9c95, 0.45),
 		paint = painted(0xd5673c, 0.4),
-		concrete = painted(0x777a7b, 0.15, 0.9),
+		concrete = painted(0x95999a, 0.15, 0.9),
 		tar = painted(0x343f49, 0.12, 0.85),
 		cream = painted(0xe2ddc6, 0.32),
 		amber = unlit(0xffbe70),
@@ -489,27 +489,16 @@ function launchComplex(parent: T.Group) {
 		b.orb(red, tx, 11, tz, 0.14, 0.16, 0.14);
 		b.box(accent, x, 0.16, z + 3.64, 5.7, 0.16, 0.45);
 	}
-	// Taxiway paint, concrete seams and low inset lights give the apron a readable scale.
-	const paving = canvasTex(256, 256, (c) => {
-		c.fillStyle = "#eeeae3";
-		c.fillRect(0, 0, 256, 256);
-		const seed = rng(219);
-		for (let k = 0; k < 7000; k++) {
-			c.fillStyle =
-				seed() < 0.5 ? "rgba(46,44,41,.075)" : "rgba(255,255,255,.18)";
-			c.fillRect(seed() * 256, seed() * 256, 1 + seed() * 2, 1);
-		}
-		c.fillStyle = "rgba(62,64,62,.28)";
-		c.fillRect(0, 0, 2, 256);
-		c.fillRect(0, 0, 256, 2);
-		c.fillStyle = "rgba(255,255,249,.65)";
-		c.fillRect(2, 0, 1, 256);
-		c.fillRect(0, 2, 256, 1);
+	// Yard markings and all four team numbers share the existing ground draw.
+	// If decoding is delayed, the first render still has ordinary concrete; once
+	// ready, redraw the parked frame exactly once instead of spinning the GPU.
+	new T.TextureLoader().load("/rocket-rush/grid-apron.webp", (paving) => {
+		paving.colorSpace = T.SRGBColorSpace;
+		paving.anisotropy = 4;
+		concrete.map = paving;
+		concrete.needsUpdate = true;
+		invalidate();
 	});
-	paving.wrapS = paving.wrapT = T.RepeatWrapping;
-	paving.repeat.set(18, 16);
-	paving.anisotropy = 4;
-	concrete.map = paving;
 	// Dissolve the far apron into the real horizon. A hard rectangle through the
 	// foothills looked like a flat grey wall during the camera climb.
 	concrete.transparent = true;
@@ -531,30 +520,6 @@ function launchComplex(parent: T.Group) {
 	for (const x of [-20, 20]) {
 		b.box(cream, x, 0.069, 1, 0.085, 0.02, 15);
 		b.box(paint, x + 0.31, 0.069, 1, 0.1, 0.02, 15);
-	}
-	for (let i = 0; i < 4; i++) {
-		const x = laneX(i);
-		const map = canvasTex(384, 128, (c) => {
-			c.textAlign = "center";
-			c.font = "900 82px monospace";
-			c.fillStyle = "#ddd7bd";
-			c.fillText(`PAD 0${i + 1}`, 192, 81);
-			c.fillRect(42, 102, 300, 4);
-		});
-		const m = new T.MeshBasicMaterial({
-			map,
-			transparent: true,
-			depthWrite: false,
-		});
-		const slab = addMesh(
-			parent,
-			new T.PlaneGeometry(4.4, 1.5),
-			m,
-			x,
-			0.105,
-			5.0,
-		);
-		slab.rotation.x = -Math.PI / 2;
 	}
 	// The observation gallery and communications dome break up the repeated pad silhouette.
 	const navy = painted(0x334b60, 0.45),
@@ -791,7 +756,10 @@ function mountScene(
 	rim.position.set(18, 16, -24);
 	scene.add(rim);
 	const ground = new T.Group();
-	launchComplex(ground);
+	let padDrawn = false;
+	launchComplex(ground, () => {
+		padDrawn = false;
+	});
 	scene.add(ground);
 	// Soft contact under the launch pads; lights are geometry to keep the GPU budget predictable.
 	const shadow = canvasTex(96, 96, (c) => {
@@ -913,7 +881,6 @@ function mountScene(
 		return { craft, flame, smoothed: 0 };
 	});
 	const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-	let padDrawn = false;
 	let raf = 0,
 		last = 0,
 		easedLead = 0,
