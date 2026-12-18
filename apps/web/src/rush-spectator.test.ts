@@ -3,7 +3,7 @@ import {
 	almatyTeams,
 } from "../../../games/almaty-rush/src/room-game";
 import { describe, expect, it } from "vitest";
-import { chaseSlot } from "./rush-spectator";
+import { chaseSlot, finishGrid } from "./rush-spectator";
 
 describe("Almaty broadcast camera", () => {
 	const live = { crew: 1, status: "racing", place: null } as const;
@@ -65,4 +65,25 @@ it("hands off the chase camera as real server crews wreck, then frames the winne
 		}
 	}
 	expect(observedHandoff && observedFinish).toBe(true);
+});
+
+it("does not paint two team liveries onto the same stopped car at the finish", () => {
+	// Independent server-simulation positions for teams wrecked at the same barrier.
+	const blue = { x: -1, distance: 578.27639 },
+		yellow = { x: -1, distance: 578.07346 },
+		previousLap = { x: -1, distance: 338.5 },
+		oppositeLane = { x: 1, distance: 578.1 },
+		separateCar = { x: -1, distance: 571 };
+	expect(
+		finishGrid([blue, yellow, previousLap, oppositeLane, separateCar], 240),
+	).toEqual([blue, oppositeLane, separateCar]);
+	expect(
+		finishGrid(
+			[
+				{ x: 0, distance: 239 },
+				{ x: 0, distance: 1 },
+			],
+			240,
+		),
+	).toHaveLength(1);
 });

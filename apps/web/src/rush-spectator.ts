@@ -23,3 +23,24 @@ export function chaseSlot(
 				cars.findIndex((car) => car && car.crew > 0),
 			);
 }
+
+/** The retired cars stop simulating collisions. Dedupe only the final drawing,
+ * not the standings, using the footprint of the 2.25 x 4.5 m coupe on our
+ * closed track (4.3 m between lane centers). Keep the higher-ranked crew. */
+export function finishGrid<T extends Pick<AlmatyCarView, "distance" | "x">>(
+	ranked: readonly T[],
+	lapLength: number,
+): T[] {
+	const drawn: T[] = [];
+	for (const car of ranked) {
+		const overlap = drawn.some((prior) => {
+			const delta = Math.abs(prior.distance - car.distance) % lapLength;
+			return (
+				Math.min(delta, lapLength - delta) < 4.4 &&
+				Math.abs(prior.x - car.x) * 4.3 < 2.2
+			);
+		});
+		if (!overlap) drawn.push(car);
+	}
+	return drawn;
+}

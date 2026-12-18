@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { GameSceneProps } from "../game-catalog";
 import { teamLabel } from "../game-catalog";
 import { RaceCourse, RushMark } from "../rush-broadcast";
-import { chaseSlot } from "../rush-spectator";
+import { chaseSlot, finishGrid } from "../rush-spectator";
 import { Circuit } from "../rush-scene";
 import type { AlmatyRoomState } from "../../../../games/almaty-rush/src/room-game";
 import { startRace, type Race } from "../../../../games/almaty-rush/src/race";
@@ -85,11 +85,9 @@ export default function AlmatyRushRoomScene({ room, language }: GameSceneProps) 
 
   const standings = snapshot.cars.filter((car) => car.crew > 0)
     .sort((a, b) => (a.place ?? 99) - (b.place ?? 99) || b.distance - a.distance);
-  // Wrecked crews may stop at the exact same barrier. Keep the leading car there
-  // rather than drawing overlapping bodies with flickering paint on the result screen.
-  const visibleCars = standings.filter((car, i) => snapshot.complete
-    ? !standings.slice(0, i).some((prior) => Math.abs(prior.distance - car.distance) < 0.2 && Math.abs(prior.x - car.x) < 0.05)
-    : car.status === "racing");
+  // Retired cars can stop inside the same barrier. Draw a single body there.
+  const visibleCars = snapshot.complete ? finishGrid(standings, snapshot.lapLength)
+    : standings.filter(car => car.status === "racing");
   const leadingLap = Math.max(1, ...standings.map((car) => car.lap));
   const slots = teamIds.map((team) => snapshot.cars.find((car) => car.team === team));
   const focusSlot = chaseSlot(slots, snapshot.complete);
