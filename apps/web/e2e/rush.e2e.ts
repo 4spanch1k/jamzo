@@ -42,12 +42,13 @@ test.describe("Almaty Rush on a phone", () => {
     await page.goto("/rush?lang=en");
     await expect(page.getByRole("img", { name: "Almaty race circuit" }).locator("canvas")).toBeVisible();
     await page.getByRole("button", { name: "Start race" }).tap();
+    // Spend the first boost before steering through any pickup that could refill it.
+    await page.getByRole("button", { name: "Boost" }).tap();
+    await expect(page.getByText(/^Boosts left\s*2\/3$/)).toBeVisible();
     await page.getByRole("button", { name: "Steer right" }).tap();
     await expect(page.getByText("Lane 3/3", { exact: true })).toBeVisible();
     await page.getByRole("button", { name: "Steer left" }).tap();
     await expect(page.getByText("Lane 2/3", { exact: true })).toBeVisible();
-    await page.getByRole("button", { name: "Boost" }).tap();
-    await expect(page.getByText(/^Boosts left\s*2\/3$/)).toBeVisible();
 
     // Wait for the live simulation, without forcing the software GPU to render every virtual frame.
     const raceOver = page.getByRole("heading", { name: "Race over" });

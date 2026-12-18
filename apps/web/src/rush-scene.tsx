@@ -684,6 +684,7 @@ function buildScenery(scene: T.Scene, redraw: () => void) {
 
 export function Circuit({
 	race,
+	liveRace,
 	label,
 	unavailable,
 	failed,
@@ -692,6 +693,7 @@ export function Circuit({
 	boosting,
 }: {
 	race: Race;
+	liveRace?: Readonly<{ current: Race }>;
 	label: string;
 	unavailable: string;
 	failed: boolean;
@@ -839,7 +841,7 @@ export function Circuit({
 					needsDraw = true;
 				}
 			}
-			const r = live.current;
+			const r = liveRace?.current ?? live.current;
 			previousMovingFrame =
 				!document.hidden &&
 				last !== null &&
@@ -990,7 +992,7 @@ export function Circuit({
 			shadowMap.dispose();
 			gl.dispose();
 		};
-	}, [onFailed]);
+	}, [onFailed, liveRace]);
 	return (
 		<div ref={host} className="rush-circuit" role="img" aria-label={label}>
 			{failed && <p className="rush-no-gl">{unavailable}</p>}

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
 	boost,
 	finish,
@@ -8,8 +8,8 @@ import {
 	startRace,
 	status,
 	steer,
-	tick,
 } from "../../../games/almaty-rush/src/race";
+import { soloClock } from "../../../games/almaty-rush/src/solo-clock";
 import "./rush.css";
 import { Circuit } from "./rush-scene";
 import { RushMark, RaceCourse } from "./rush-broadcast";
@@ -110,34 +110,46 @@ const copy = {
 export function RushPage() {
 	const lang = new URLSearchParams(location.search).get("lang");
 	const t = copy[lang === "en" || lang === "kk" ? lang : "ru"];
-	const race = useRef(startRace());
-	const [frame, setFrame] = useState(race.current);
+	const [frame, setFrame] = useState(startRace);
+	const race = useRef(frame);
+	const liveFrame = useRef(frame);
+	const clock = useRef<ReturnType<typeof soloClock> | null>(null);
 	const [run, setRun] = useState(0);
 	const [graphicsFailed, setGraphicsFailed] = useState(false);
 	const phase = run ? status(frame) : "ready";
 	function start() {
 		race.current = startRace();
-		setFrame({ ...race.current });
+		clock.current = soloClock(race.current, performance.now());
+		liveFrame.current = race.current;
+		setFrame(race.current);
 		setRun((n) => n + 1);
 	}
+	const drive = useCallback((action: "boost" | -1 | 1) => {
+		if (document.hidden || !clock.current) return;
+		// Do not apply a steering command retroactively to earlier missed frames.
+		clock.current.advance(performance.now());
+		if (action === "boost") boost(race.current);
+		else steer(race.current, action);
+		liveFrame.current = { ...race.current };
+		setFrame(liveFrame.current);
+	}, []);
 	useEffect(() => {
-		if (!run) return;
-		let id = 0,
-			prev = 0,
-			accumulated = 0;
-		function draw(now: number) {
-			if (prev) accumulated += Math.min((now - prev) / 1000, 0.1);
-			prev = now;
-			while (accumulated >= 1 / 60) {
-				tick(race.current);
-				accumulated -= 1 / 60;
+		const timeline = clock.current;
+		if (!run || !timeline) return;
+		let id = 0, lastHud = -Infinity;
+		const draw = (now: number) => {
+			if (!document.hidden && timeline.advance(now)) {
+				liveFrame.current = { ...race.current };
+				// The clock displays tenths; the canvas still receives every physics update.
+				if (now - lastHud >= 100 || status(race.current) !== "racing") {
+					setFrame(liveFrame.current);
+					lastHud = now;
+				}
 			}
-			setFrame({ ...race.current });
 			if (status(race.current) === "racing") id = requestAnimationFrame(draw);
-		}
+		};
 		const visibility = () => {
-			prev = 0;
-			accumulated = 0;
+			if (!document.hidden) timeline.resume(performance.now());
 		};
 		function onKey(e: KeyboardEvent) {
 			if (
@@ -161,8 +173,7 @@ export function RushPage() {
 				return;
 			e.preventDefault();
 			if (e.repeat) return;
-			if (e.code === "Space") boost(race.current);
-			else steer(race.current, e.code === "ArrowLeft" ? -1 : 1);
+			drive(e.code === "Space" ? "boost" : e.code === "ArrowLeft" ? -1 : 1);
 		}
 		id = requestAnimationFrame(draw);
 		document.addEventListener("visibilitychange", visibility);
@@ -172,7 +183,7 @@ export function RushPage() {
 			document.removeEventListener("visibilitychange", visibility);
 			window.removeEventListener("keydown", onKey);
 		};
-	}, [run]);
+	}, [run, drive]);
 	const standings = [
 		{
 			id: 0,
@@ -194,6 +205,7 @@ export function RushPage() {
 			<div className="rush-scene">
 				<Circuit
 					race={frame}
+					liveRace={liveFrame}
 					label={t.track}
 					failed={graphicsFailed}
 					onFailed={setGraphicsFailed}
@@ -303,7 +315,7 @@ export function RushPage() {
 							<button
 								type="button"
 								aria-label={t.left}
-								onClick={() => steer(race.current, -1)}
+								onClick={() => drive(-1)}
 							>
 								←
 							</button>
@@ -311,7 +323,7 @@ export function RushPage() {
 								type="button"
 								className="rush-boost"
 								disabled={!frame.charges || frame.turbo > 0 || frame.impact > 0}
-								onClick={() => boost(race.current)}
+								onClick={() => drive("boost")}
 							>
 								<svg
 									viewBox="0 0 12 16"
@@ -330,7 +342,7 @@ export function RushPage() {
 							<button
 								type="button"
 								aria-label={t.right}
-								onClick={() => steer(race.current, 1)}
+								onClick={() => drive(1)}
 							>
 								→
 							</button>
