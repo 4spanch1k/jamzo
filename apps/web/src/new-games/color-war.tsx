@@ -442,6 +442,9 @@ function makeScene(mount: HTMLElement, latest: { current: ColorWarState | undefi
   const floor = new T.Mesh(new T.PlaneGeometry(width, height), courtMaterial);
   floor.rotation.x = -Math.PI / 2;
   floor.position.y = 0.072;
+  // The opaque court covers several stacked decks. Populate depth first so
+  // their textured PBR fragments under the court are rejected before shading.
+  floor.renderOrder = -1;
   scene.add(floor);
   const neutral = "0".repeat(width * height);
   let oldTiles = "";
@@ -627,28 +630,38 @@ function makeScene(mount: HTMLElement, latest: { current: ColorWarState | undefi
   ];
   // Build each skater as four material groups, instead of streaming twelve
   // matrices per player. The local part transforms never change during play.
+  const distantSphere = new T.SphereGeometry(1, 8, 5);
+  const distantEye = new T.SphereGeometry(1, 6, 3);
   const pieces = [armor, black, ivory, clear].map((material) => {
-    const chunks = modelParts
-      .filter((part) => part.m === material)
-      .map((part) => {
-        const geometry = part.g
+    const parts = modelParts.filter((part) => part.m === material);
+    function skaterGeometry(distant: boolean) {
+      const chunks = parts.map((part) => {
+        const shape =
+          distant && part.g === sphere ? (material === clear ? distantEye : distantSphere) : part.g;
+        const geometry = shape
           .clone()
           .applyMatrix4(transform(part.x, part.y, part.z, part.sx, part.sy, part.sz));
         geometry.clearGroups();
         return geometry;
       });
-    const model = mergeGeometries(chunks);
-    for (const geometry of chunks) geometry.dispose();
-    if (!model) throw new Error("Incomplete Color War skater model");
-    const mesh = new T.InstancedMesh(model, material, capacity);
+      const model = mergeGeometries(chunks);
+      for (const geometry of chunks) geometry.dispose();
+      if (!model) throw new Error("Incomplete Color War skater model");
+      return model;
+    }
+    const full = skaterGeometry(false);
+    const distant = parts.some((part) => part.g === sphere) ? skaterGeometry(true) : full;
+    const mesh = new T.InstancedMesh(full, material, capacity);
     const tint = material === armor || material === clear;
     mesh.count = 0;
     mesh.frustumCulled = false;
     mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
     if (tint) mesh.setColorAt(0, warmWhite);
     scene.add(mesh);
-    return { mesh, tint };
+    return { mesh, tint, full, distant };
   });
+  distantSphere.dispose();
+  distantEye.dispose();
   const prevColor: (T.Color | undefined)[] = [];
   const orb = new T.Group();
   scene.add(orb);
@@ -677,7 +690,10 @@ function makeScene(mount: HTMLElement, latest: { current: ColorWarState | undefi
     opacity: 0.62,
     depthWrite: false,
   });
-  const trails = new T.InstancedMesh(sphere, trailMaterial, capacity * 5);
+  // Ink streaks lie on the court. A 12-sided unlit decal gives the same
+  // elliptical footprint without drawing a full sphere for each of five dots.
+  const trailDecal = new T.CircleGeometry(1, 12).rotateX(-Math.PI / 2);
+  const trails = new T.InstancedMesh(trailDecal, trailMaterial, capacity * 5);
   trails.frustumCulled = false;
   trails.renderOrder = 2;
   scene.add(trails);
@@ -696,6 +712,15 @@ function makeScene(mount: HTMLElement, latest: { current: ColorWarState | undefi
     trailTime = 0,
     frame = 0;
 
+  function updateSkaterDetail() {
+    // Bound the nearest skater's projected helmet diameter in actual pixels;
+    // below 16px, an octagon differs from the round silhouette by <0.61px.
+    const depth = Math.max(1, camera.position.length() - Math.hypot(width, height) * 0.5);
+    const helmetPixels =
+      (mount.clientHeight * pixelScale * 0.64 * actor.scale.x) /
+      (2 * Math.tan(T.MathUtils.degToRad(camera.fov * 0.5)) * depth);
+    for (const piece of pieces) piece.mesh.geometry = helmetPixels <= 16 ? piece.distant : piece.full;
+  }
   function resize() {
     const w = mount.clientWidth,
       h = mount.clientHeight;
@@ -704,6 +729,7 @@ function makeScene(mount: HTMLElement, latest: { current: ColorWarState | undefi
     camera.position.set(4.4 * distance, 26.9 * distance, 27.2 * distance);
     camera.lookAt(0, -0.6, 0.7);
     camera.updateProjectionMatrix();
+    updateSkaterDetail();
     renderer.setSize(Math.max(1, w), Math.max(1, h), false);
   }
   const resizeObserver = new ResizeObserver(resize);
@@ -725,6 +751,7 @@ function makeScene(mount: HTMLElement, latest: { current: ColorWarState | undefi
           Math.max(0.78, pixelScale + (slowFrames >= 8 ? -0.12 : 0.08)),
         );
         renderer.setPixelRatio(pixelScale);
+        updateSkaterDetail();
         slowFrames = 0;
         fastFrames = 0;
       }
@@ -868,6 +895,10 @@ function makeScene(mount: HTMLElement, latest: { current: ColorWarState | undefi
         materials.add(material);
       if (node instanceof T.InstancedMesh) node.dispose();
     });
+    for (const { full, distant } of pieces) {
+      geometries.add(full);
+      geometries.add(distant);
+    }
     for (const geometry of geometries) geometry.dispose();
     for (const material of materials) material.dispose();
     for (const texture of signs) texture.dispose();
