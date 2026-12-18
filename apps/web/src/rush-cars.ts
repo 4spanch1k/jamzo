@@ -82,24 +82,21 @@ function coupeBatches(scene: T.Object3D) {
 		if (!(object instanceof T.Mesh) || Array.isArray(object.material)) return;
 		// A flush deck is closer to the reference than the oversized racing wing.
 		// Dark tinted glazing makes the model's unseen seats and cockpit redundant.
-		if (/^(spoiler_|seat_|dashboard|steering_wheel)/.test(object.name)) return;
+		if (
+			/^(spoiler_|seat_|dashboard|steering_wheel|taillight_bar)/.test(
+				object.name,
+			)
+		)
+			return;
 		const source = object.material.name;
 		let batch = parts.get(source);
 		if (!batch) {
 			let material = object.material.clone();
 			if (source === "Glass")
-				material = new T.MeshPhysicalMaterial({
-					color: 0x101624,
-					metalness: 0.23,
-					roughness: 0.23,
-					clearcoat: 0.67,
-					clearcoatRoughness: 0.15,
-					envMapIntensity: 0.73,
-				});
-			else if (source === "Taillight")
-				material = new T.MeshBasicMaterial({
-					color: 0xff4424,
-					toneMapped: false,
+				material = new T.MeshStandardMaterial({
+					color: 0x26344a,
+					metalness: 0.34,
+					roughness: 0.12,
 				});
 			else if (source === "Headlight")
 				material = new T.MeshBasicMaterial({
@@ -144,15 +141,7 @@ function coupeBatches(scene: T.Object3D) {
 			geometry.translate(object.name[7] === "l" ? -0.145 : 0.145, 0, axleZ);
 		}
 		// One draw per material per car, regardless of how many authored details share it.
-		if (source === "Taillight") {
-			for (const sign of [-1, 1]) {
-				const segment = geometry.clone();
-				segment.scale(0.42, 1.18, 1);
-				segment.translate(sign * 0.47, -0.11, 0.012);
-				batch.geometry.push(segment);
-			}
-			geometry.dispose();
-		} else batch.geometry.push(geometry);
+		batch.geometry.push(geometry);
 	});
 
 	const batches: CoupeBatch[] = [];
@@ -230,57 +219,39 @@ function plumeGeometry() {
 	return geometry;
 }
 
-function plateTexture() {
-	const sign = document.createElement("canvas");
-	sign.width = 96;
-	sign.height = 32;
-	const ctx = sign.getContext("2d");
-	if (ctx) {
-		ctx.fillStyle = "#cfd4dc";
-		ctx.fillRect(0, 0, 96, 32);
-		ctx.fillStyle = "#163060";
-		ctx.fillRect(0, 0, 15, 32);
-		ctx.fillStyle = "#f5ebbf";
-		ctx.fillRect(4, 6, 7, 4);
-		ctx.fillStyle = "#242731";
-		ctx.font = "bold 17px monospace";
-		ctx.textAlign = "center";
-		ctx.textBaseline = "middle";
-		ctx.fillText("ALM 02", 55, 17);
-	}
-	const texture = new T.CanvasTexture(sign);
-	texture.colorSpace = T.SRGBColorSpace;
-	return texture;
-}
-
-function rearGlowGeometry() {
-	// Only a faint halo around each LED; the geometry itself stays crisp even on
-	// low-power targets where the main scene has no full-screen bloom.
-	const left = new T.PlaneGeometry(0.54, 0.17).translate(-0.47, 0.74, 2.245);
-	const right = new T.PlaneGeometry(0.54, 0.17).translate(0.47, 0.74, 2.245);
-	const result = mergeGeometries([left, right]);
-	left.dispose();
-	right.dispose();
-	return result;
-}
-
-function rearGlowTexture() {
-	const w = 32;
-	const pixels = new Uint8Array(w * w * 4);
-	for (let y = 0; y < w; y++) {
-		for (let x = 0; x < w; x++) {
-			const dx = (x + 0.5) / (w / 2) - 1;
-			const dy = (y + 0.5) / (w / 2) - 1;
-			const i = 4 * (y * w + x);
-			pixels[i] = pixels[i + 1] = pixels[i + 2] = 255;
-			pixels[i + 3] = Math.round(Math.max(0, 1 - dx * dx - dy * dy) ** 2 * 115);
+// A shallow, curved insert follows the bumper round both rear quarters. The
+// two light guides, inner lens details and plate share one small color atlas.
+function rearFasciaGeometry() {
+	const positions: number[] = [],
+		uv: number[] = [],
+		indices: number[] = [];
+	const segments = 16;
+	for (let i = 0; i <= segments; i++) {
+		const u = i / segments,
+			t = Math.abs(2 * u - 1);
+		const x = (2 * u - 1) * 0.87;
+		const z = 2.254 - 0.123 * t ** 3.2;
+		const tip = T.MathUtils.smoothstep(t, 0.82, 1);
+		positions.push(
+			x,
+			0.454 + 0.115 * t + 0.045 * tip,
+			z,
+			x,
+			0.738 + 0.018 * t - 0.025 * tip,
+			z - 0.012,
+		);
+		uv.push(u, 0, u, 1);
+		if (i < segments) {
+			const k = i * 2;
+			indices.push(k, k + 2, k + 1, k + 1, k + 2, k + 3);
 		}
 	}
-	const texture = new T.DataTexture(pixels, w, w);
-	texture.magFilter = T.LinearFilter;
-	texture.minFilter = T.LinearFilter;
-	texture.needsUpdate = true;
-	return texture;
+	const geometry = new T.BufferGeometry();
+	geometry.setAttribute("position", new T.Float32BufferAttribute(positions, 3));
+	geometry.setAttribute("uv", new T.Float32BufferAttribute(uv, 2));
+	geometry.setIndex(indices);
+	geometry.computeVertexNormals();
+	return geometry;
 }
 
 // Source model: «Sports Coupe (red)», WillItBlender, CC0-1.0.
@@ -321,35 +292,23 @@ export function installRushCarModels(
 				const batches = coupeBatches(scene);
 				const jets = plumeGeometry();
 				const jetMap = boostTexture();
-				const leds = rearGlowGeometry();
-				const glowMap = rearGlowTexture();
-				const plateMap = plateTexture();
-				const plateGeometry = new T.PlaneGeometry(0.3, 0.1).translate(
-					0,
-					0.51,
-					2.251,
+				const fascia = rearFasciaGeometry();
+				const fasciaMap = new T.TextureLoader().load(
+					"/rush-art/rear-fascia.webp",
+					() => {
+						if (!disposed) onReady();
+					},
 				);
-				const plate = new T.MeshStandardMaterial({
-					map: plateMap,
-					color: 0xd5d8e5,
-					roughness: 0.62,
-				});
-				geometries.add(plateGeometry);
-				materials.add(plate);
-				textures.add(plateMap);
-				const glow = new T.MeshBasicMaterial({
-					color: 0xe23811,
-					map: glowMap,
-					transparent: true,
-					blending: T.AdditiveBlending,
-					depthWrite: false,
+				fasciaMap.colorSpace = T.SRGBColorSpace;
+				const fasciaMaterial = new T.MeshBasicMaterial({
+					map: fasciaMap,
 					toneMapped: false,
 				});
 				geometries.add(jets);
-				if (leds) geometries.add(leds);
+				geometries.add(fascia);
 				textures.add(jetMap);
-				textures.add(glowMap);
-				materials.add(glow);
+				textures.add(fasciaMap);
+				materials.add(fasciaMaterial);
 				for (const batch of batches) {
 					geometries.add(batch.geometry);
 					materials.add(batch.material);
@@ -384,8 +343,7 @@ export function installRushCarModels(
 								source === "Paint_Red" ? teamEnamel : material,
 							),
 						);
-					if (leds) coupe.add(new T.Mesh(leds, glow));
-					coupe.add(new T.Mesh(plateGeometry, plate));
+					coupe.add(new T.Mesh(fascia, fasciaMaterial));
 					const exhaust = new T.Mesh(jets, nitro);
 					flame.add(exhaust);
 					car.add(coupe);
