@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import type { RoomView } from "../../../packages/protocol/src/index";
 
 test("four Color War phones paint, reconnect, survive display GPU loss and finish the same round", async ({
   browser,
@@ -13,6 +14,15 @@ test("four Color War phones paint, reconnect, survive display GPU loss and finis
     hasTouch: true,
   };
   const phones = await Promise.all(Array.from({ length: 4 }, () => browser.newPage(phoneOptions)));
+  // Read the finished server packet on a different client, not the host DOM.
+  let finalScores: RoomView["game"] = null;
+  phones[1].on("websocket", (socket) => {
+    socket.on("framereceived", ({ payload }) => {
+      if (typeof payload !== "string" || !payload.startsWith('42["room",')) return;
+      const [, room]: [string, RoomView] = JSON.parse(payload.slice(2));
+      if (room.phase === "finished") finalScores = room.game;
+    });
+  });
   const errors: string[] = [];
   for (const page of [host, ...phones]) page.on("pageerror", (e) => errors.push(e.message));
   try {
@@ -64,7 +74,7 @@ test("four Color War phones paint, reconnect, survive display GPU loss and finis
     );
     const scores = () => arena.locator(".jam-color__team b").allTextContents();
     await expect
-      .poll(async () => (await scores()).length === 4 && (await scores()).every((x) => Number(x) >= 3))
+      .poll(async () => (await scores()).length === 4 && (await scores()).every((x) => Number(x) >= 7))
       .toBe(true);
     await Promise.all(releases.map((release) => release()));
     await capture("four-teams-painting");
@@ -81,6 +91,20 @@ test("four Color War phones paint, reconnect, survive display GPU loss and finis
     expect(lost).toBe(true);
     const map = arena.getByRole("img", { name: "Territory map" });
     await expect(map).toBeVisible();
+    await expect(canvas).toBeHidden();
+    await host.setViewportSize({ width: 390, height: 844 });
+    const glyphs = await map.locator("i").evaluateAll((cells) => {
+      const visible = new Map<string, string>();
+      for (const cell of cells) {
+        const ink = cell.getAttribute("data-ink");
+        if (!ink || ink === "0" || visible.has(ink)) continue;
+        const mark = getComputedStyle(cell, "::before");
+        if (mark.content !== "none" && parseFloat(mark.width) > 0)
+          visible.set(ink, mark.transform + mark.borderRadius);
+      }
+      return [...visible.values()];
+    });
+    expect(new Set(glyphs).size).toBe(4);
     const markers = map.locator("[data-skater]");
     await expect(markers).toHaveCount(4);
     await expect(map.locator("[data-pickup]")).toHaveCount(1);
@@ -116,6 +140,9 @@ test("four Color War phones paint, reconnect, survive display GPU loss and finis
       (el as HTMLCanvasElement & { restoreTestContext(): void }).restoreTestContext(),
     );
     await expect(map).toHaveCount(0);
+    await expect(canvas).toBeVisible();
+    await capture("recovered-portrait-court");
+    await host.setViewportSize({ width: 1100, height: 760 });
     const display = await canvas.evaluate(async (element) => {
       const c = element as HTMLCanvasElement;
       const gl = c.getContext("webgl2");
@@ -150,6 +177,9 @@ test("four Color War phones paint, reconnect, survive display GPU loss and finis
     console.log("Color War host after GPU recovery", JSON.stringify(display));
     await expect(host.getByRole("heading", { name: "Round finished" })).toBeVisible({ timeout: 75_000 });
     const totals = (await scores()).map(Number);
+    await expect.poll(() => finalScores?.scores).toEqual(Object.fromEntries(
+      colors.map((color, i) => [color.toLowerCase(), totals[i]]),
+    ));
     const leaders = colors.filter((_, i) => totals[i] === Math.max(...totals));
     await expect(arena.locator(".jam-color__caption")).toHaveText(
       `${leaders.length === 1 ? "Winner" : "Draw"} · ${leaders.join(" / ")}`,

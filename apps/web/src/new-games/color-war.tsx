@@ -1087,7 +1087,7 @@ export default function ColorWar({ room, language, seconds }: Props) {
           <span style={{ fontSize: 9, color: "#c9aff7" }}>{text.area}</span>
         </div>
       </header>
-      <div className="jam-color__canvas" ref={arena} />
+      <div className="jam-color__canvas" ref={arena} style={{ visibility: fallback ? "hidden" : undefined }} />
       {fallback && (
         <div className="jam-color__map" role="img" aria-label={text.map} title={text.light}>
           {grid.map(({ x, y }) => (

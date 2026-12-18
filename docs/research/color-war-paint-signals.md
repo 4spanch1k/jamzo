@@ -13,3 +13,11 @@ In Chromium WebGL2/SwiftShader, a host and four independent Socket.IO clients ra
 When the existing bonus was visible in a second round the sample instead counted 10 draws and 6,875 triangles. The quick software-only probes varied from 4.1 to 13.0 FPS on the shared machine, so this pass does not establish frame-rate improvement. Actual four-phone-browser E2E passed through controls, reconnect, WebGL loss/restore and authoritative round result. Separately, all four DOM fallback sigils and unique legend shapes were checked during forced context loss, then the 3D scene restored with zero WebGL errors.
 
 ![Running game with four team trails and matching scoreboard marks](media/color-war-paint-signals.webp)
+
+### Display loss in portrait
+
+On the narrow host display, Chromium painted its white broken-canvas placeholder **behind** the live 2D map, washing out the action hint. The fallback now hides that canvas without removing it or changing its dimensions; context restoration can still reuse it. Independent touch clients kept painting through the outage.
+
+The acceptance test uses the [Khronos WebGL context-loss extension](https://registry.khronos.org/webgl/extensions/WEBGL_lose_context/). It resizes the host from 1100×760 to 390×844 during loss, checks four distinct ink symbols, rejoins an interrupted controller, restores the 3D surface and matches the host’s final scores to the finish packet on a separate phone browser. These are browser sessions, not four physical devices.
+
+![Two independent rounds on a narrow host: fallback before, fallback fixed, live 3D restored](media/color-war-display-recovery.webp)
