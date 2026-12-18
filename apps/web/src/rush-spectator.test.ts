@@ -1,3 +1,7 @@
+import {
+	almatyRush,
+	almatyTeams,
+} from "../../../games/almaty-rush/src/room-game";
 import { describe, expect, it } from "vitest";
 import { chaseSlot } from "./rush-spectator";
 
@@ -32,4 +36,33 @@ describe("Almaty broadcast camera", () => {
 			),
 		).toBe(2);
 	});
+});
+
+it("hands off the chase camera as real server crews wreck, then frames the winner", () => {
+	const round = almatyRush.create(
+		almatyTeams.map((team) => ({ id: team, team })),
+		0,
+	);
+	let observedHandoff = false;
+	let observedFinish = false;
+	for (let ms = 0; ms <= almatyRush.durationMs; ms += 100) {
+		if (ms === 200) {
+			round.input("blue", { type: "steer", direction: 1 }, ms);
+			round.input("green", { type: "boost" }, ms);
+		}
+		round.tick(ms);
+		const s = round.view().state;
+		const car = s.cars[chaseSlot(s.cars, s.complete)];
+		if (s.complete) {
+			expect(car.place).toBe(1);
+			observedFinish = true;
+			break;
+		}
+		if (s.cars[0].status === "wrecked") {
+			expect(car.status).toBe("racing");
+			expect(car.team).not.toBe("blue");
+			observedHandoff = true;
+		}
+	}
+	expect(observedHandoff && observedFinish).toBe(true);
 });
