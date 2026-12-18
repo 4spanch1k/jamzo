@@ -639,3 +639,13 @@
 .rush-room .rush-badges { right: 2.1cqi; top: 2cqi; }
 .rush-room .rush-stage, .rush-room .rush-field { font-size: clamp(8px,1.28cqi,17px); }
 .rush-room .rush-stage > b { font-size: clamp(10px,2.2cqi,29px); }
+
+
+/* Projected HTML markers stay crisp independently of the renderer's pixel ratio. */
+.rush-world-markers { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.rush-world-markers i { position: absolute; top: 0; left: 0; width: 20px; height: 17px;
+	filter: drop-shadow(0 1px 1px #131327); transform-origin: center bottom; }
+.rush-world-markers i::before, .rush-world-markers i::after {
+	content: ""; position: absolute; inset: 0; clip-path: polygon(0 0,100% 0,50% 100%); background: #fff;
+}
+.rush-world-markers i::after { inset: 2px 3px 4px; background: var(--marker); }

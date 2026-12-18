@@ -245,16 +245,17 @@ function buildScenery(scene: T.Scene, redraw: () => void) {
 		map.anisotropy = 4;
 		return map;
 	};
-	const asphalt = new T.MeshStandardMaterial({
+	// Road normals retain the low sunset highlights, without sampling the expensive
+	// prefiltered reflection environment across the entire pavement at every pixel.
+	const asphalt = new T.MeshPhongMaterial({
 		color: 0xa598b1,
 		emissive: 0x392d3d,
-		emissiveIntensity: 0.34,
+		emissiveIntensity: 0.27,
 		map: roadMap("/rush-art/road-albedo.webp", T.SRGBColorSpace),
 		normalMap: roadMap("/rush-art/road-normal.webp"),
 		normalScale: new T.Vector2(0.68, 0.68),
-		roughnessMap: roadMap("/rush-art/road-roughness.webp"),
-		roughness: 1,
-		metalness: 0.025,
+		shininess: 13,
+		specular: 0x242031,
 	});
 	ribbon(scene, 0, lapLength, -7.2, 7.2, 0, asphalt);
 
@@ -308,58 +309,41 @@ function buildScenery(scene: T.Scene, redraw: () => void) {
 	instances(scene, box, solid(0x5c586e), pillars);
 	instances(scene, box, lantern, reflectors);
 
+	// Detailed baked interior, dark mullions and sunset reflections belong to the
+	// physical facade geometry, not a screen-space picture of the city.
+	const glazing = loader.load("/rush-art/dusk-glass.webp", redraw);
+	glazing.colorSpace = T.SRGBColorSpace;
+	glazing.anisotropy = 4;
 	const city = (glass: boolean) =>
-		new T.MeshStandardMaterial({
-			color: 0xd4c5d5,
-			metalness: glass ? 0.34 : 0.04,
-			roughness: glass ? 0.27 : 0.82,
-			map: canvasMap(256, 256, (ctx) => {
-				ctx.fillStyle = glass ? "#3c405c" : "#7a6573";
-				ctx.fillRect(0, 0, 256, 256);
-				const blues = ["#2c3f58", "#65597c", "#3d4c6c", "#7b637d", "#43516c"];
-				for (let row = 0; row < 10; row++)
-					for (let col = 0; col < 8; col++) {
-						const x = col * 32 + 2,
-							y = row * 25.6 + 2;
-						ctx.fillStyle =
-							rnd() < 0.29
-								? "#bc7b53"
-								: blues[Math.floor(rnd() * blues.length)];
-						ctx.fillRect(x, y, glass ? 29 : 23, glass ? 22 : 14);
-						if (glass) {
-							ctx.fillStyle = "#bfb0c45b";
-							ctx.fillRect(x, y, 29, 1);
-							ctx.fillStyle = "#40364d";
-							ctx.fillRect(x + 16, y, 1, 22);
-						}
-					}
-			}),
-			emissive: 0xffa85e,
-			emissiveIntensity: 0.7,
-			emissiveMap: canvasMap(256, 256, (ctx) => {
-				ctx.fillStyle = "#000";
-				ctx.fillRect(0, 0, 256, 256);
-				for (let row = 0; row < 10; row++)
-					for (let col = 0; col < 8; col++) {
-						if (rnd() > (glass ? 0.27 : 0.13)) continue;
-						ctx.fillStyle = rnd() < 0.45 ? "#e8bc85" : "#685050";
-						ctx.fillRect(
-							col * 32 + 4,
-							row * 25.6 + 3,
-							glass ? 25 : 18,
-							glass ? 20 : 12,
-						);
-					}
-			}),
-		});
+		glass
+			? new T.MeshBasicMaterial({ map: glazing, color: 0xeae4ed })
+			: new T.MeshLambertMaterial({
+					color: 0xd4c5d5,
+					map: canvasMap(256, 256, (ctx) => {
+						ctx.fillStyle = "#827276";
+						ctx.fillRect(0, 0, 256, 256);
+						for (let row = 0; row < 10; row++)
+							for (let col = 0; col < 8; col++) {
+								const x = col * 32 + 2,
+									y = row * 25.6 + 2;
+								ctx.fillStyle =
+									rnd() < 0.27
+										? "#c38f6d"
+										: ["#334050", "#48596a", "#6f6270"][Math.floor(rnd() * 3)];
+								ctx.fillRect(x, y, 24, 17);
+								ctx.fillStyle = "#443e4f";
+								ctx.fillRect(x + 11, y, 1, 17);
+								ctx.fillStyle = "#aa9999";
+								ctx.fillRect(x - 1, y + 17, 26, 2);
+							}
+					}),
+				});
 	const towers: T.Matrix4[] = [],
 		offices: T.Matrix4[] = [],
 		roofs: T.Matrix4[] = [],
 		plinths: T.Matrix4[] = [],
 		balconies: T.Matrix4[] = [];
-	const trees: T.Matrix4[] = [],
-		crowns: T.Matrix4[] = [],
-		trunks: T.Matrix4[] = [];
+	const treeGroups: T.Matrix4[][] = [[], [], []];
 	const plant = new T.Object3D();
 	const compose = (
 		x: number,
@@ -478,32 +462,55 @@ function buildScenery(scene: T.Scene, redraw: () => void) {
 			place(cursor, m + rnd() * 2, side * (10.2 + rnd() * 8));
 			const { x, z } = cursor.position;
 			if (!offRoad(x, z, 9.5)) continue;
-			const top = -6.85 + rnd() * 7.35;
-			const r = 1.2 + rnd() * 0.9;
-			trunks.push(compose(x, (-12 + top) / 2, z, 0.18, top + 12, 0.18));
-			trees.push(compose(x, top - 0.2, z, r, 1.8 + rnd(), r * 0.92, rnd()));
-			for (const nudge of [-0.75, 0.8]) {
-				crowns.push(
-					compose(
-						x + nudge,
-						top + 0.65 + rnd(),
-						z + rnd(),
-						r * 0.72,
-						1.15 + rnd(),
-						r * 0.68,
-						rnd(),
-					),
-				);
-			}
+			const variant = Math.floor(rnd() * 3);
+			const canopyHeight = 8.5 + rnd() * 6.6;
+			const width =
+				canopyHeight * [0.36, 0.74, 0.42][variant] * (0.9 + rnd() * 0.19);
+			treeGroups[variant].push(
+				compose(
+					x,
+					-12 + canopyHeight / 2,
+					z,
+					width,
+					canopyHeight,
+					width,
+					rnd() * Math.PI,
+				),
+			);
 		}
-	instances(
-		scene,
-		new T.CylinderGeometry(0.7, 1, 1, 5),
-		solid(0x473645),
-		trunks,
-	);
-	instances(scene, new T.IcosahedronGeometry(1, 1), solid(0x304a47), trees);
-	instances(scene, new T.IcosahedronGeometry(1, 1), solid(0x45564e), crowns);
+	// Each canopy has real world size and depth: two crossing cutout planes.
+	// Local alpha-tested mipmaps avoid sorting and the old faceted ball trees.
+	for (let i = 0; i < treeGroups.length; i++) {
+		const map = loader.load(`/rush-art/tree-${i}.webp`, redraw);
+		map.colorSpace = T.SRGBColorSpace;
+		const leaves = new T.MeshBasicMaterial({
+			map,
+			alphaTest: 0.31,
+			side: T.DoubleSide,
+			color: 0xe0d4d0,
+		});
+		const foliage = new T.BufferGeometry();
+		const vertices: number[] = [],
+			uv: number[] = [],
+			index: number[] = [];
+		for (let face = 0; face < 2; face++) {
+			const first = vertices.length / 3;
+			for (const [x, y] of [
+				[-0.5, -0.5],
+				[0.5, -0.5],
+				[-0.5, 0.5],
+				[0.5, 0.5],
+			]) {
+				vertices.push(face === 0 ? x : 0, y, face === 1 ? x : 0);
+				uv.push(x + 0.5, y + 0.5);
+			}
+			index.push(first, first + 1, first + 2, first + 2, first + 1, first + 3);
+		}
+		foliage.setAttribute("position", new T.Float32BufferAttribute(vertices, 3));
+		foliage.setAttribute("uv", new T.Float32BufferAttribute(uv, 2));
+		foliage.setIndex(index);
+		instances(scene, foliage, leaves, treeGroups[i]);
+	}
 
 	const poles: T.Matrix4[] = [],
 		bulbs: T.Matrix4[] = [],
@@ -547,74 +554,127 @@ function buildScenery(scene: T.Scene, redraw: () => void) {
 		black = solid(0x35333a),
 		warm = glow(0xffdf91),
 		coneGeo = new T.ConeGeometry(0.36, 1, 9);
+	const barricades: T.Matrix4[] = [],
+		feet: T.Matrix4[] = [],
+		stripes: T.Matrix4[] = [],
+		cones: T.Matrix4[] = [];
+	const local = new T.Object3D(),
+		gateHolder = new T.Object3D();
+	const gatePart = (
+		x: number,
+		y: number,
+		z: number,
+		w: number,
+		h: number,
+		d: number,
+		tilt = 0,
+	) => {
+		local.position.set(x, y, z);
+		local.rotation.set(0, 0, tilt);
+		local.scale.set(w, h, d);
+		local.updateMatrix();
+		return new T.Matrix4().multiplyMatrices(gateHolder.matrix, local.matrix);
+	};
 	for (const gate of gates.filter(({ distance }) => distance < lapLength)) {
-		const obj = new T.Group();
-		place(obj, gate.distance, gate.lane * 4.3);
-		scene.add(obj);
-		part(obj, box, barrier, 0, 0.56, 0).scale.set(2.35, 0.93, 0.52);
+		place(gateHolder, gate.distance, gate.lane * 4.3);
+		gateHolder.updateMatrix();
+		barricades.push(gatePart(0, 0.56, 0, 2.35, 0.93, 0.52));
 		for (const x of [-0.7, 0, 0.7])
-			part(obj, box, warm, x, 0.56, 0.27).scale.set(0.24, 0.7, 0.045);
+			stripes.push(gatePart(x, 0.56, 0.27, 0.24, 0.8, 0.045, 0.32));
 		for (const x of [-0.9, 0.9])
-			part(obj, box, black, x, 0.1, 0).scale.set(0.42, 0.2, 0.85);
+			feet.push(gatePart(x, 0.1, 0, 0.42, 0.2, 0.85));
 		for (const x of [-1.55, 1.55]) {
-			part(obj, coneGeo, barrier, x, 0.54, 0.12);
-			part(obj, box, black, x, 0.06, 0.12).scale.set(0.64, 0.12, 0.64);
+			cones.push(gatePart(x, 0.54, 0.12, 1, 1, 1));
+			feet.push(gatePart(x, 0.06, 0.12, 0.64, 0.12, 0.64));
 		}
 	}
+	instances(scene, box, barrier, barricades);
+	instances(scene, box, warm, stripes);
+	instances(scene, box, black, feet);
+	instances(scene, coneGeo, barrier, cones);
 
+	// The pad is one real world-space surface with a baked luminous face. The
+	// chevrons point forward along -Z and intensify on an actual turbo crossing.
+	const padFace = canvasMap(128, 192, (ctx) => {
+		const bg = ctx.createLinearGradient(0, 0, 128, 192);
+		bg.addColorStop(0, "#123056");
+		bg.addColorStop(0.55, "#1c498a");
+		bg.addColorStop(1, "#101a3c");
+		ctx.fillStyle = bg;
+		ctx.fillRect(0, 0, 128, 192);
+		ctx.strokeStyle = "#4da0ff";
+		ctx.lineWidth = 4;
+		ctx.strokeRect(2, 2, 124, 188);
+		ctx.shadowBlur = 12;
+		ctx.shadowColor = "#0fbcff";
+		ctx.fillStyle = "#75f8ff";
+		for (const y of [21, 66, 111]) {
+			ctx.beginPath();
+			ctx.moveTo(17, y + 28);
+			ctx.lineTo(64, y);
+			ctx.lineTo(111, y + 28);
+			ctx.lineTo(111, y + 42);
+			ctx.lineTo(64, y + 18);
+			ctx.lineTo(17, y + 42);
+			ctx.closePath();
+			ctx.fill();
+		}
+	});
+	const flatPad = new T.PlaneGeometry(3.5, 5.2).rotateX(-Math.PI / 2);
 	const boostPads = pads
 		.filter(({ distance }) => distance < lapLength)
 		.map((pad) => {
-			const arrows = glow(0x47f2f7);
-			arrows.toneMapped = false;
-			const panel = new T.MeshStandardMaterial({
-				color: 0x104052,
-				emissive: 0x138ba2,
-				emissiveIntensity: 0.26,
-				roughness: 0.78,
+			const panel = new T.MeshBasicMaterial({
+				map: padFace,
+				toneMapped: false,
 			});
-			const base = part(scene, box, panel);
-			place(base, pad.distance - 0.15, pad.lane * 4.3, 0.035);
-			base.scale.set(3.4, 0.006, 5.2);
-
-			for (const dz of [-0.75, 0, 0.75])
-				for (const side of [-1, 1]) {
-					const obj = part(scene, box, arrows);
-					place(obj, pad.distance + dz, pad.lane * 4.3 + side * 0.55, 0.055);
-					obj.rotation.y += side * 0.53;
-					obj.scale.set(0.22, 0.04, 1.3);
-				}
-			return { ...pad, arrows, panel };
+			const base = part(scene, flatPad, panel);
+			place(base, pad.distance - 0.15, pad.lane * 4.3, 0.06);
+			return { ...pad, panel };
 		});
+	const lightTiles: T.Matrix4[] = [],
+		darkTiles: T.Matrix4[] = [];
 	for (let i = 0; i < 16; i++)
 		for (let j = 0; j < 2; j++) {
-			const tile = part(scene, box, (i + j) % 2 ? black : white);
-			place(tile, j * 0.85, -6.875 + i * 0.86, 0.05);
-			tile.scale.set(0.86, 0.03, 0.85);
+			((i + j) % 2 ? darkTiles : lightTiles).push(
+				matrix(j * 0.85, -6.875 + i * 0.86, 0.05, 0.86, 0.03, 0.85),
+			);
 		}
+	instances(scene, box, black, darkTiles);
+	instances(scene, box, white, lightTiles);
 	const localPickups = pickups.filter(({ distance }) => distance < lapLength);
-	const pickupMat = new T.MeshStandardMaterial({
-		color: 0xc372d9,
-		emissive: 0x8b2aa7,
-		emissiveIntensity: 0.56,
-		roughness: 0.42,
-		metalness: 0.18,
+	// One textured mesh rather than a box and six trim meshes per collectible.
+	const boxFace = canvasMap(128, 128, (ctx) => {
+		const bg = ctx.createRadialGradient(32, 24, 0, 70, 70, 90);
+		bg.addColorStop(0, "#d796ff");
+		bg.addColorStop(0.4, "#a24ce1");
+		bg.addColorStop(1, "#60218e");
+		ctx.fillStyle = bg;
+		ctx.fillRect(0, 0, 128, 128);
+		ctx.strokeStyle = "#ffd1ff";
+		ctx.lineWidth = 5;
+		ctx.strokeRect(4, 4, 120, 120);
+		ctx.strokeStyle = "#eb8cff";
+		ctx.lineWidth = 2;
+		ctx.strokeRect(10, 10, 108, 108);
+		ctx.fillStyle = "#fff2ff";
+		ctx.shadowColor = "#ffaeff";
+		ctx.shadowBlur = 7;
+		ctx.textAlign = "center";
+		ctx.font = "900 93px sans-serif";
+		ctx.fillText("?", 64, 99);
 	});
-	const pickupTrim = glow(0xff95eb);
-	pickupTrim.toneMapped = false;
+	const pickupMat = new T.MeshLambertMaterial({
+		map: boxFace,
+		emissive: 0x451b63,
+		emissiveIntensity: 0.5,
+	});
 	const items = localPickups.map((p) => {
 		const holder = new T.Group();
 		place(holder, p.distance, p.lane * 4.3, 1.16);
 		const ornament = new T.Group();
 		holder.add(ornament);
 		part(ornament, box, pickupMat).scale.set(0.88, 0.88, 0.88);
-		for (const y of [-0.46, 0.46]) {
-			part(ornament, box, pickupTrim, 0, y, 0).scale.set(0.98, 0.055, 0.98);
-		}
-		for (const x of [-0.465, 0.465])
-			for (const z of [-0.465, 0.465]) {
-				part(ornament, box, pickupTrim, x, 0, z).scale.set(0.045, 0.9, 0.045);
-			}
 		scene.add(holder);
 		return { holder, ornament, distance: p.distance };
 	});
@@ -706,7 +766,7 @@ export function Circuit({
 		let disposed = false,
 			needsDraw = true;
 		const reflections = new T.TextureLoader().load(
-			"/rush-art/almaty-dusk.webp",
+			"/rush-art/paint-reflection.webp",
 			(image) => {
 				if (disposed) return;
 				image.mapping = T.EquirectangularReflectionMapping;
@@ -725,6 +785,20 @@ export function Circuit({
 		});
 		const cars = [0x167eff, 0xd62a45, 0xf3b839, 0x12a973].map(sportsCar);
 		for (const { car } of cars) scene.add(car);
+		// A screen-space marker is anchored to each live vehicle. It adds no WebGL
+		// draw calls and remains legible when the 3D framebuffer scales down.
+		const anchorPoint = new T.Vector3();
+		const markerLayer = document.createElement("div");
+		markerLayer.className = "rush-world-markers";
+		markerLayer.setAttribute("aria-hidden", "true");
+		const markers = ["#24bfff", "#fd344f", "#f6bd26", "#54cf57"].map((tint) => {
+			const mark = document.createElement("i");
+			mark.style.setProperty("--marker", tint);
+			mark.hidden = true;
+			markerLayer.appendChild(mark);
+			return mark;
+		});
+		node.appendChild(markerLayer);
 		const stopCarModels = installRushCarModels(cars, () => {
 			needsDraw = true;
 		});
@@ -758,9 +832,13 @@ export function Circuit({
 		}
 		let id = 0,
 			last: Race | null = null;
+		let viewportWidth = 1,
+			viewportHeight = 1;
 		const resize = () => {
 			const rect = node.getBoundingClientRect();
 			if (!rect.width || !rect.height) return;
+			viewportWidth = rect.width;
+			viewportHeight = rect.height;
 			gl.setSize(rect.width, rect.height, false);
 			camera.aspect = rect.width / rect.height;
 			// Portrait needs a wider horizontal field so the outer lanes remain in view.
@@ -778,7 +856,7 @@ export function Circuit({
 		resize();
 		const pos = new T.Object3D(),
 			aim = new T.Object3D(),
-			padIdle = new T.Color(0x47f2f7),
+			padIdle = new T.Color(0xcdedff),
 			padActive = new T.Color(0xe9ffff);
 		let previousMovingFrame: number | undefined;
 		function render(now: number) {
@@ -853,8 +931,8 @@ export function Circuit({
 							pulse = Math.max(pulse, Math.max(0, 1 - Math.abs(offset) / 7));
 						}
 					}
-					pad.panel.emissiveIntensity = 0.26 + pulse * 0.9;
-					pad.arrows.color.lerpColors(padIdle, padActive, pulse);
+
+					pad.panel.color.lerpColors(padIdle, padActive, pulse);
 				}
 				for (const [index, item] of items.entries()) {
 					const currentLap = T.MathUtils.clamp(
@@ -872,12 +950,35 @@ export function Circuit({
 					item.ornament.rotation.y = r.seconds * 1.75 + index;
 					item.ornament.position.y = Math.sin(r.seconds * 3 + index) * 0.12;
 				}
-				place(pos, r.distance, r.x * 1.85 - 2.54, 5.32);
+				place(pos, r.distance, r.x * 2.55 - 0.32, 5.52);
 				pos.translateZ(13.3);
 				place(aim, r.distance + 24, r.x * 0.62 - 0.42, 0.52);
 				camera.position.copy(pos.position);
 				camera.lookAt(aim.position);
 				gl.render(scene, camera);
+				for (let i = 0; i < cars.length; i++) {
+					const mark = markers[i],
+						car = cars[i].car;
+					anchorPoint.copy(car.position);
+					anchorPoint.y += 1.95;
+					anchorPoint.project(camera);
+					mark.hidden =
+						!car.visible ||
+						anchorPoint.z < -1 ||
+						anchorPoint.z > 1 ||
+						Math.abs(anchorPoint.x) > 1 ||
+						Math.abs(anchorPoint.y) > 1;
+					if (!mark.hidden) {
+						const size = T.MathUtils.clamp(
+							1.55 * viewportHeight * (1 - anchorPoint.z),
+							viewportHeight * 0.016,
+							viewportHeight * 0.036,
+						);
+						const x = (anchorPoint.x + 1) * 0.5 * viewportWidth,
+							y = (1 - anchorPoint.y) * 0.5 * viewportHeight;
+						mark.style.transform = `translate(${x}px,${y}px) translate(-50%,-100%) scale(${size / 20})`;
+					}
+				}
 			}
 			id = requestAnimationFrame(render);
 		}
@@ -886,6 +987,7 @@ export function Circuit({
 			cancelAnimationFrame(id);
 			watcher.disconnect();
 			node.removeChild(gl.domElement);
+			node.removeChild(markerLayer);
 			stopCarModels();
 			const geometries = new Set<T.BufferGeometry>(),
 				materials = new Set<T.Material>();
@@ -906,7 +1008,14 @@ export function Circuit({
 					m.normalMap?.dispose();
 					m.roughnessMap?.dispose();
 					m.emissiveMap?.dispose();
-				} else if (m instanceof T.MeshBasicMaterial) m.map?.dispose();
+				} else if (m instanceof T.MeshPhongMaterial) {
+					m.map?.dispose();
+					m.normalMap?.dispose();
+				} else if (
+					m instanceof T.MeshBasicMaterial ||
+					m instanceof T.MeshLambertMaterial
+				)
+					m.map?.dispose();
 				m.dispose();
 			}
 			reflections.dispose();
