@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import * as T from "three";
+import { cacheColorVenue } from "./color-venue-cache";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import type { ColorTeam, ColorWarState } from "../../../../games/color-war/src/index";
 
@@ -367,7 +368,7 @@ function makeScene(
       }
     }
   }
-  const mural = new T.TextureLoader().load("/color-war/mural.webp");
+  const mural = new T.TextureLoader().load("/color-war/mural.webp", () => venueCache.invalidate());
   mural.colorSpace = T.SRGBColorSpace;
   signs.push(mural);
   const muralFace = new T.MeshBasicMaterial({ map: mural, color: "#cdc4d0" });
@@ -408,6 +409,8 @@ function makeScene(
     for (const mesh of list) mesh.removeFromParent();
     scene.add(new T.Mesh(combined, material));
   }
+
+  const venueCache = cacheColorVenue(renderer, scene, camera);
 
   // 384 bytes encode the server-authoritative tiles. The fragment shader only
   // softens their edges; each cell center always shows its real owner.
@@ -742,6 +745,7 @@ function makeScene(
     camera.updateProjectionMatrix();
     updateSkaterDetail();
     renderer.setSize(Math.max(1, w), Math.max(1, h), false);
+    venueCache.invalidate();
   }
   const resizeObserver = new ResizeObserver(resize);
   resizeObserver.observe(mount);
@@ -762,6 +766,7 @@ function makeScene(
           Math.max(0.78, pixelScale + (slowFrames >= 8 ? -0.12 : 0.08)),
         );
         renderer.setPixelRatio(pixelScale);
+        venueCache.invalidate();
         updateSkaterDetail();
         slowFrames = 0;
         fastFrames = 0;
@@ -892,6 +897,7 @@ function makeScene(
         halo.scale.setScalar(1 + Math.sin(now * 0.005) * 0.1);
       }
     }
+    venueCache.prepare();
     renderer.render(scene, camera);
     frame = requestAnimationFrame(animate);
   }
@@ -903,6 +909,7 @@ function makeScene(
     showMap(true);
   }
   function restored() {
+    venueCache.invalidate();
     time = performance.now();
     slowFrames = fastFrames = 0;
     frame = requestAnimationFrame(animate);
@@ -915,6 +922,7 @@ function makeScene(
     renderer.domElement.removeEventListener("webglcontextrestored", restored);
     cancelAnimationFrame(frame);
     resizeObserver.disconnect();
+    venueCache.dispose();
     const geometries = new Set<T.BufferGeometry>(),
       materials = new Set<T.Material>();
     scene.traverse((node) => {
