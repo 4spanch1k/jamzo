@@ -6,22 +6,27 @@ export function renderQuality(baseRatio: number) {
 		samples = 0,
 		elapsed = 0,
 		fastWindows = 0,
-		longGapStreak = 0;
+		severeFrames = 0;
 	return (frameMs: number): number | undefined => {
 		// A hidden tab or a single long suspension is not a GPU benchmark.
 		if (frameMs <= 0 || !Number.isFinite(frameMs)) {
-			samples = elapsed = fastWindows = longGapStreak = 0;
+			samples = elapsed = fastWindows = severeFrames = 0;
 			return;
 		}
-		// One suspended frame must not lower quality. Repeated multi-second frames
-		// on a visible software renderer are sustained load, not tab suspension.
+		// Do not spend an entire race accumulating average windows at 2–8 FPS.
+		// Two consecutive very late frames distinguish sustained load from a hitch.
+		severeFrames = frameMs >= 120 ? severeFrames + 1 : 0;
+		if (severeFrames >= 2) {
+			samples = elapsed = fastWindows = 0;
+			const floor = tiers.length - 1;
+			if (tier === floor) return;
+			tier = floor;
+			return baseRatio * tiers[tier];
+		}
 		if (frameMs > 2000) {
-			longGapStreak++;
-			if (longGapStreak === 1) {
-				fastWindows = 0;
-				return;
-			}
-		} else longGapStreak = 0;
+			fastWindows = 0;
+			return;
+		}
 		samples++;
 		elapsed += Math.min(frameMs, 200);
 		if (elapsed < 950 || samples < 6) return;
