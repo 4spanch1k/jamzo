@@ -259,9 +259,18 @@ function batchRigid(root: T.Group, material: T.Material) {
 				obj.getMatrixAt(k, inst);
 				local.multiply(inst);
 			}
-			const geom = obj.geometry.index
-				? obj.geometry.toNonIndexed()
-				: obj.geometry.clone();
+			// Keep the author's shared vertices. Expanding indexed triangles made
+			// every hull ring and gantry brace pay repeated vertex shading.
+			const geom = obj.geometry.clone();
+			if (!geom.index) {
+				const count = geom.getAttribute("position").count;
+				geom.setIndex(
+					new T.BufferAttribute(
+						Uint32Array.from({ length: count }, (_, i) => i),
+						1,
+					),
+				);
+			}
 			geom.applyMatrix4(local);
 			geom.clearGroups();
 			const n = geom.getAttribute("position").count,
@@ -683,49 +692,112 @@ function launchComplex(parent: T.Group) {
 
 // Only scenery beyond the playable space is a photographed-style matte. The launch
 // complex, vehicles, lighting details, exhaust and near cloud layer are real 3D.
-function skyDome() {
-	const load = new T.TextureLoader(),
-		dawn = load.load("/rocket-rush/steppe-dawn.webp"),
-		orbit = load.load("/rocket-rush/orbital-earth.webp");
-	for (const t of [dawn, orbit]) {
-		t.colorSpace = T.SRGBColorSpace;
-		t.generateMipmaps = false;
-		t.minFilter = T.LinearFilter;
+// Only the photographic horizon uses compositor layers. Rendering a screen-wide
+// sky shader in front of every pixel competed with vehicle materials on small GPUs.
+// Source image pixels remain native-resolution even when the 3-D budget scales.
+function photoSky(day: HTMLDivElement, space: HTMLDivElement) {
+	let w = 1,
+		h = 1,
+		iw = 1,
+		ih = 1;
+	let lastX = NaN,
+		lastY = NaN,
+		lastMix = -1;
+	function resize(width: number, height: number) {
+		w = width;
+		h = height;
+		const aspect = w / h,
+			crop = 0.962;
+		iw = w / (Math.min(aspect / (16 / 9), 1) * crop);
+		ih = h / (Math.min(16 / 9 / aspect, 1) * crop);
+		for (const layer of [day, space]) {
+			layer.style.width = `${iw}px`;
+			layer.style.height = `${ih}px`;
+		}
+		lastX = NaN;
 	}
-	const m = new T.ShaderMaterial({
-		depthWrite: false,
-		depthTest: false,
-		toneMapped: false,
-		uniforms: {
-			day: { value: dawn },
-			space: { value: orbit },
-			ascent: { value: 0 },
-			aspect: { value: 16 / 9 },
-			yaw: { value: 0 },
-		},
-		vertexShader: `varying vec2 p;void main(){p=uv;gl_Position=vec4(position.xy,0.999,1.);}`,
-		fragmentShader: `varying vec2 p;uniform sampler2D day,space;uniform float ascent,aspect,yaw;
-    void main(){vec2 frame=p-.5;vec2 crop=vec2(min(aspect/(16./9.),1.),min((16./9.)/aspect,1.));
-    vec2 uv=clamp(frame*crop*.962+vec2(.5+yaw,.52),.001,.999);
-    float climb=smoothstep(.01,.26,ascent);
-    vec2 dayuv=vec2(uv.x,clamp(uv.y-.30*(1.-climb)+.23*climb,.001,.999));
-    vec3 col=texture2D(day,dayuv).rgb;float orbit=smoothstep(.27,.82,ascent);
-    if(orbit>0.)col=mix(col,texture2D(space,uv).rgb,orbit);
-    gl_FragColor=vec4(col,1.);
-    #include <colorspace_fragment>
-   }`,
-	});
-	const mesh = new T.Mesh(new T.PlaneGeometry(2, 2), m);
-	mesh.renderOrder = -100;
-	mesh.frustumCulled = false;
-	return {
-		mesh,
-		m,
-		dispose: () => {
-			dawn.dispose();
-			orbit.dispose();
-		},
-	};
+	function position(ascent: number, yaw: number) {
+		const climb = T.MathUtils.smoothstep(ascent, 0.01, 0.26);
+		const x = Math.round((w / 2 - (0.5 + yaw) * iw) * 2) / 2;
+		const dayY =
+			Math.round((h / 2 - (0.48 + 0.3 * (1 - climb) - 0.23 * climb) * ih) * 2) /
+			2;
+		if (x !== lastX || dayY !== lastY) {
+			day.style.transform = `translate3d(${x}px,${dayY}px,0)`;
+			space.style.transform = `translate3d(${x}px,${h / 2 - 0.48 * ih}px,0)`;
+			lastX = x;
+			lastY = dayY;
+		}
+		const mix =
+			Math.round(T.MathUtils.smoothstep(ascent, 0.27, 0.82) * 255) / 255;
+		if (mix !== lastMix) {
+			space.style.opacity = String(mix);
+			day.style.visibility = mix >= 1 ? "hidden" : "visible";
+			lastMix = mix;
+		}
+	}
+	return { resize, position };
+}
+function Horizon({
+	src,
+	layer,
+}: {
+	src: string;
+	layer: React.RefObject<HTMLDivElement | null>;
+}) {
+	// Duplicate single edge rows only where the camera sees outside the photograph;
+	// equivalent to the old clamp-to-edge sampler. There is no full-screen shader.
+	return (
+		<div className="jr-photo" ref={layer} aria-hidden="true">
+			<svg
+				aria-hidden="true"
+				viewBox="0 0 1535 864"
+				overflow="visible"
+				preserveAspectRatio="none"
+				width="100%"
+				height="100%"
+			>
+				<image
+					href={src}
+					width="1535"
+					height="864"
+					preserveAspectRatio="none"
+				/>
+				<svg
+					aria-hidden="true"
+					x="0"
+					y="-432"
+					width="1535"
+					height="432"
+					viewBox="0 0 1535 1"
+					preserveAspectRatio="none"
+				>
+					<image
+						href={src}
+						width="1535"
+						height="864"
+						preserveAspectRatio="none"
+					/>
+				</svg>
+				<svg
+					aria-hidden="true"
+					x="0"
+					y="864"
+					width="1535"
+					height="432"
+					viewBox="0 863 1535 1"
+					preserveAspectRatio="none"
+				>
+					<image
+						href={src}
+						width="1535"
+						height="864"
+						preserveAspectRatio="none"
+					/>
+				</svg>
+			</svg>
+		</div>
+	);
 }
 // A whole camera-facing wash of vapour takes one draw, not one per puff.
 function vaporBatch(texture: T.Texture, capacity: number, dynamic: boolean) {
@@ -751,10 +823,11 @@ function vaporBatch(texture: T.Texture, capacity: number, dynamic: boolean) {
 		depthWrite: false,
 		toneMapped: false,
 		uniforms: { tex: { value: texture } },
-		vertexShader: `attribute vec3 centerPoint;attribute vec2 puffSize;attribute vec4 tint;varying vec4 col;varying vec2 puv;void main(){puv=uv;col=tint;vec4 mv=modelViewMatrix*vec4(centerPoint,1.);mv.xy+=position.xy*puffSize;gl_Position=projectionMatrix*mv;}`,
-		fragmentShader: `uniform sampler2D tex;varying vec4 col;varying vec2 puv;void main(){float alpha=texture2D(tex,puv).a*col.a;gl_FragColor=vec4(col.rgb,alpha);
- #include <colorspace_fragment>
- }`,
+		// The tint is flat across a puff: convert it once per vertex, not once per
+		// covered translucent pixel. The renderer outputs sRGB.
+		vertexShader: `#include <colorspace_pars_fragment>
+attribute vec3 centerPoint;attribute vec2 puffSize;attribute vec4 tint;varying vec4 col;varying vec2 puv;void main(){puv=uv;col=sRGBTransferOETF(tint);vec4 mv=modelViewMatrix*vec4(centerPoint,1.);mv.xy+=position.xy*puffSize;gl_Position=projectionMatrix*mv;}`,
+		fragmentShader: `uniform sampler2D tex;varying vec4 col;varying vec2 puv;void main(){float alpha=texture2D(tex,puv).a*col.a;gl_FragColor=vec4(col.rgb,alpha);}`,
 	});
 	const mesh = new T.Mesh(geo, mat);
 	mesh.frustumCulled = false;
@@ -763,11 +836,13 @@ function vaporBatch(texture: T.Texture, capacity: number, dynamic: boolean) {
 }
 function mountScene(
 	canvas: HTMLCanvasElement,
+	day: HTMLDivElement,
+	space: HTMLDivElement,
 	read: () => RocketSnapshot | null,
 ) {
 	const renderer = new T.WebGLRenderer({
 		canvas,
-		alpha: false,
+		alpha: true,
 		antialias: true,
 		powerPreference: "high-performance",
 	});
@@ -781,8 +856,7 @@ function mountScene(
 	const camera = new T.PerspectiveCamera(34, 1, 0.33, 495),
 		fog = new T.FogExp2(0x9ca7c5, 0.0095);
 	scene.fog = fog;
-	const sky = skyDome();
-	scene.add(sky.mesh);
+	const sky = photoSky(day, space);
 	scene.add(new T.HemisphereLight(0xffe2d0, 0x3d516d, 1.72));
 	const sun = new T.DirectionalLight(0xffbd90, 3.75);
 	sun.position.set(-40, 34, 22);
@@ -859,6 +933,8 @@ function mountScene(
 			blending: T.AdditiveBlending,
 			depthWrite: false,
 			side: T.DoubleSide,
+			// Addition is order-independent; draw both faces in one pass.
+			forceSinglePass: true,
 		});
 		latch(
 			flame,
@@ -895,6 +971,7 @@ function mountScene(
 		return { craft, flame, smoothed: 0 };
 	});
 	const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+	let padDrawn = false;
 	let raf = 0,
 		last = 0,
 		easedLead = 0,
@@ -904,10 +981,12 @@ function mountScene(
 		w = 1,
 		h = 1;
 	const resize = () => {
+		padDrawn = false;
 		const box = canvas.getBoundingClientRect();
 		w = Math.max(1, box.width);
 		h = Math.max(1, box.height);
 		renderer.setSize(w, h, false);
+		sky.resize(w, h);
 		camera.aspect = w / h;
 		camera.updateProjectionMatrix();
 	};
@@ -935,10 +1014,40 @@ function mountScene(
 		const dt = Math.min(0.085, (now - (last || now)) / 1000);
 		last = now;
 		if (document.hidden) {
+			padDrawn = false;
 			budgetStart = 0;
 			budgetFrames = 0;
 			return;
 		}
+		const data = read();
+		if (data !== cached) {
+			cached = data;
+			finish = data?.finishHeight || 1400;
+			maxFrac = 0;
+			let minActive = 1;
+			for (let i = 0; i < 4; i++) {
+				const l = data?.rockets.find((r) => r.team === teams[i]);
+				lanes[i] = l;
+				const a = (l?.altitude || 0) / finish;
+				if (a > 0 && a < minActive) minActive = a;
+				if (a > maxFrac) maxFrac = a;
+			}
+			spread = Math.min(30, Math.max(0, maxFrac - minActive) * 145);
+		}
+		// A parked pad has no moving geometry until any team provides input.
+		// Keep its submitted frame; CSS matte images and HUD load/update independently.
+		// Never count these idle browser ticks in the active drawing budget.
+		const parked =
+			maxFrac === 0 &&
+			easedLead < 0.00001 &&
+			lanes.every((lane) => !lane?.speed);
+		if (parked && padDrawn) {
+			budgetStart = 0;
+			budgetFrames = 0;
+			fastWindows = 0;
+			return;
+		}
+		padDrawn = parked;
 		if (!budgetStart) budgetStart = now;
 		budgetFrames++;
 		if (now - budgetStart >= 1900) {
@@ -958,21 +1067,6 @@ function mountScene(
 			budgetStart = now;
 			budgetFrames = 0;
 		}
-		const data = read();
-		if (data !== cached) {
-			cached = data;
-			finish = data?.finishHeight || 1400;
-			maxFrac = 0;
-			let minActive = 1;
-			for (let i = 0; i < 4; i++) {
-				const l = data?.rockets.find((r) => r.team === teams[i]);
-				lanes[i] = l;
-				const a = (l?.altitude || 0) / finish;
-				if (a > 0 && a < minActive) minActive = a;
-				if (a > maxFrac) maxFrac = a;
-			}
-			spread = Math.min(30, Math.max(0, maxFrac - minActive) * 145);
-		}
 		const snap = !!data && !tracked;
 		tracked = !!data;
 		const s = reduced || snap ? 1 : 1 - Math.exp(-dt * 5.6),
@@ -990,9 +1084,7 @@ function mountScene(
 		);
 		look.set(0, centerY + 4.5 + easedLead * 1.8, -1.3);
 		camera.lookAt(look);
-		sky.m.uniforms.aspect.value = camera.aspect;
-		sky.m.uniforms.yaw.value = dogleg * 0.0027;
-		sky.m.uniforms.ascent.value = easedLead;
+		sky.position(easedLead, dogleg * 0.0027);
 		sun.intensity = 3.7 - easedLead;
 		rim.intensity = 2.6 + easedLead;
 		fog.color.lerpColors(lightOne, lightTwo, easedLead);
@@ -1068,7 +1160,6 @@ function mountScene(
 					ms.add(m);
 			if (o instanceof T.InstancedMesh) o.dispose();
 		});
-		sky.dispose();
 		cloudTex.dispose();
 		reflect.dispose();
 		for (const m of ms) {
@@ -1085,12 +1176,19 @@ export default function RocketRush({ room, language, seconds }: Props) {
 	const data = snapshot(room.game?.state),
 		ref = useRef(data),
 		canvas = useRef<HTMLCanvasElement>(null),
+		day = useRef<HTMLDivElement>(null),
+		space = useRef<HTMLDivElement>(null),
 		[fault, setFault] = useState(false);
 	ref.current = data;
 	useEffect(() => {
-		if (!canvas.current) return;
+		if (!canvas.current || !day.current || !space.current) return;
 		try {
-			return mountScene(canvas.current, () => ref.current);
+			return mountScene(
+				canvas.current,
+				day.current,
+				space.current,
+				() => ref.current,
+			);
 		} catch {
 			setFault(true);
 		}
@@ -1116,6 +1214,7 @@ export default function RocketRush({ room, language, seconds }: Props) {
 		<section className="jamzo-rocket" aria-label="Rocket Rush">
 			<style>{`
  .jamzo-rocket{isolation:isolate;position:relative;overflow:hidden;width:100%;height:clamp(320px,72svh,860px);min-width:0;background:#192740;color:#f8f5e9;border-radius:16px;font-family:Inter,system-ui,sans-serif;container-type:inline-size}
+ .jr-photo{pointer-events:none;position:absolute;top:0;left:0;will-change:transform,opacity}.jr-photo svg{display:block}.jr-photo+.jr-photo{opacity:0}
  .jamzo-rocket canvas{display:block;width:100%;height:100%;position:absolute;inset:0}.jr-top{pointer-events:none;position:absolute;top:0;left:0;right:0;padding:clamp(12px,2.4cqw,30px);display:flex;align-items:flex-start;justify-content:space-between;gap:1rem;background:linear-gradient(#0a172a99,transparent)}
  .jr-sign{display:flex;align-items:center;gap:10px;line-height:1}.jr-sign svg{width:clamp(25px,3.5cqw,42px);height:auto}.jr-sign strong{display:block;font-weight:950;font-size:clamp(20px,3.1cqw,46px);font-style:italic;letter-spacing:-.045em;color:#fff}.jr-sign small,.jr-time small{display:block;font:700 clamp(9px,1.05cqw,13px)/1.4 ui-monospace,monospace;letter-spacing:.13em;color:#e6eaf3}
  .jr-time{text-align:right;font:800 clamp(20px,2.6cqw,36px)/1 ui-monospace,monospace;text-shadow:0 2px 7px #14203e}
@@ -1124,6 +1223,8 @@ export default function RocketRush({ room, language, seconds }: Props) {
  .jr-error{position:absolute;inset:40% 0 auto;padding:1rem;text-align:center;background:#162841}.jr-offline{font-size:11px;color:#e2e8f0;margin:0 0 8px}
  @container(max-width:520px){.jr-readout{flex-direction:column;align-items:flex-start;gap:4px}.jr-sign small,.jr-time small{letter-spacing:.045em}.jr-bottom{padding-top:12px}}
  `}</style>
+			<Horizon layer={day} src="/rocket-rush/steppe-dawn.webp" />
+			<Horizon layer={space} src="/rocket-rush/orbital-earth.webp" />
 			<canvas ref={canvas} aria-label={words[phase]} />
 			<div className="jr-top">
 				<div className="jr-sign">
