@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { landingReadMs, towerFeedback } from "./tower-feedback";
+import { landingReadMs, towerFeedback, towerWinners } from "./tower-feedback";
 
 it("never scores a pending placement; a subsequently held input supersedes an older success", () => {
 	const tower = {
@@ -43,4 +43,16 @@ it("keeps empty and disconnected teams distinct; clamps the height ruler", () =>
 			1,
 		),
 	).toEqual({ cue: "inactive", height: 2, progress: 1 });
+});
+
+it("awards an explicit final standing only to active sites; tied scores share first place", () => {
+	const teams = ["blue", "red", "yellow"] as const;
+	const towers = {
+		blue: { active: true, floors: [0, 1] },
+		red: { active: true, floors: [0, 1] },
+		yellow: { active: false, floors: [0, 1, 2] },
+	};
+	expect([...towerWinners(teams, towers)]).toEqual(["blue", "red"]);
+	towers.red.floors.pop();
+	expect([...towerWinners(teams, towers)]).toEqual(["blue"]);
 });

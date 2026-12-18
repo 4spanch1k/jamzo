@@ -14,7 +14,7 @@ import {
 	groupStaticBoxes,
 	lampMap,
 } from "./tower-architecture";
-import { towerFeedback } from "./tower-feedback";
+import { towerFeedback, towerWinners } from "./tower-feedback";
 import type { Language } from "../locale";
 
 const teams = ["blue", "red", "yellow", "green"] as const;
@@ -31,6 +31,8 @@ const copy = {
 		goal: "Цель",
 		floors: "этажей",
 		finished: "Раунд завершён",
+		winner: "Победа",
+		tie: "Общее 1-е",
 		inactive: "Нет команды",
 		perfect: "Точно!",
 		dropping: "Сброс",
@@ -44,6 +46,8 @@ const copy = {
 		goal: "Мақсат",
 		floors: "қабат",
 		finished: "Раунд аяқталды",
+		winner: "Жеңіс",
+		tie: "Ортақ 1-орын",
 		inactive: "Команда жоқ",
 		perfect: "Дәл түсті!",
 		dropping: "Түсуде",
@@ -57,6 +61,8 @@ const copy = {
 		goal: "Goal",
 		floors: "floors",
 		finished: "Round over",
+		winner: "Winner",
+		tie: "Joint first",
 		inactive: "No team",
 		perfect: "Perfect!",
 		dropping: "Dropping",
@@ -1086,6 +1092,7 @@ export default function TowerRush({ room, language, seconds }: TowerProps) {
 		}
 	}, []);
 	const strings = copy[language];
+	const winners = state?.phase === "finished" ? towerWinners(teams, state.towers) : null;
 	return (
 		<section className="tower-rush" aria-label="Tower Rush">
 			<style>{styles}</style>
@@ -1119,7 +1126,8 @@ export default function TowerRush({ room, language, seconds }: TowerProps) {
 			<ul className="tower-score">
 				{teams.map((team, i) => {
 					const c = state?.towers[team];
-					const { cue, height, progress } = towerFeedback(c, state?.now ?? 0, state?.targetFloors ?? 1);
+					const { cue: landing, height, progress } = towerFeedback(c, state?.now ?? 0, state?.targetFloors ?? 1);
+					const cue = !winners || !c?.active ? landing : winners.has(team) ? (winners.size > 1 ? "tie" : "winner") : "idle";
 					return (
 						<li
 							key={team}
@@ -1134,7 +1142,7 @@ export default function TowerRush({ room, language, seconds }: TowerProps) {
 							<small>
 								{cue !== "idle" && cue !== "inactive" && (
 									<svg className="tower-outcome-icon" aria-hidden="true" viewBox="0 0 16 16">
-										<path d={cue === "perfect" ? "m2 8 4 4 8-8" : cue === "trim" ? "M2 4h12L9 12H2zM8 4l-4 8" : cue === "dropping" ? "M8 2v10m-5-5 5 5 5-5" : "m3 3 10 10M13 3 3 13"} />
+										<path d={cue === "winner" || cue === "tie" ? "m1.5 4.5 3.5 3 3-5 3 5 3.5-3-2 8h-9z" : cue === "perfect" ? "m2 8 4 4 8-8" : cue === "trim" ? "M2 4h12L9 12H2zM8 4l-4 8" : cue === "dropping" ? "M8 2v10m-5-5 5 5 5-5" : "m3 3 10 10M13 3 3 13"} />
 									</svg>
 								)}
 								{cue === "idle" ? strings.floors : strings[cue]}
@@ -1198,6 +1206,7 @@ const styles = `
 .tower-score [data-result="miss"] small {color:#ffb5a6;}
 .tower-score [data-result="trim"] small {color:#f8e1c4;}
 @media(prefers-reduced-motion:reduce){.tower-ruler i{transition:none;}}
+.tower-score [data-result="winner"] small,.tower-score [data-result="tie"] small {color:#ffda88;font-weight:750;}
 .tower-score [data-result="perfect"] { background:#26334a; }
 .tower-score [data-result="perfect"] small { color:#ffda88; font-weight:750; }
 .tower-webgl {

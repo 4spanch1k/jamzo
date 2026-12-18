@@ -25,3 +25,13 @@ export function towerFeedback(
 				: "idle";
 	return { cue, height, progress } as const;
 }
+
+/** Terminal snapshots do not advance: replace pending and transient landing feedback with standings. */
+export function towerWinners<T extends string>(
+	teams: readonly T[],
+	towers: Record<T, { active: boolean; floors: readonly unknown[] }>,
+): Set<T> {
+	const active = teams.filter((t) => towers[t].active);
+	const best = Math.max(...active.map((t) => towers[t].floors.length));
+	return new Set(active.filter((t) => towers[t].floors.length === best));
+}
