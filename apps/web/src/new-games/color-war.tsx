@@ -105,7 +105,12 @@ function makeCourtFinish() {
         Math.abs(((x * 0.5 + Math.floor(y * 2) * 0.48) % 1) - 0.5) < 0.006
           ? 1
           : 0;
-      const floor = 0.14 + 0.049 * gloss + grain * 0.032 - seam * 0.045 + mark * 0.45;
+      // Tonal printwork stays underneath neutral tiles only. Coloured cells
+      // keep their server-owned team hue and cover all decorative markings.
+      const crest = Math.abs(cx) / 1.55 + Math.abs(cy) / 1.25;
+      const inKey = Math.abs(cx) > 8.35 && Math.abs(cy) < 2.7;
+      const floor = 0.19 + 0.018 * gloss + grain * 0.03 - seam * 0.02 + mark * 0.52
+        + (inKey ? 0.055 : 0) + (crest < 1 ? 0.11 : 0) - (crest < 0.55 ? 0.09 : 0);
       pixels[id] = Math.round((0.5 + wx / 0.24) * 255);
       pixels[id + 1] = Math.round((0.5 + wy / 0.24) * 255);
       pixels[id + 2] = Math.round((0.2 + 0.52 * gloss + 0.23 * gloss ** 8 + grain * 0.09) * 255);
@@ -339,7 +344,12 @@ function makeScene(
     concrete.map = aggregate;
     signs.push(aggregate);
   }
-  part(arcade, box, concrete, 0, -1.95, -1, 65, 0.35, 48);
+  const apronMap = new T.TextureLoader().load("/color-war/concourse.webp", () => venueCache.invalidate());
+  apronMap.colorSpace = T.SRGBColorSpace;
+  signs.push(apronMap);
+  const apron = part(arcade, new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({ map: apronMap }),
+    0, -1.775, -1, 65, 48, 1);
+  apron.rotation.x = -Math.PI / 2;
   for (const x of [-19, 19]) {
     for (let row = 0; row < 3; row++)
       part(arcade, box, concrete, x + Math.sign(x) * row * 1.3, row * 0.37 - 1.32, -4, 5, 0.56, 27);
@@ -439,7 +449,7 @@ function makeScene(
         int own=int(texture2D(owners,(cell+.5)/vec2(24.,16.)).r*255.+.5);
         vec2 c=(p-vec2(12.,8.))*vec2(.061,.089);
         float falloff=1.-min(1.,dot(c,c));
-        vec3 base=vec3(.39,.36,.40)*finish.a;
+        vec3 base=vec3(.22,.30,.48)*finish.a;
         if(own>0) base=teamInk[clamp(own-1,0,3)]*(.73+.22*finish.b)+vec3(.040,.041,.052)*finish.b*finish.b;
         gl_FragColor=vec4(base*(.81+.19*falloff),1.);
         #include <tonemapping_fragment>
