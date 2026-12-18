@@ -607,15 +607,17 @@ function photoSky(day: HTMLDivElement, space: HTMLDivElement) {
 		}
 		lastX = NaN;
 	}
+	// Keep the photograph over the whole viewport. Stretching one edge row
+	// out to the display made the upper sky look like vertical bars.
+	const covered = (offset: number, frame: number, photo: number) =>
+		Math.min(0, Math.max(frame - photo, Math.round(offset * 2) / 2));
 	function position(ascent: number, yaw: number) {
 		const climb = T.MathUtils.smoothstep(ascent, 0.01, 0.26);
-		const x = Math.round((w / 2 - (0.5 + yaw) * iw) * 2) / 2;
-		const dayY =
-			Math.round((h / 2 - (0.48 + 0.3 * (1 - climb) - 0.23 * climb) * ih) * 2) /
-			2;
+		const x = covered(w / 2 - (0.5 + yaw) * iw, w, iw);
+		const dayY = covered(h / 2 - (0.78 - 0.53 * climb) * ih, h, ih);
 		if (x !== lastX || dayY !== lastY) {
 			day.style.transform = `translate3d(${x}px,${dayY}px,0)`;
-			space.style.transform = `translate3d(${x}px,${h / 2 - 0.48 * ih}px,0)`;
+			space.style.transform = `translate3d(${x}px,${covered(h / 2 - 0.48 * ih, h, ih)}px,0)`;
 			lastX = x;
 			lastY = dayY;
 		}
@@ -636,57 +638,9 @@ function Horizon({
 	src: string;
 	layer: React.RefObject<HTMLDivElement | null>;
 }) {
-	// Duplicate single edge rows only where the camera sees outside the photograph;
-	// equivalent to the old clamp-to-edge sampler. There is no full-screen shader.
 	return (
 		<div className="jr-photo" ref={layer} aria-hidden="true">
-			<svg
-				aria-hidden="true"
-				viewBox="0 0 1535 864"
-				overflow="visible"
-				preserveAspectRatio="none"
-				width="100%"
-				height="100%"
-			>
-				<image
-					href={src}
-					width="1535"
-					height="864"
-					preserveAspectRatio="none"
-				/>
-				<svg
-					aria-hidden="true"
-					x="0"
-					y="-432"
-					width="1535"
-					height="432"
-					viewBox="0 0 1535 1"
-					preserveAspectRatio="none"
-				>
-					<image
-						href={src}
-						width="1535"
-						height="864"
-						preserveAspectRatio="none"
-					/>
-				</svg>
-				<svg
-					aria-hidden="true"
-					x="0"
-					y="864"
-					width="1535"
-					height="432"
-					viewBox="0 863 1535 1"
-					preserveAspectRatio="none"
-				>
-					<image
-						href={src}
-						width="1535"
-						height="864"
-						preserveAspectRatio="none"
-					/>
-				</svg>
-			</svg>
+			<img src={src} alt="" width="1535" height="864" draggable={false} />
 		</div>
 	);
 }
@@ -890,7 +844,8 @@ function mountScene(
 		w = 1,
 		h = 1;
 	// Outer pad centers are ±15.6; reserve a 40-unit field for the four hulls.
-	const laneFitDistance = 20 / Math.tan((camera.fov * Math.PI) / 360);
+	const focalDistance = 0.5 / Math.tan((camera.fov * Math.PI) / 360);
+	const laneFitDistance = 40 * focalDistance;
 	const resize = () => {
 		padDrawn = false;
 		const box = canvas.getBoundingClientRect();
@@ -912,13 +867,12 @@ function mountScene(
 	let budgetStart = 0,
 		budgetFrames = 0,
 		fastWindows = 0;
-	// Snapshots are delivered at server tick rate. Cache rank/spread between ticks:
+	// Snapshots are delivered at server tick rate. Cache team lanes between ticks:
 	// the visual loop should not allocate new arrays for the same game state.
 	const lanes: (RocketSnapshot["rockets"][number] | undefined)[] = new Array(4);
 	let cached: RocketSnapshot | null = null,
 		finish = 1400,
-		maxFrac = 0,
-		spread = 0;
+		maxFrac = 0;
 	function frame(now: number) {
 		if (dead) return;
 		raf = requestAnimationFrame(frame);
@@ -935,15 +889,12 @@ function mountScene(
 			cached = data;
 			finish = data?.finishHeight || 1400;
 			maxFrac = 0;
-			let minActive = 1;
 			for (let i = 0; i < 4; i++) {
 				const l = data?.rockets.find((r) => r.team === teams[i]);
 				lanes[i] = l;
 				const a = (l?.altitude || 0) / finish;
-				if (a > 0 && a < minActive) minActive = a;
 				if (a > maxFrac) maxFrac = a;
 			}
-			spread = Math.min(30, Math.max(0, maxFrac - minActive) * 145);
 		}
 		// A parked pad has no moving geometry until any team provides input.
 		// Keep its submitted frame; CSS matte images and HUD load/update independently.
@@ -984,10 +935,31 @@ function mountScene(
 			sf = reduced || snap ? 1 : 1 - Math.exp(-dt * 3.5);
 		elapsed += dt;
 		easedLead += (maxFrac - easedLead) * sf;
-		const altitude = easedLead * 145;
-		const centerY = altitude - 0.46 * spread;
+		// Fit the ships' displayed positions, not a slower separately-smoothed
+		// server leader. Otherwise a leading nose disappears above the HUD
+		// and a trailing craft behind the scoreboard during uneven thrust.
+		let highest = 0,
+			lowest = Infinity;
+		for (let i = 0; i < rockets.length; i++) {
+			const target = T.MathUtils.clamp(
+				(lanes[i]?.altitude || 0) / finish,
+				0,
+				1,
+			);
+			const ship = rockets[i];
+			ship.smoothed += (target - ship.smoothed) * s;
+			if (ship.smoothed > 0) {
+				const y = ship.smoothed * 145;
+				highest = Math.max(highest, y);
+				lowest = Math.min(lowest, y);
+			}
+		}
+		if (lowest === Infinity) lowest = 0;
+		const centerY = (highest + lowest) / 2;
+		const verticalFit = ((highest - lowest + 16) * focalDistance) / 0.72;
 		const distance = Math.max(
-			43 + spread * 0.72,
+			43,
+			verticalFit,
 			laneFitDistance / Math.max(0.24, w / h),
 		);
 		const dogleg = reduced ? 0 : Math.sin(easedLead * Math.PI) * 2.8;
@@ -1010,9 +982,7 @@ function mountScene(
 		ground.visible = easedLead < 0.22;
 		for (let i = 0; i < 4; i++) {
 			const entry = rockets[i],
-				l = lanes[i],
-				target = T.MathUtils.clamp((l?.altitude || 0) / finish, 0, 1);
-			entry.smoothed += (target - entry.smoothed) * s;
+				l = lanes[i];
 			const lift = entry.smoothed * 145,
 				power = Math.min(1, (l?.speed || 0) / 63),
 				burn = power > 0.018 && !data?.finished;
@@ -1143,7 +1113,7 @@ export default function RocketRush({ room, language, seconds }: Props) {
 		<section className="jamzo-rocket" aria-label="Rocket Rush">
 			<style>{`
  .jamzo-rocket{isolation:isolate;position:relative;overflow:hidden;width:100%;height:clamp(320px,72svh,860px);min-width:0;background:#192740;color:#f8f5e9;border-radius:16px;font-family:Inter,system-ui,sans-serif;container-type:inline-size}
- .jr-photo{pointer-events:none;position:absolute;top:0;left:0;will-change:transform,opacity}.jr-photo svg{display:block}.jr-photo+.jr-photo{opacity:0}
+ .jr-photo{pointer-events:none;position:absolute;top:0;left:0;will-change:transform,opacity}.jr-photo img{display:block;width:100%;height:100%}.jr-photo+.jr-photo{opacity:0}
  .jamzo-rocket canvas{display:block;width:100%;height:100%;position:absolute;inset:0}.jr-top{pointer-events:none;position:absolute;top:0;left:0;right:0;padding:clamp(12px,2.4cqw,30px);display:flex;align-items:flex-start;justify-content:space-between;gap:1rem;background:linear-gradient(#0a172a99,transparent)}
  .jr-sign{display:flex;align-items:center;gap:10px;line-height:1}.jr-sign svg{width:clamp(25px,3.5cqw,42px);height:auto}.jr-sign strong{display:block;font-weight:950;font-size:clamp(20px,3.1cqw,46px);font-style:italic;letter-spacing:-.045em;color:#fff}.jr-sign small,.jr-time small{display:block;font:700 clamp(9px,1.05cqw,13px)/1.4 ui-monospace,monospace;letter-spacing:.13em;color:#e6eaf3}
  .jr-time{text-align:right;font:800 clamp(20px,2.6cqw,36px)/1 ui-monospace,monospace;text-shadow:0 2px 7px #14203e}

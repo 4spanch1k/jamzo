@@ -130,6 +130,22 @@ test("Rocket Rush | four independent controllers, rendered frames and pacing", a
 			const atStage = scene.locator(`canvas[aria-label="${label}"]`);
 			await atStage.waitFor({ timeout: 58_000 });
 			const before = await canvas.getAttribute("aria-label");
+			// Both live backdrops must cover the complete broadcast aperture:
+			// a single stretched edge row previously streaked across the cloud sky.
+			expect(
+				await scene.evaluate((el) => {
+					const frame = el.getBoundingClientRect();
+					return [...el.querySelectorAll(".jr-photo")].every((photo) => {
+						const sky = photo.getBoundingClientRect();
+						return (
+							sky.top <= frame.top + 1 &&
+							sky.bottom >= frame.bottom - 1 &&
+							sky.left <= frame.left + 1 &&
+							sky.right >= frame.right - 1
+						);
+					});
+				}),
+			).toBe(true);
 			const image = await scene.screenshot();
 			const after = await canvas.getAttribute("aria-label");
 			// A busy software GPU can advance across a transition during readback.
