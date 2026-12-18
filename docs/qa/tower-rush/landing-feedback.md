@@ -9,3 +9,9 @@ The audience scoreboard distinguishes server-confirmed release (arrow), exact pl
 - [W3C: Use of Color](https://www.w3.org/WAI/WCAG22/Understanding/use-of-color.html): a colored accent alone cannot communicate a meaningful distinction. Team names, outcome icons, and localized verbs remain visible independently of hue.
 - [Chrome team: high-performance CSS animations](https://web.dev/articles/animations-guide): the only new animated property is transform on a four-card progress indicator, rather than animating layout width on each frame.
 - [Three.js: BufferGeometry](https://threejs.org/docs/pages/BufferGeometry.html): the octet of corner segments is one static position buffer per existing pulse; material, depth testing, lifetime, size updates and disposal remain on the current scene path.
+
+## Verified in the production game
+
+![Four live towers, two trims, one team dropping and one miss](landing-feedback.jpg)
+
+This is an uncomposited Chromium WebGL host capture while four independent Socket.IO clients repeatedly sent real drop inputs (24 accepted commands). In this frame Blue and Red have six retained floors, Yellow zero, Green two. The same round subsequently reported 6/6/0/2 from the server. A separate reduced-motion run matched all four HUD results and heights against authoritative snapshots, including a miss at zero; all four ruler transition durations were zero. Neither run logged a page error. No sustained-FPS or physical-phone claim is made by these captures. All 49 unit tests, type checking, and both production builds passed. Source of truth for drop physics and scoring was not modified.
