@@ -3,6 +3,7 @@ import { lazy, Suspense, useEffect, useRef, useState, type ComponentType } from 
 import type { RoomView } from "@partyverse/protocol";
 import type { Language } from "./locale";
 import { createCatalogFeedback } from "./catalog-feedback";
+import { RocketControllerResult } from "./rocket-controller-result";
 import "./game-catalog.css";
 
 const titles: Record<string, string> = {
@@ -85,6 +86,7 @@ export function CatalogController({ room, playerId, language, enabled, send }: {
     send(input);
   }
   const ownScore = player && Object.entries(room.game?.scores ?? {}).find(([team]) => team === player.team)?.[1];
+  const rocketResult = room.gameId === "rocket-rush" && room.phase === "finished" && player && room.roundPlayers.includes(player.id);
   const holder = readHolder(room.game?.state);
   const targets = room.players.filter((p) => p.id !== playerId && p.connected && room.roundPlayers.includes(p.id));
   const button = (label: string, input: unknown, disabled = false) => (
@@ -128,7 +130,7 @@ export function CatalogController({ room, playerId, language, enabled, send }: {
       setSound(!sound);
     }}>{sound ? t.off : t.on}</button>
     {player && <p>{teamLabel(player.team, language)} · {room.code}{ownScore == null ? "" : ` · ${ownScore}`}</p>}
-    {!enabled && <p role="status">{room.phase === "lobby" ? t.waiting : t.spectator}</p>}
+    {rocketResult ? <RocketControllerResult room={room} team={player.team} language={language} /> : !enabled && <p role="status">{room.phase === "lobby" ? t.waiting : t.spectator}</p>}
     {room.gameId === "almaty-rush" && <div className="catalog-keys">
       {button(t.left, { type: "steer", direction: -1 })}
       {button(t.boost, { type: "boost" })}
