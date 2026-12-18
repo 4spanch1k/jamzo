@@ -146,7 +146,11 @@ function venueConcrete() {
   return tex;
 }
 
-function makeScene(mount: HTMLElement, latest: { current: ColorWarState | undefined }) {
+function makeScene(
+  mount: HTMLElement,
+  latest: { current: ColorWarState | undefined },
+  showMap: (visible: boolean) => void,
+) {
   const renderer = new T.WebGLRenderer({
     alpha: true,
     antialias: true,
@@ -892,8 +896,23 @@ function makeScene(mount: HTMLElement, latest: { current: ColorWarState | undefi
     frame = requestAnimationFrame(animate);
   }
   frame = requestAnimationFrame(animate);
-
+  // Three restores GPU resources; keep displaying the live round while they are unavailable.
+  function lost(event: Event) {
+    event.preventDefault();
+    cancelAnimationFrame(frame);
+    showMap(true);
+  }
+  function restored() {
+    time = performance.now();
+    slowFrames = fastFrames = 0;
+    frame = requestAnimationFrame(animate);
+    showMap(false);
+  }
+  renderer.domElement.addEventListener("webglcontextlost", lost);
+  renderer.domElement.addEventListener("webglcontextrestored", restored);
   return () => {
+    renderer.domElement.removeEventListener("webglcontextlost", lost);
+    renderer.domElement.removeEventListener("webglcontextrestored", restored);
     cancelAnimationFrame(frame);
     resizeObserver.disconnect();
     const geometries = new Set<T.BufferGeometry>(),
@@ -938,8 +957,10 @@ const css = `
 .jam-color__team span { display:block; width:8px; height:8px; border-radius:999px; flex:none; box-shadow:0 0 9px currentColor; background:currentColor; }
 .jam-color__team b { margin-left:auto; font-size:16px; font-variant-numeric:tabular-nums; font-weight:900; }
 .jam-color__caption { position:absolute; z-index:1; bottom:57px; left:0; right:0; text-align:center; color:#d9c5f0; font-size:11px; font-weight:750; pointer-events:none; }
-.jam-color__map { position:absolute; inset:118px 20px 75px; display:grid; grid-template-columns:repeat(24,1fr); gap:2px; }
+.jam-color__map { position:absolute; inset:118px 20px 75px; display:grid; grid-template-columns:repeat(24,1fr); grid-template-rows:repeat(16,1fr); gap:1px; background:#211a3b; border:2px solid #7d68a2; overflow:hidden; }
 .jam-color__map i { border-radius:2px; }
+.jam-color__map [data-skater],.jam-color__map [data-pickup] { position:absolute; width:clamp(5px,1.1vw,13px); aspect-ratio:1; box-sizing:border-box; pointer-events:none; transform:translate(-50%,-50%); border:2px solid white; border-radius:50%; box-shadow:0 1px 3px #181225; }
+.jam-color__map [data-pickup] { background:#ffbf40; transform:translate(-50%,-50%) rotate(45deg); border-radius:2px; }
 @media (min-width:1100px) { .jam-color { min-height:650px; } }
 @media (max-width:560px) {
   .jam-color { min-height:390px; border-radius:20px; }
@@ -964,7 +985,7 @@ export default function ColorWar({ room, language, seconds }: Props) {
   useEffect(() => {
     if (!arena.current) return;
     try {
-      return makeScene(arena.current, latest);
+      return makeScene(arena.current, latest, setFallback);
     } catch {
       setFallback(true);
     }
@@ -1004,6 +1025,26 @@ export default function ColorWar({ room, language, seconds }: Props) {
         <div className="jam-color__map" role="img" aria-label={text.map} title={text.light}>
           {grid.map(({ x, y }) => (
             <i key={`${x},${y}`} style={{ background: palette[Number(cells[y * width + x])] }} />
+          ))}
+          {state?.bonus.active && (
+            <span
+              data-pickup=""
+              style={{
+                left: `${(state.bonus.x / width) * 100}%`,
+                top: `${(state.bonus.y / height) * 100}%`,
+              }}
+            />
+          )}
+          {state?.players.map((player) => (
+            <span
+              key={player.id}
+              data-skater={player.id}
+              style={{
+                left: `${(player.x / width) * 100}%`,
+                top: `${(player.y / height) * 100}%`,
+                background: palette[teams.indexOf(player.team) + 1],
+              }}
+            />
           ))}
         </div>
       )}
