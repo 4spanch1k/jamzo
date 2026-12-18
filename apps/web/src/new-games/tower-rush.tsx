@@ -71,6 +71,7 @@ type Crane = TowerState["towers"]["blue"];
 const step = 1.19;
 const baseY = 0.32;
 const displayLimits = 13;
+const startingBlock: TowerBlock = { x: 0, z: 0, width: 4, depth: 4 };
 // Four uprights, four perimeter rails and four diagonal braces per mast section.
 const mastMembers = 12;
 const unitBox = new T.BoxGeometry(1, 1, 1);
@@ -435,7 +436,17 @@ function site(
 	pulse.rotation.x = -Math.PI / 2;
 	root.add(pulse);
 	const crane = newCrane(root);
-	return { root, floors, held, debris, modules, pulse, pulseMaterial, crane };
+	return {
+		root,
+		floors,
+		held,
+		debris,
+		modules,
+		pulse,
+		pulseMaterial,
+		crane,
+		settled: 0,
+	};
 }
 
 // Far photographic environment only: the crane rigs, skyline, streets, towers
@@ -717,16 +728,26 @@ function animateSite(
 	phase: number,
 ) {
 	const { floors, held, debris, pulse, pulseMaterial } = plot;
-	if (!crane) {
-		floors[0].visible = true;
-		placeBlock(floors[0], { x: 0, z: 0, width: 4, depth: 4 }, baseY);
-	}
-	floors.forEach((mesh, i) => {
-		const block = crane?.floors[i];
-		mesh.visible = !!block || (!crane && i === 0);
-		if (block) placeBlock(mesh, block, baseY + i * step);
-	});
 	const count = crane?.floors.length ?? 1;
+	const standing = Math.min(count, floors.length);
+	let firstChanged = standing;
+	for (let i = 0; i < standing; i++) {
+		const block = crane?.floors[i] ?? startingBlock;
+		const model = floors[i];
+		if (
+			i < plot.settled &&
+			model.position.x === block.x &&
+			model.position.z === block.z &&
+			model.scale.x === block.width &&
+			model.scale.z === block.depth
+		)
+			continue;
+		placeBlock(model, block, baseY + i * step);
+		model.updateMatrix();
+		plot.modules.setMatrixAt(i, model.matrix);
+		firstChanged = Math.min(firstChanged, i);
+	}
+	plot.settled = standing;
 	const roof = baseY + count * step;
 	const top = crane?.floors[count - 1];
 	const offered =
@@ -805,13 +826,7 @@ function animateSite(
 		pulse.scale.setScalar(radius);
 		pulseMaterial.opacity = 0.58 * (1 - age / 0.54);
 	}
-	let n = 0;
-	for (const model of floors) {
-		if (model.visible) {
-			model.updateMatrix();
-			plot.modules.setMatrixAt(n++, model.matrix);
-		}
-	}
+	let n = standing;
 	for (const model of [held, debris]) {
 		if (model.visible) {
 			model.updateMatrix();
@@ -819,7 +834,15 @@ function animateSite(
 		}
 	}
 	plot.modules.count = n;
-	plot.modules.instanceMatrix.needsUpdate = true;
+	// Keep settled stories on the GPU. Only a changed floor, hook load or cut-off
+	// needs uploading; shrinking count alone does not modify any live instances.
+	if (n > firstChanged) {
+		plot.modules.instanceMatrix.addUpdateRange(
+			firstChanged * 16,
+			(n - firstChanged) * 16,
+		);
+		plot.modules.instanceMatrix.needsUpdate = true;
+	}
 	return roof;
 }
 
