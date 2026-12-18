@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import * as T from "three";
+import { positionLivery, rocketLiveries } from "./rocket-livery";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import type {
 	RocketSnapshot,
@@ -333,83 +334,39 @@ function glasshouseReflectance() {
 		c.putImageData(im, 0, 0);
 	});
 }
-// Original fictional enamel and foil livery. UVs stick to the rotating hull,
-// so panel edges and worn fasteners never swivel when the camera moves.
-function hullFinish() {
-	return canvasTex(768, 512, (c) => {
-		const random = rng(841);
-		c.fillStyle = "#eeebe1";
-		c.fillRect(0, 0, 768, 512);
-		for (let band = 0; band < 8; band++) {
-			for (let col = 0; col < 12; col++) {
-				const x = col * 64 + (band % 2) * 32 - 32,
-					y = band * 64;
-				c.fillStyle = `rgba(70,64,55,${0.025 + random() * 0.055})`;
-				c.fillRect(x, y, 63, 63);
-				c.fillStyle = "rgba(67,60,54,.28)";
-				c.fillRect(x, y, 64, 1.2);
-				c.fillRect(x, y, 1.4, 64);
-				c.fillStyle = "rgba(255,255,253,.85)";
-				c.fillRect(x + 1.4, y + 1.4, 62, 1);
-				for (let j = 0; j < 4; j++) {
-					c.fillStyle = "rgba(65,60,55,.32)";
-					c.fillRect(x + 3 + j * 17, y + 3, 1.7, 1.7);
-				}
-			}
-		}
-		for (let k = 0; k < 16000; k++) {
-			const x = random() * 768,
-				y = random() * 512;
-			c.fillStyle =
-				random() > 0.5 ? "rgba(62,55,51,.055)" : "rgba(255,255,255,.20)";
-			c.fillRect(x, y, 0.8 + random(), 1);
-		}
-		for (let i = 0; i < 6; i++) {
-			const x = i * 128 + 22;
-			c.fillStyle = "#677783";
-			c.fillRect(x, 401, 7, 2);
-			c.fillRect(x, 405, 16, 1.5);
-			c.fillRect(x, 408.5, 11, 1.5);
-			c.fillStyle = "#cf7049";
-			c.fillRect(x - 7, 400, 3.5, 10);
-		}
-	});
-}
 function makeRocket(index: number, reflect: T.Texture, finish: T.Texture) {
 	const o = new T.Group(),
 		ink = painted(0x172335, 0.55),
 		trim = painted(0x9eafb4, 0.75, 0.26),
 		shell = new T.MeshMatcapMaterial({ map: finish, matcap: reflect }),
 		accent = painted(teamColors[index], 0.45, 0.31);
-	const glass = new T.MeshPhysicalMaterial({
-		color: 0x153247,
-		metalness: 0.63,
-		roughness: 0.17,
-		clearcoat: 1,
-	});
-	// One-piece enamel toy silhouette; porthole and insignia are raised surface details.
-	latch(
+	// The curved panoramic window and lacquer stripes share the enamel shell.
+	const body = latch(
 		o,
 		[
 			[0.65, 0.74],
-			[1, 1.08],
-			[2, 1.3],
-			[4.4, 1.43],
-			[6.1, 1.38],
-			[7, 1.17],
+			[1.05, 1.02],
+			[2.25, 1.25],
+			[4.3, 1.49],
+			[5.3, 1.52],
+			[6.13, 1.47],
+			[6.67, 1.34],
+			[7.05, 1.18],
 			[7.45, 0.86],
 		],
 		shell,
 	);
+	positionLivery(body.geometry, index);
 	latch(
 		o,
 		[
 			[7.05, 1.19],
-			[7.5, 0.94],
-			[8, 0.59],
-			[8.43, 0.3],
-			[8.73, 0.04],
-			[8.76, 0],
+			[7.4, 1.05],
+			[7.86, 0.8],
+			[8.15, 0.55],
+			[8.32, 0.31],
+			[8.4, 0.12],
+			[8.42, 0],
 		],
 		accent,
 	);
@@ -424,10 +381,8 @@ function makeRocket(index: number, reflect: T.Texture, finish: T.Texture) {
 		ink,
 	);
 	for (const [y, sz, r, m] of [
-		[1.42, 0.34, 1.25, accent],
-		[1.88, 0.11, 1.33, ink],
-		[4.75, 0.07, 1.44, trim],
-		[6.92, 0.12, 1.21, trim],
+		[1.39, 0.12, 1.12, accent],
+		[6.99, 0.06, 1.22, trim],
 	] as const)
 		latch(
 			o,
@@ -437,34 +392,6 @@ function makeRocket(index: number, reflect: T.Texture, finish: T.Texture) {
 			],
 			m,
 		);
-	const win = new T.TorusGeometry(0.49, 0.085, 10, 40);
-	const ring = addMesh(o, win, trim, 0, 5.88, 1.36);
-	ring.rotation.x = -0.04;
-	const b = builder(o);
-	b.orb(glass, 0, 5.88, 1.36, 0.47, 0.47, 0.13);
-	const glint = unlit(0xafdbff);
-	b.orb(glint, -0.15, 6.04, 1.475, 0.13, 0.05, 0.019);
-	const badge = canvasTex(256, 160, (c) => {
-		c.textAlign = "center";
-		c.fillStyle = "#1a2b35";
-		c.font = "900 84px monospace";
-		c.fillText(`0${index + 1}`, 128, 82);
-		c.font = "bold 24px monospace";
-		c.fillText(crewNames[index], 128, 119);
-	});
-	const plane = addMesh(
-		o,
-		new T.PlaneGeometry(1.53, 0.96),
-		new T.MeshBasicMaterial({
-			map: badge,
-			transparent: true,
-			depthWrite: false,
-		}),
-		0,
-		3.53,
-		1.47,
-	);
-	plane.renderOrder = 2;
 	// Swept sculpted fins: curved leading edge, a contrasting cutout, and a brass foot.
 	const shape = new T.Shape();
 	shape.moveTo(0.89, 3.35);
@@ -491,7 +418,6 @@ function makeRocket(index: number, reflect: T.Texture, finish: T.Texture) {
 		o.add(pivot);
 		addMesh(pivot, fin, accent);
 	}
-	b.finish();
 	batchRigid(
 		o,
 		new T.MeshMatcapMaterial({ matcap: reflect, vertexColors: true }),
@@ -911,7 +837,7 @@ function mountScene(
 	const exhaust = vaporBatch(cloudTex, 48, true);
 	scene.add(exhaust.mesh);
 	const reflect = glasshouseReflectance(),
-		hullMap = hullFinish();
+		hullMap = rocketLiveries(colors, crewNames);
 	const rockets = teams.map((_team, i) => {
 		const craft = makeRocket(i, reflect, hullMap);
 		craft.scale.setScalar(1.12);
