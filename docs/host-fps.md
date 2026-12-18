@@ -1,0 +1,23 @@
+# JAMZO host: measure real frames, not idle requestAnimationFrame
+Use a disposable **local** room and a production build. This opt-in benchmark does not ship in the games. It opens the actual host page, selects each game, joins four separate Socket.IO controllers across the four teams, and sends inputs on a repeatable schedule. See the normal catalog E2E for QR/controller UI testing: this is a host-render benchmark, not a phone or venue-network test.
+
+## Run on the event computer
+Use Node 24 and the project’s pnpm version. From the repository root:
+```sh
+pnpm install --frozen-lockfile
+pnpm build
+pnpm exec playwright install chromium
+pnpm start
+```
+In another terminal on the same computer:
+```sh
+BUILD_REV=$(git rev-parse HEAD) REQUIRE_60=1 node apps/web/bench/host-fps.mjs
+```
+Connect the actual projector, set the display to 60 Hz, use mains power, turn hardware acceleration on, keep the host visible and close competing tabs. Use a **clean checkout**; BUILD_REV identifies the build served, not necessarily the harness checkout. Set WIDTH and HEIGHT to the projection viewport in CSS pixels (default 1920×1080, capture DPR 1). If using system Chromium set CHROMIUM to its executable. Inspect the effective stage rectangle and backing-buffer sizes in the report; the host page is not a fullscreen canvas. A small framebuffer stretched onto a large screen is not equivalent to native-resolution rendering.
+
+By default each game gets three new rooms, 3 seconds of render warmup, then sampling until the server ends the round. A fixed window (e.g. REPEATS=1 WARMUP_MS=1500 SAMPLE_MS=4500) is **diagnostic only**. For controlled development comparisons, use the same host, build mode, viewport, Chromium version, renderer and dimensions. Run candidates serially with no competing GPU work, repeat, and compare distributions; levels can be random. Software diagnostics: set HEADLESS=1 SOFTWARE=1; explicitly uses SwiftShader. Use GAMES=rocket-rush,color-war for a subset, HOST_URL for a local test port, OUT to separate artifacts.
+
+## Read the report
+The JSON contains raw times of the first WebGL2 geometry submission in each animation frame of the real stage, pixel-buffer size changes, visible stage size, renderer string, active input ACKs, game updates, and page errors. FPS is draws-per-distinct-frame divided by the entire sample duration, not the reciprocal of the fastest interval. p50/p95/p99 are actual **submit interval** milliseconds. First/last idle gaps count for worst gap and missed slots; missed 60 Hz display slots are an estimate from gaps (nearest 16.67 ms). `overBudget17ms` allows submillisecond timer jitter. Screenshots are taken after timing so readback does not distort samples; use separate gameplay recordings to judge moving detail. No results include session tokens.
+
+**Hardware-candidate threshold:** every run across all five games must be valid, foreground and headed on a renderer not known to be software, with full-round sampling and at least three repeats. Each needs ≥59 average FPS, p95 ≤18 ms, p99 ≤25 ms, worst gap ≤50 ms, estimated missed slots ≤1%, and a render buffer of at least 70% of stage size on each axis. This is a minimum, not proof that the art looks sharp. Under REQUIRE_60, failure to qualify returns a nonzero status (raw results remain). A positive result is still **not** a projector scan-out measurement: verify the renderer actually identifies the target GPU, check the Chrome performance trace for compositor/presentation drops, review real gameplay at target visual quality, and run a phone/venue rehearsal. Never certify a device from SwiftShader.
