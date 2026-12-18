@@ -655,13 +655,20 @@ function makeScene(mount: HTMLElement, latest: { current: ColorWarState | undefi
     const tint = material === armor || material === clear;
     mesh.count = 0;
     mesh.frustumCulled = false;
-    mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
-    if (tint) mesh.setColorAt(0, warmWhite);
     scene.add(mesh);
     return { mesh, tint, full, distant };
   });
   distantSphere.dispose();
   distantEye.dispose();
+  // The four material passes draw identical skater transforms. Share one GPU
+  // buffer for their poses and one for the two passes that use team colours.
+  const skaters = pieces[0].mesh;
+  skaters.instanceMatrix.setUsage(T.DynamicDrawUsage);
+  skaters.setColorAt(0, warmWhite);
+  for (const { mesh, tint } of pieces) {
+    mesh.instanceMatrix = skaters.instanceMatrix;
+    if (tint) mesh.instanceColor = skaters.instanceColor;
+  }
   const prevColor: (T.Color | undefined)[] = [];
   const orb = new T.Group();
   scene.add(orb);
@@ -785,8 +792,14 @@ function makeScene(mount: HTMLElement, latest: { current: ColorWarState | undefi
       sparks.setColorAt(sparkCount++, ink[color]);
     }
     sparks.count = sparkCount;
-    sparks.instanceMatrix.needsUpdate = true;
-    if (sparks.instanceColor) sparks.instanceColor.needsUpdate = true;
+    if (sparkCount) {
+      sparks.instanceMatrix.addUpdateRange(0, sparkCount * 16);
+      sparks.instanceMatrix.needsUpdate = true;
+      if (sparks.instanceColor) {
+        sparks.instanceColor.addUpdateRange(0, sparkCount * 3);
+        sparks.instanceColor.needsUpdate = true;
+      }
+    }
     const players = round?.players ?? [];
     const count = Math.min(capacity, players.length);
     const trailTick = now - trailTime > 54;
@@ -820,11 +833,9 @@ function makeScene(mount: HTMLElement, latest: { current: ColorWarState | undefi
       actor.updateMatrix();
       const color = teamsColor[player.team];
       const changed = prevColor[i] !== color;
-      for (const { mesh, tint } of pieces) {
-        mesh.setMatrixAt(i, actor.matrix);
-        if (tint && changed) mesh.setColorAt(i, color);
-      }
+      skaters.setMatrixAt(i, actor.matrix);
       if (changed) {
+        skaters.setColorAt(i, color);
         prevColor[i] = color;
         recolor = true;
       }
@@ -846,17 +857,16 @@ function makeScene(mount: HTMLElement, latest: { current: ColorWarState | undefi
         }
     }
     for (const id of smooth.keys()) if (!keep.has(id)) smooth.delete(id);
-    shadow.instanceMatrix.needsUpdate = true;
-    for (const { mesh } of pieces) {
-      mesh.count = count;
-      if (count) {
-        mesh.instanceMatrix.addUpdateRange(0, count * 16);
-        mesh.instanceMatrix.needsUpdate = true;
-      }
-      if (recolor && mesh.instanceColor) {
-        mesh.instanceColor.addUpdateRange(0, count * 3);
-        mesh.instanceColor.needsUpdate = true;
-      }
+    for (const { mesh } of pieces) mesh.count = count;
+    if (count) {
+      shadow.instanceMatrix.addUpdateRange(0, count * 16);
+      shadow.instanceMatrix.needsUpdate = true;
+      skaters.instanceMatrix.addUpdateRange(0, count * 16);
+      skaters.instanceMatrix.needsUpdate = true;
+    }
+    if (recolor && skaters.instanceColor) {
+      skaters.instanceColor.addUpdateRange(0, count * 3);
+      skaters.instanceColor.needsUpdate = true;
     }
     trails.count = trailCount;
     if (trailCount) {
