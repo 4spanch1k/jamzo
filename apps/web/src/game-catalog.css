@@ -1,0 +1,16 @@
+.catalog-picker { display: grid; gap: .5rem; font-weight: 700; inline-size: min(100%, 22rem); margin-block: 1rem; }
+.catalog-picker select { inline-size: 100%; }
+.catalog-controller { min-inline-size: 0; text-align: center; }
+.catalog-controller h1 { font-size: clamp(1.75rem, 6vw, 3rem); }
+.catalog-controller button { min-block-size: 3rem; touch-action: manipulation; }
+.catalog-keys { display: flex; justify-content: center; gap: .65rem; flex-wrap: wrap; }
+.catalog-directions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); max-inline-size: 24rem; margin-inline: auto; }
+.catalog-directions button:first-child { grid-column: 2; }
+.catalog-directions button:nth-child(2) { grid-column: 1; }
+.catalog-network-preview { color: #c8ccdb; padding: 1rem; }
+.catalog-network-preview dl { display:flex; flex-wrap: wrap; gap: 1rem; }
+.catalog-network-preview dl div { padding: .6rem 1rem; background: #262a3a; border-radius: .65rem; }
+.catalog-network-preview dd { margin: 0; color: #fff; font-size: 1.4rem; font-variant-numeric: tabular-nums; }
+.catalog-room-overlay { position: absolute; z-index: 2; inset-block-start: 1rem; inset-inline-start: 1rem; padding: .55rem .85rem; background: #15192bdf; color: #fff; border-radius: .45rem; pointer-events: none; font-variant-numeric: tabular-nums; }
+.catalog-room-overlay ol { padding-inline-start: 1.5rem; margin-block: .4rem; }
+.catalog-controller .catalog-sound { min-block-size: 2.75rem; background: #2b3948; color: #fff; font-size: .9rem; margin-block-end: .75rem; }

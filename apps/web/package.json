@@ -7,14 +7,16 @@
     "build": "vite build"
   },
   "dependencies": {
+    "@partyverse/power-battle": "workspace:*",
     "@partyverse/protocol": "workspace:*",
     "qrcode.react": "^4.2.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "socket.io-client": "^4.8.4",
-    "@partyverse/power-battle": "workspace:*"
+    "three": "^0.187.0"
   },
   "devDependencies": {
+    "@types/three": "^0.187.0",
     "@vitejs/plugin-react": "^6.3.1",
     "vite": "^8.4.4"
   }

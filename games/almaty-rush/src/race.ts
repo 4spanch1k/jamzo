@@ -1,0 +1,347 @@
+export const lapLength = 240;
+export const lapCount = 3;
+export const finish = lapLength * lapCount;
+
+type TrackPoint = { lane: number; distance: number };
+
+function everyLap(points: TrackPoint[]) {
+	return Array.from({ length: lapCount }, (_, lap) =>
+		points.map(({ lane, distance }) => ({
+			lane,
+			distance: distance + lap * lapLength,
+		})),
+	).flat();
+}
+
+// These props exist at the same physical location on each loop. The scene can use the absolute
+// coordinates to decide which copy to draw near the wrap; pickups get one new charge per lap.
+const circuitGates = [
+	{ lane: 0, distance: 52 },
+	{ lane: -1, distance: 98 },
+	{ lane: 1, distance: 143 },
+	{ lane: 0, distance: 189 },
+];
+export const gates = everyLap(circuitGates);
+export const pads = everyLap([
+	{ lane: -1, distance: 71 },
+	{ lane: 1, distance: 157 },
+]);
+export const pickups = everyLap([
+	{ lane: -1, distance: 32 },
+	{ lane: 1, distance: 115 },
+	{ lane: 0, distance: 176 },
+]);
+
+const dt = 1 / 60;
+const chargeLimit = 3;
+// Lane centers are 4.3 m apart. Each chassis is ~2.25 × 4.5 m. Allow room for
+// yaw and for the shorter arc on the inner lane, not just axis-aligned mesh bounds.
+export const trafficWidth = 0.69;
+export const trafficGap = 6.55;
+const lanes = [-1, 0, 1] as const;
+
+interface Driver {
+	distance: number;
+	x: number;
+	lane: number;
+	velocity: number;
+	sideSpeed: number;
+}
+interface Rival extends Driver {
+	cruise: number;
+	finishTime: number | null;
+	nextDecision: number;
+}
+export interface Race extends Driver {
+	seconds: number;
+	hits: number;
+	charges: number;
+	turbo: number;
+	impact: number;
+	collected: number[];
+	pickupFlash: number;
+	lapTimes: number[];
+	rivals: Rival[];
+}
+
+export function startRace(): Race {
+	const rival = (distance: number, lane: number, cruise: number): Rival => ({
+		distance,
+		x: lane,
+		lane,
+		velocity: 20,
+		sideSpeed: 0,
+		cruise,
+		finishTime: null,
+		nextDecision: 0,
+	});
+	return {
+		distance: 0,
+		seconds: 0,
+		lane: 0,
+		x: 0,
+		velocity: 16,
+		sideSpeed: 0,
+		hits: 0,
+		charges: chargeLimit,
+		turbo: 0,
+		impact: 0,
+		collected: [],
+		pickupFlash: 0,
+		lapTimes: [],
+		rivals: [rival(12, -1, 27.9), rival(23, 1, 29.2), rival(33, 0, 29.6)],
+	};
+}
+
+export const lap = (race: Race) =>
+	Math.min(lapCount, 1 + Math.floor(race.distance / lapLength));
+export const lapProgress = (race: Race) =>
+	race.distance >= finish ? 1 : (race.distance % lapLength) / lapLength;
+export const speed = (race: Race) => race.velocity;
+
+export function rank(race: Race) {
+	return (
+		1 +
+		race.rivals.filter((rival) =>
+			race.distance >= finish
+				? rival.finishTime !== null && rival.finishTime <= race.seconds
+				: rival.distance > race.distance,
+		).length
+	);
+}
+
+export function status(race: Race) {
+	return race.hits >= 3
+		? "wrecked"
+		: race.distance >= finish
+			? "finished"
+			: "racing";
+}
+
+export function steer(race: Race, direction: -1 | 1) {
+	if (status(race) === "racing")
+		race.lane = Math.max(-1, Math.min(1, race.lane + direction));
+}
+
+export function boost(race: Race) {
+	if (
+		status(race) !== "racing" ||
+		!race.charges ||
+		race.turbo > 0 ||
+		race.impact > 0
+	)
+		return;
+	race.charges--;
+	race.turbo = 1.55;
+}
+
+const toward = (value: number, target: number, maxStep: number) =>
+	Math.abs(target - value) <= maxStep
+		? target
+		: value + Math.sign(target - value) * maxStep;
+const forwardGap = (from: number, to: number) =>
+	(((to - from) % lapLength) + lapLength) % lapLength;
+const nearGap = (a: number, b: number) =>
+	Math.min(forwardGap(a, b), forwardGap(b, a));
+
+function chooseLane(rival: Rival, drivers: Driver[]) {
+	let bestLane = rival.lane;
+	let bestCost = Infinity;
+	for (const lane of lanes) {
+		let cost = 7 * Math.abs(rival.x - lane) + (lane === rival.lane ? 0 : 1);
+		for (const gate of circuitGates) {
+			const ahead = forwardGap(rival.distance, gate.distance);
+			if (gate.lane === lane && ahead < 33) cost += 24 + (33 - ahead) * 1.6;
+		}
+		for (const other of drivers) {
+			if (other === rival || Math.abs(other.x - lane) >= 0.69) continue;
+			const ahead = forwardGap(rival.distance, other.distance);
+			if (ahead < 23) cost += (23 - ahead) * 1.5;
+			// Don't turn into a car already alongside or being overtaken.
+			else if (forwardGap(other.distance, rival.distance) < 8) cost += 34;
+		}
+		if (cost < bestCost) {
+			bestCost = cost;
+			bestLane = lane;
+		}
+	}
+	rival.lane = bestLane;
+}
+
+function moveSideways(driver: Driver, drivers: Driver[]) {
+	const wanted =
+		Math.sign(driver.lane - driver.x) *
+		Math.min(4.4, Math.abs(driver.lane - driver.x) * 15);
+	const step = toward(driver.sideSpeed, wanted, 36 * dt) * dt;
+	const delta = driver.lane - driver.x;
+	const settle = Math.abs(delta) < 0.002 && Math.abs(step) < 0.002;
+	const overshoot =
+		Math.sign(step) === Math.sign(delta) && Math.abs(step) >= Math.abs(delta);
+	let proposed =
+		settle || overshoot
+			? driver.lane
+			: Math.max(-1, Math.min(1, driver.x + step));
+	for (const other of drivers) {
+		if (
+			other === driver ||
+			nearGap(driver.distance, other.distance) > trafficGap
+		)
+			continue;
+		if (driver.x < other.x && proposed > other.x - trafficWidth) {
+			proposed = Math.min(proposed, Math.max(driver.x, other.x - trafficWidth));
+		} else if (driver.x > other.x && proposed < other.x + trafficWidth) {
+			proposed = Math.max(proposed, Math.min(driver.x, other.x + trafficWidth));
+		}
+	}
+	driver.sideSpeed = (proposed - driver.x) / dt;
+	driver.x = proposed;
+}
+
+function driveForward(
+	drivers: Driver[],
+	requested: number[],
+	braking: number[],
+) {
+	const steps = drivers.map((driver, i) => {
+		let target = requested[i];
+		for (const other of drivers) {
+			if (other === driver || Math.abs(other.x - driver.x) >= trafficWidth)
+				continue;
+			const ahead = forwardGap(driver.distance, other.distance);
+			if (ahead > 0 && ahead < trafficGap + 10)
+				target = Math.min(
+					target,
+					other.velocity + Math.max(0, ahead - trafficGap - 1) * 1.7,
+				);
+		}
+		return (
+			toward(
+				driver.velocity,
+				target,
+				(driver.velocity < target ? 25 : braking[i]) * dt,
+			) * dt
+		);
+	});
+	// Predict all four movements, then clamp a faster follower to a legal tailing position.
+	// Repeat because a chain of drivers can brake behind one another on the same tick.
+	for (let pass = 0; pass < drivers.length; pass++) {
+		for (let i = 0; i < drivers.length; i++) {
+			for (let j = 0; j < drivers.length; j++) {
+				if (i === j || Math.abs(drivers[i].x - drivers[j].x) >= trafficWidth)
+					continue;
+				const ahead = forwardGap(drivers[i].distance, drivers[j].distance);
+				if (ahead > 0 && ahead < trafficGap + 2) {
+					steps[i] = Math.min(
+						steps[i],
+						Math.max(0, ahead + steps[j] - trafficGap),
+					);
+				}
+			}
+		}
+	}
+	return steps;
+}
+
+function crossed(point: TrackPoint, start: number, end: number, x: number) {
+	return (
+		start < point.distance &&
+		end >= point.distance &&
+		Math.abs(x - point.lane) < 0.54
+	);
+}
+
+const crossingTime = (
+	seconds: number,
+	from: number,
+	distance: number,
+	step: number,
+) => seconds + (dt * (distance - from)) / step;
+
+const targetSpeed = (race: Race) =>
+	race.impact > 0 ? 13 : race.turbo > 0 ? 43 : 30;
+
+function advanceRace(race: Race, movement: number) {
+	const previous = race.distance;
+	const next = previous + movement;
+	const timeBefore = race.seconds;
+	const elapsed =
+		next >= finish
+			? crossingTime(timeBefore, previous, finish, movement) - timeBefore
+			: dt;
+	race.distance = Math.min(finish, next);
+	race.seconds += elapsed;
+	race.velocity = movement / dt;
+	race.turbo = Math.max(0, race.turbo - elapsed);
+	race.impact = Math.max(0, race.impact - elapsed);
+	race.pickupFlash = Math.max(0, race.pickupFlash - elapsed);
+
+	const lapLine = (Math.floor(previous / lapLength) + 1) * lapLength;
+	// A car staged behind the start line is not completing a lap on its first passage.
+	if (lapLine > 0 && race.distance >= lapLine) {
+		const completedAt = crossingTime(timeBefore, previous, lapLine, movement);
+		const precedingSplits = race.lapTimes.reduce(
+			(total, split) => total + split,
+			0,
+		);
+		race.lapTimes.push(completedAt - precedingSplits);
+	}
+	if (pads.some((p) => crossed(p, previous, race.distance, race.x)))
+		race.turbo = Math.max(race.turbo, 1.4);
+	for (const [index, item] of pickups.entries()) {
+		if (!crossed(item, previous, race.distance, race.x)) continue;
+		race.collected.push(index);
+		race.pickupFlash = 0.65;
+		if (race.charges < chargeLimit) race.charges++;
+		else race.turbo = Math.max(0.55, race.turbo);
+	}
+	if (gates.some((gate) => crossed(gate, previous, race.distance, race.x))) {
+		race.hits++;
+		race.turbo = 0;
+		race.impact = 0.82;
+	}
+	return elapsed;
+}
+
+// Fixed 60 Hz world updates, independent of renderer refresh rate.
+export function tick(race: Race) {
+	if (status(race) !== "racing") return;
+	const drivers = [race, ...race.rivals];
+	for (const bot of race.rivals) {
+		if (race.seconds >= bot.nextDecision) {
+			chooseLane(bot, drivers);
+			bot.nextDecision = race.seconds + 0.25;
+		}
+	}
+	for (const driver of drivers) moveSideways(driver, drivers);
+	const movement = driveForward(
+		drivers,
+		[targetSpeed(race), ...race.rivals.map((bot) => bot.cruise)],
+		[65, 38, 38, 38],
+	);
+	const timeBefore = race.seconds;
+	const elapsed = advanceRace(race, movement[0]);
+	race.rivals.forEach((bot, i) => {
+		const step = movement[i + 1];
+		const before = bot.distance;
+		bot.velocity = step / dt;
+		bot.distance += step * (elapsed / dt);
+		if (before < finish && bot.distance >= finish) {
+			bot.finishTime = crossingTime(timeBefore, before, finish, step);
+		}
+	});
+}
+
+// Human fleet: resolve lane changes and chassis separation once for all crews,
+// then let the same V2 gate/bonus/lap logic apply to each actual movement.
+export function tickFleet(races: readonly Race[]) {
+	const running = races.filter((race) => status(race) === "racing");
+	for (const driver of running) moveSideways(driver, running);
+	const movement = driveForward(
+		running,
+		running.map(targetSpeed),
+		running.map(() => 65),
+	);
+	running.forEach((race, i) => {
+		advanceRace(race, movement[i]);
+	});
+}

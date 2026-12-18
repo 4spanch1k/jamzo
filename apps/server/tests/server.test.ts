@@ -67,3 +67,63 @@ it("runs a real room, rejects player controls and resumes the same player", asyn
     await server.close();
   }
 }, 10_000);
+
+it("selects registered games, broadcasts authoritative ticks, and reuses a room", async () => {
+  // Controlled duration for the server lifecycle contract; all connections use real sockets.
+  const server = createPartyServer({ games: [{
+    id: "contract-race", teamCount: 4, durationMs: 5000,
+    create(_players, now = Date.now()) {
+      let elapsed = 0;
+      return {
+        input: () => null,
+        tick(time) { elapsed = time - now; },
+        done: () => elapsed >= 300,
+        view: () => ({ scores: { blue: elapsed, red: 0 }, state: { elapsed } }),
+      };
+    },
+  }] });
+  server.http.listen(0, "127.0.0.1");
+  await once(server.http, "listening");
+  const url = `http://127.0.0.1:${(server.http.address() as AddressInfo).port}`;
+  const clients: Client[] = [];
+  async function nextClient() { const socket = await connect(url); clients.push(socket); return socket; }
+  function roomWhere(socket: Client, accepts: (room: RoomView) => boolean) {
+    return new Promise<RoomView>((resolve) => {
+      function listener(view: RoomView) {
+        if (accepts(view)) { socket.off("room", listener); resolve(view); }
+      }
+      socket.on("room", listener);
+    });
+  }
+  try {
+    const host = await nextClient();
+    const { code = "" } = success(await send(host, { type: "create" }));
+    const players: Client[] = [];
+    for (const name of ["One", "Two", "Three", "Four"]) {
+      const player = await nextClient();
+      players.push(player);
+      success(await send(player, { type: "join", code, name }));
+    }
+    const selection = { type: "select-game", gameId: "contract-race" } as const;
+    expect(await send(players[0], selection)).toEqual({ ok: false, error: "unauthorized" });
+    expect(await send(host, { ...selection, gameId: "not-registered" })).toEqual({ ok: false, error: "unknown_game" });
+    success(await send(host, selection));
+    const lobby = await roomWhere(host, (room) => room.gameId === "contract-race");
+    expect(lobby.players.map((p) => p.team)).toEqual(["blue", "red", "yellow", "green"]);
+    expect(lobby.availableGames).toContainEqual({ id: "power-battle", teamCount: 2 });
+    const result = roomWhere(host, (room) => room.phase === "finished");
+    const update = new Promise<RoomView["game"]>((resolve) => host.once("game", resolve));
+    success(await send(host, { type: "start" }));
+    expect(await send(host, selection)).toEqual({ ok: false, error: "already_playing" });
+    expect((await update)?.scores.blue).toBeGreaterThan(0);
+    expect((await result).game?.scores.blue).toBeGreaterThanOrEqual(300);
+    const restored = roomWhere(host, (room) => room.gameId === "power-battle" && room.phase === "lobby");
+    success(await send(host, { ...selection, gameId: "power-battle" }));
+    expect((await restored).players.map((p) => p.team)).toEqual(["blue", "red", "blue", "red"]);
+    success(await send(host, { type: "start" }));
+    success(await send(players[3], { type: "input", input: { taps: 1 } }));
+  } finally {
+    for (const client of clients) client.disconnect();
+    await server.close();
+  }
+}, 8000);

@@ -1,0 +1,209 @@
+import { describe, expect, it } from "vitest";
+import {
+	boost,
+	finish,
+	gates,
+	lap,
+	lapCount,
+	lapLength,
+	lapProgress,
+	pads,
+	pickups,
+	rank,
+	speed,
+	startRace,
+	status,
+	steer,
+	tick,
+	trafficGap,
+	trafficWidth,
+} from "./race";
+
+function steps(race: ReturnType<typeof startRace>, count: number) {
+	for (let i = 0; i < count; i++) tick(race);
+}
+
+const gap = (a: number, b: number) => {
+	const abs = Math.abs(a - b) % lapLength;
+	return Math.min(abs, lapLength - abs);
+};
+
+describe("Almaty Rush closed circuit", () => {
+	it("clamps steering to the track and moves progressively", () => {
+		const r = startRace();
+		steer(r, -1);
+		steer(r, -1);
+		tick(r);
+		expect(r.lane).toBe(-1);
+		expect(r.x).toBeLessThan(0);
+		expect(r.x).toBeGreaterThan(-1);
+		steps(r, 45);
+		expect(r.x).toBe(-1);
+		steer(r, 1);
+		steer(r, 1);
+		steer(r, 1);
+		expect(r.lane).toBe(1);
+		const xBefore = r.x;
+		tick(r);
+		expect(r.x - xBefore).toBeLessThan(0.05);
+	});
+
+	it("spends one nitro charge at a time and accelerates and coasts smoothly", () => {
+		const boosted = startRace();
+		const normal = startRace();
+		boosted.x = boosted.lane = normal.x = normal.lane = 1;
+		boost(boosted);
+		boost(boosted);
+		expect(boosted.charges).toBe(2);
+		const initial = speed(boosted);
+		tick(boosted);
+		expect(speed(boosted)).toBeGreaterThan(initial);
+		expect(speed(boosted)).toBeLessThan(initial + 1);
+		steps(boosted, 80);
+		steps(normal, 81);
+		expect(speed(boosted)).toBeGreaterThan(39);
+		expect(boosted.distance).toBeGreaterThan(normal.distance);
+		steps(boosted, 17);
+		expect(boosted.turbo).toBe(0);
+		expect(speed(boosted)).toBeGreaterThan(30);
+		const fast = speed(boosted);
+		tick(boosted);
+		expect(speed(boosted)).toBeLessThan(fast);
+		expect(speed(boosted)).toBeGreaterThan(fast - 2);
+		boosted.charges = 0;
+		boost(boosted);
+		expect(boosted.turbo).toBe(0);
+	});
+
+	it("activates a free track pad only in its lane, including after a lap", () => {
+		const hit = startRace();
+		const miss = startRace();
+		const secondPad = pads.find((pad) => pad.distance > lapLength);
+		if (!secondPad) throw new Error("Missing second-lap pad");
+		hit.distance = miss.distance = secondPad.distance - 0.08;
+		hit.x = hit.lane = secondPad.lane;
+		tick(hit);
+		tick(miss);
+		expect(hit.turbo).toBeGreaterThan(0);
+		expect(hit.charges).toBe(3);
+		expect(miss.turbo).toBe(0);
+	});
+
+	it("collects once per crossing, grants a charge or brief surplus boost, and respawns on the loop", () => {
+		const race = startRace();
+		race.charges = 1;
+		race.distance = pickups[0].distance - 0.08;
+		race.x = race.lane = pickups[0].lane;
+		tick(race);
+		steps(race, 6);
+		expect(race.collected).toEqual([0]);
+		expect(race.charges).toBe(2);
+		expect(race.pickupFlash).toBeGreaterThan(0);
+		const nextLapIndex = pickups.findIndex(
+			(item) => item.distance === pickups[0].distance + lapLength,
+		);
+		expect(nextLapIndex).toBeGreaterThan(0);
+		race.charges = 3;
+		race.distance = pickups[nextLapIndex].distance - 0.08;
+		tick(race);
+		expect(race.collected).toEqual([0, nextLapIndex]);
+		expect(race.charges).toBe(3);
+		expect(race.turbo).toBeGreaterThan(0);
+	});
+
+	it("brakes after a barrier and the third barrier ends a motionless input run", () => {
+		const r = startRace();
+		steps(r, 140);
+		expect(r.hits).toBe(1);
+		expect(r.impact).toBeGreaterThan(0);
+		expect(speed(r)).toBeLessThan(29);
+		const used = r.charges;
+		boost(r);
+		expect(r.charges).toBe(used);
+		steps(r, 2000);
+		expect(status(r)).toBe("wrecked");
+		const end = structuredClone(r);
+		steer(r, -1);
+		boost(r);
+		tick(r);
+		expect(r).toEqual(end);
+	});
+
+	it("keeps a follower behind a rival over the start-line wrap and allows a clean overtake", () => {
+		const r = startRace();
+		r.distance = lapLength - (trafficGap + 0.4);
+		r.velocity = 40;
+		r.rivals[0].distance = 0.3;
+		r.rivals[0].lane = r.rivals[0].x = 0;
+		r.rivals[0].cruise = 16;
+		r.rivals[0].nextDecision = Infinity;
+		steps(r, 15);
+		expect(gap(r.distance, r.rivals[0].distance)).toBeGreaterThanOrEqual(
+			trafficGap - 1e-8,
+		);
+		expect(speed(r)).toBeLessThan(25);
+		steer(r, 1);
+		steps(r, 90);
+		expect(r.distance - lapLength).toBeGreaterThan(r.rivals[0].distance);
+		expect(r.hits).toBe(0);
+	});
+
+	it("avoids overlapping any of four cars while steering and boosting, and records all three laps", () => {
+		const r = startRace();
+		let minimum = Infinity;
+		// Deliberate steering with room before each barrier. Uses the genuine player actions.
+		for (let i = 0; i < 3200 && status(r) === "racing"; i++) {
+			const next = gates.find((g) => g.distance >= r.distance);
+			if (next && next.distance - r.distance < 35) {
+				const safe = next.lane === -1 ? 0 : -1;
+				if (r.lane !== safe) steer(r, r.lane < safe ? 1 : -1);
+			}
+			if (i % 112 === 25) boost(r);
+			tick(r);
+			const cars = [r, ...r.rivals];
+			for (let a = 0; a < cars.length; a++) {
+				for (let b = a + 1; b < cars.length; b++) {
+					if (Math.abs(cars[a].x - cars[b].x) < trafficWidth - 1e-9) {
+						minimum = Math.min(
+							minimum,
+							gap(cars[a].distance, cars[b].distance),
+						);
+					}
+				}
+			}
+		}
+		expect(minimum).toBeGreaterThanOrEqual(trafficGap - 1e-8);
+		expect(r.hits).toBe(0);
+		expect(r.distance).toBe(finish);
+		expect(status(r)).toBe("finished");
+		expect(lap(r)).toBe(lapCount);
+		expect(lapProgress(r)).toBe(1);
+		expect(r.lapTimes).toHaveLength(3);
+		expect(r.lapTimes.reduce((sum, split) => sum + split, 0)).toBeCloseTo(
+			r.seconds,
+			8,
+		);
+		expect(startRace()).toMatchObject({
+			distance: 0,
+			hits: 0,
+			charges: 3,
+			lapTimes: [],
+			collected: [],
+		});
+	});
+
+	it("ranks by actual progress and finish timestamps, not by clamped displayed distance", () => {
+		const r = startRace();
+		expect(rank(r)).toBe(4);
+		r.distance = lapLength + 12;
+		expect(lap(r)).toBe(2);
+		expect(lapProgress(r)).toBeCloseTo(0.05);
+		expect(rank(r)).toBe(1);
+		r.distance = finish;
+		r.seconds = 25;
+		r.rivals[0].distance = finish + 17;
+		r.rivals[0].finishTime = 24.5;
+		r.rivals[1].finishTime = 25.5;
+		expect(rank(r)).toBe(2);
+	});
+});

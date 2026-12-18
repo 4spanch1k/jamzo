@@ -7,11 +7,15 @@ export const powerBattle: Game = {
   id: "power-battle",
   durationMs: 30_000,
   create(players) {
-    const teams = new Map(players.map((player) => [player.id, player.team]));
+    const teams = new Map<string, "blue" | "red">();
     const counts = { blue: 0, red: 0 };
     const taps = { blue: 0, red: 0 };
     const credits = new Map<string, { amount: number; at: number }>();
-    for (const player of players) counts[player.team]++;
+    for (const { id, team } of players) {
+      if (team !== "blue" && team !== "red") continue;
+      teams.set(id, team);
+      counts[team]++;
+    }
 
     return {
       input(playerId, input, now) {

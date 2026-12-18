@@ -2,7 +2,7 @@ export type Language = "ru" | "kk" | "en";
 
 const messages = {
   ru: {
-    create: "Создать комнату", join: "Подключиться", name: "Ваше имя", host: "Экран игры",
+    practice: "одиночный заезд", create: "Создать комнату", join: "Подключиться", name: "Ваше имя", host: "Экран игры",
     admin: "Панель ведущего", start: "Начать раунд", reset: "В лобби", players: "Участники",
     lobby: "Ожидание игроков", playing: "Раунд идёт", finished: "Раунд завершён",
     tap: "ДАВИ!", wait: "Ждите начала раунда", blue: "Синие", red: "Красные",
@@ -12,7 +12,7 @@ const messages = {
     winner: "Победители", draw: "Ничья",
   },
   kk: {
-    create: "Бөлме құру", join: "Қосылу", name: "Атыңыз", host: "Ойын экраны",
+    practice: "жеке жарыс", create: "Бөлме құру", join: "Қосылу", name: "Атыңыз", host: "Ойын экраны",
     admin: "Жүргізуші панелі", start: "Раундты бастау", reset: "Күту бөлмесіне", players: "Қатысушылар",
     lobby: "Ойыншыларды күту", playing: "Раунд жүріп жатыр", finished: "Раунд аяқталды",
     tap: "БАС!", wait: "Раундтың басталуын күтіңіз", blue: "Көктер", red: "Қызылдар",
@@ -22,7 +22,7 @@ const messages = {
     winner: "Жеңімпаздар", draw: "Тең",
   },
   en: {
-    create: "Create room", join: "Join", name: "Your name", host: "Game screen",
+    practice: "solo time trial", create: "Create room", join: "Join", name: "Your name", host: "Game screen",
     admin: "Host dashboard", start: "Start round", reset: "Back to lobby", players: "Players",
     lobby: "Waiting for players", playing: "Round in progress", finished: "Round finished",
     tap: "PUSH!", wait: "Wait for the round to start", blue: "Blue", red: "Red",

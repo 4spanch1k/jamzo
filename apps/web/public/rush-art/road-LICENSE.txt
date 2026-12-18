@@ -1,0 +1,4 @@
+Asphalt Track by Poly Haven, CC0 1.0.
+Source: https://polyhaven.com/a/asphalt_track
+License: https://polyhaven.com/license
+Diffuse, OpenGL tangent-space normal and roughness maps resized and encoded to WebP.

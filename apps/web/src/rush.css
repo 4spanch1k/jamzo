@@ -1,0 +1,624 @@
+.rush-page {
+	--rush-ink: #161a35;
+	--rush-glass: rgb(18 21 38 / 87%);
+	--rush-white: #f9fbff;
+	--rush-muted: #c2cada;
+	--rush-gold: #ffd458;
+	--rush-blue: #2dc7ff;
+	--rush-edge: clamp(16px, 2.2vw, 36px);
+	position: relative;
+	isolation: isolate;
+	min-height: 100svh;
+	padding: 0;
+	background: #101522;
+	color: var(--rush-white);
+}
+
+.rush-scene {
+	position: relative;
+	isolation: isolate;
+	width: 100%;
+	min-height: min(500px, 100svh);
+	height: 100svh;
+	overflow: hidden;
+	background: #816d8c;
+}
+
+.rush-circuit {
+	position: absolute;
+	inset: 0;
+	background:
+		url("/rush-art/almaty-dusk.webp") center top / cover no-repeat,
+		linear-gradient(#8e84ae 0%, #edb598 47%, #655d77 72%, #474358);
+}
+
+.rush-circuit canvas {
+	width: 100%;
+	height: 100%;
+	display: block;
+}
+
+.rush-no-gl {
+	position: absolute;
+	z-index: 3;
+	right: var(--rush-edge);
+	bottom: var(--rush-edge);
+	left: var(--rush-edge);
+	padding: 1em;
+	border: 1px solid #d4a969;
+	border-radius: 0.6rem;
+	background: #202330;
+	text-align: center;
+}
+
+.rush-overlay {
+	position: absolute;
+	inset: 0;
+	pointer-events: none;
+	font-variant-numeric: tabular-nums;
+}
+
+.rush-grid-leaders {
+	position: absolute;
+	top: max(0.65rem, env(safe-area-inset-top));
+	left: max(var(--rush-edge), env(safe-area-inset-left));
+	width: clamp(190px, 19vw, 300px);
+}
+
+.rush-mark {
+	position: relative;
+	display: grid;
+	align-items: end;
+	width: 100%;
+	max-width: 260px;
+	height: clamp(83px, 8.8vw, 144px);
+	margin: 0 0 clamp(0.45rem, 1.1vw, 1.1rem);
+	padding: 0 0 0.12em 0.2em;
+	color: #fffaff;
+	filter: drop-shadow(0px 3px 0px #131b41) drop-shadow(2px 5px 5px #1a244eaa);
+	font-size: clamp(1.8rem, 3.45vw, 3.55rem);
+	font-style: italic;
+	font-weight: 1000;
+	line-height: 0.78;
+	letter-spacing: -0.047em;
+}
+
+.rush-mark > svg {
+	position: absolute;
+	top: 0;
+	left: 0;
+	width: 91%;
+	height: auto;
+}
+
+.rush-mark > span {
+	position: relative;
+	display: grid;
+	width: max-content;
+	transform: rotate(-7deg);
+	paint-order: stroke fill;
+	-webkit-text-stroke: 0.11em #142049;
+}
+
+.rush-mark strong {
+	margin-left: 0.92em;
+	font-weight: inherit;
+	letter-spacing: -0.063em;
+}
+
+.rush-mark-checks {
+	display: inline-block;
+	margin-inline-start: 0.38em;
+	font-size: 0.34em;
+	letter-spacing: 0.35em;
+	line-height: 0.52;
+	vertical-align: 0.28em;
+	-webkit-text-stroke-width: 0.2em;
+}
+
+.rush-leaderboard {
+	display: grid;
+	gap: 4px;
+	padding: 0;
+	margin: 0;
+	list-style: none;
+	color: var(--rush-white);
+}
+
+.rush-leaderboard li {
+	--driver: #2bc1ff;
+	display: grid;
+	grid-template-columns: 1.1em 0.8em minmax(0, 1fr) auto auto;
+	gap: 0.52em;
+	align-items: center;
+	min-height: clamp(1.6rem, 2.48vw, 2.4rem);
+	padding: 0.27em 0.68em;
+	border: 1px solid #c9d7fa33;
+	border-radius: 3em;
+	box-shadow: 0 2px 6px #110a2770;
+	background: var(--rush-glass);
+	font-size: clamp(0.74rem, 1.32vw, 1.25rem);
+	font-weight: 650;
+	line-height: 1;
+}
+
+.rush-leaderboard li[data-driver="1"] {
+	--driver: #fb4458;
+}
+.rush-leaderboard li[data-driver="2"] {
+	--driver: #ffd24b;
+}
+.rush-leaderboard li[data-driver="3"] {
+	--driver: #59dc58;
+}
+.rush-leaderboard li[aria-current] {
+	background: linear-gradient(109deg, #114cabed, #192342f7 59%);
+	border-color: #33afff;
+	box-shadow:
+		inset 0 0 9px #83dafa5c,
+		0 2px 6px #110a2770;
+}
+
+.rush-place {
+	font-weight: 900;
+	text-align: center;
+}
+
+.rush-leaderboard li:first-child .rush-place {
+	color: var(--rush-gold);
+}
+
+.rush-driver-dot {
+	aspect-ratio: 1;
+	border-radius: 100%;
+	background: var(--driver);
+	box-shadow: 0 0 0.55em color-mix(in srgb, var(--driver) 48%, transparent);
+}
+
+.rush-driver-name {
+	min-width: 0;
+}
+.rush-leaderboard b {
+	grid-column: 5;
+	font-weight: 760;
+}
+.rush-you {
+	padding: 0.28em 0.4em;
+	border-radius: 0.35em;
+	background: #9ee4ff38;
+	color: #fff;
+	font-size: 0.63em;
+	font-weight: 850;
+	letter-spacing: 0.07em;
+}
+
+.rush-course {
+	position: absolute;
+	top: clamp(22px, 2.4vw, 44px);
+	left: 31.8%;
+	width: 36.8%;
+	height: clamp(23px, 2.22vw, 38px);
+	border-radius: 3rem;
+	background: var(--rush-ink);
+	box-shadow: 0 2px 2px #110a2754;
+	transform: skew(-7deg);
+}
+
+.rush-course-peaks {
+	position: absolute;
+	right: 21%;
+	bottom: 54%;
+	width: 32%;
+	height: auto;
+	color: var(--rush-ink);
+}
+
+.rush-course-inner {
+	position: absolute;
+	inset: 0 8.7% 0 6.3%;
+	transform: skew(7deg);
+}
+
+.rush-progress {
+	position: absolute;
+	top: 50%;
+	left: 0;
+	width: 100%;
+	height: clamp(2px, 0.32vw, 5px);
+	color: var(--rush-gold);
+	appearance: none;
+	border: 0;
+	border-radius: 3rem;
+	background: #f4eefb;
+	transform: translateY(-50%);
+}
+.rush-progress::-webkit-progress-bar {
+	background: #f4eefb;
+	border-radius: 3rem;
+}
+.rush-progress::-webkit-progress-value {
+	background: linear-gradient(90deg, #ffd256, #69dbff);
+	border-radius: 3rem;
+}
+.rush-progress::-moz-progress-bar {
+	background: linear-gradient(90deg, #ffd256, #69dbff);
+	border-radius: 3rem;
+}
+
+.rush-checkpoint,
+.rush-tracker {
+	position: absolute;
+	top: 50%;
+	width: clamp(8px, 0.9vw, 14px);
+	aspect-ratio: 1;
+	border: 2px solid #f7efff;
+	border-radius: 50%;
+	background: var(--rush-ink);
+	box-shadow: 0 0 0 4px var(--rush-ink);
+	transform: translate(-50%, -50%);
+}
+.rush-checkpoint[data-passed] {
+	border-color: var(--rush-gold);
+}
+.rush-tracker {
+	width: clamp(8px, 0.93vw, 15px);
+	border-color: var(--rush-gold);
+	background: var(--rush-gold);
+	box-shadow: 0 0 0.6em #ffce6490;
+}
+.rush-finish-flag {
+	position: absolute;
+	right: -.8%;
+	bottom: 0;
+	height: 145%;
+	width: auto;
+	color: var(--rush-ink);
+	transform: skew(7deg);
+}
+
+.rush-badges {
+	display: grid;
+	justify-items: end;
+	gap: 4px;
+	position: absolute;
+	top: max(clamp(18px, 2.05vw, 33px), env(safe-area-inset-top));
+	right: max(var(--rush-edge), env(safe-area-inset-right));
+}
+
+.rush-stage,
+.rush-field {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 0.6em;
+	width: 100%;
+	padding: 0.3em 0.85em;
+	border: 1px solid #aebbd32b;
+	border-radius: 0.95em 0.63em;
+	background: var(--rush-glass);
+	color: var(--rush-white);
+	font-size: clamp(0.75rem, 1.35vw, 1.3rem);
+	font-weight: 850;
+	line-height: 1.1;
+}
+.rush-stage > span {
+	text-transform: uppercase;
+}
+.rush-stage > b {
+	font-size: clamp(1rem, 2.2vw, 2.1rem);
+	letter-spacing: -0.055em;
+	line-height: 0.93;
+}
+.rush-stage small {
+	font-size: 0.82em;
+	font-weight: inherit;
+}
+.rush-field {
+	border-radius: 2em;
+}
+.rush-field svg {
+	width: 1.25em;
+	height: 1em;
+}
+.rush-field span {
+	font-weight: 650;
+}
+.rush-field b {
+	margin-right: 0.15em;
+	font-weight: 900;
+}
+.rush-back {
+	padding: 0.3em 0.75em;
+	border-radius: 2em;
+	background: #1d213ad9;
+	color: var(--rush-white);
+	font-size: clamp(0.7rem, 0.8vw, 0.9rem);
+	pointer-events: auto;
+	text-decoration-thickness: 1px;
+	text-underline-offset: 0.2em;
+}
+
+.rush-dash {
+	position: absolute;
+	z-index: 2;
+	inset: auto max(var(--rush-edge), env(safe-area-inset-right))
+		max(16px, env(safe-area-inset-bottom))
+		max(var(--rush-edge), env(safe-area-inset-left));
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) minmax(245px, 334px);
+	align-items: end;
+	gap: 0.55rem clamp(12px, 2vw, 24px);
+	pointer-events: none;
+}
+.rush-metrics {
+	justify-self: start;
+	display: flex;
+	gap: 0.75rem;
+	align-items: center;
+	max-width: 100%;
+	padding: 0.75rem 1rem;
+	border: 1px solid #c8dbf22a;
+	border-radius: 1rem 1rem 0.28rem 1rem;
+	background: var(--rush-glass);
+	font-variant-numeric: tabular-nums;
+}
+.rush-speed {
+	display: flex;
+	align-items: baseline;
+	justify-content: center;
+	gap: 0.32em;
+	min-width: 5.2rem;
+	white-space: nowrap;
+}
+.rush-speed b {
+	font-size: clamp(1.25rem, 2.7vw, 2.8rem);
+	font-weight: 850;
+	letter-spacing: -0.07em;
+	line-height: 0.95;
+}
+.rush-speed span {
+	color: var(--rush-muted);
+	font-size: 0.71rem;
+	font-weight: 650;
+}
+.rush-hud {
+	display: grid;
+	grid-template-columns: auto auto auto;
+	gap: 0.7rem;
+	padding-left: 0.75rem;
+	border-left: 1px solid #9ab5cd55;
+}
+.rush-hud > span {
+	display: grid;
+	gap: 3px;
+	color: var(--rush-muted);
+	font-size: 0.66rem;
+	font-weight: 650;
+	white-space: nowrap;
+}
+.rush-hud b {
+	color: var(--rush-white);
+	font-size: 0.94rem;
+	font-weight: 830;
+	line-height: 1;
+}
+.rush-hud [data-danger] b {
+	color: #ff867d;
+}
+.rush-hud [data-turbo] b {
+	color: var(--rush-blue);
+}
+.rush-drive,
+.rush-start {
+	pointer-events: auto;
+}
+.rush-drive-context {
+	display: flex;
+	justify-content: space-between;
+	padding: 0 3px 4px;
+	color: var(--rush-white);
+	font-size: 0.74rem;
+	font-weight: 730;
+	text-shadow:
+		0 1px 4px #0d1025,
+		0 1px 3px #0d1025;
+}
+.rush-pickup {
+	color: var(--rush-gold);
+	font-weight: 850;
+}
+.rush-shortcuts {
+	color: #f5f5ff;
+	font-family: ui-monospace, monospace;
+}
+.rush-controls {
+	display: grid;
+	grid-template-columns: 1fr 1.75fr 1fr;
+	gap: 5px;
+}
+.rush-page .rush-controls button,
+.rush-page .rush-start button {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 6px;
+	min-width: 0;
+	min-height: 46px;
+	padding: 0 0.58em;
+	border: 1px solid #aec6e067;
+	border-radius: 0.65rem;
+	background: var(--rush-glass);
+	color: var(--rush-white);
+	text-align: center;
+	touch-action: manipulation;
+	cursor: pointer;
+	font-weight: 800;
+}
+.rush-page .rush-controls button:where(:first-child, :last-child) {
+	font-size: 1.25rem;
+	line-height: 1;
+}
+.rush-page .rush-controls .rush-boost,
+.rush-page .rush-start button {
+	border-color: #ffde89;
+	background: linear-gradient(160deg, #ffe586, #efb83f);
+	color: #1b1930;
+}
+.rush-page .rush-boost:disabled {
+	border-color: #a5c5e154;
+	background: var(--rush-ink);
+	color: #d9e3ec;
+	opacity: 0.82;
+	cursor: default;
+}
+.rush-start {
+	max-width: 334px;
+	padding: 0.9rem;
+	border: 1px solid #9db2e356;
+	border-radius: 0.8rem;
+	background: var(--rush-glass);
+}
+.rush-start h2,
+.rush-ready-title {
+	margin: 0;
+	color: var(--rush-white);
+	font-size: 1.1rem;
+	font-weight: 870;
+}
+.rush-start > p {
+	margin: 0.35rem 0 0.65rem;
+	color: var(--rush-muted);
+	font-size: 0.82rem;
+	line-height: 1.4;
+}
+.rush-page .rush-start button {
+	width: 100%;
+}
+.rush-help {
+	grid-column: 2;
+	margin: 0 2px;
+	color: #f5f5ff;
+	text-align: right;
+	font-size: 0.68rem;
+	line-height: 1.25;
+	text-shadow:
+		0 1px 4px #0d1025,
+		0 1px 3px #0d1025;
+}
+.rush-sr-only,
+.rush-page[data-phase="racing"] .rush-help {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	padding: 0;
+	overflow: hidden;
+	white-space: nowrap;
+	clip-path: inset(50%);
+}
+
+@media (max-width: 760px) and (orientation: portrait), (max-width: 570px) {
+	.rush-page {
+		--rush-edge: max(
+			12px,
+			env(safe-area-inset-left),
+			env(safe-area-inset-right)
+		);
+	}
+	.rush-scene {
+		min-height: 285px;
+		height: clamp(285px, 64svh, 610px);
+	}
+	.rush-circuit {
+		background-position:
+			72% top,
+			center;
+	}
+	.rush-grid-leaders {
+		top: max(0.5rem, env(safe-area-inset-top));
+		width: clamp(117px, 37vw, 190px);
+	}
+	.rush-mark {
+		width: clamp(100px, 31vw, 143px);
+		height: 63px;
+		margin-bottom: 0.45rem;
+		font-size: clamp(1.35rem, 6vw, 1.7rem);
+	}
+	.rush-leaderboard {
+		gap: 2px;
+	}
+	.rush-leaderboard li {
+		gap: 0.4em;
+		min-height: 23px;
+		padding-block: 0.22em;
+		font-size: 0.69rem;
+	}
+	.rush-course {
+		top: 68px;
+		right: var(--rush-edge);
+		left: 50%;
+		width: auto;
+		height: 17px;
+	}
+	.rush-course-peaks {
+		width: 44%;
+	}
+	.rush-checkpoint,
+	.rush-tracker {
+		box-shadow: 0 0 0 2px var(--rush-ink);
+	}
+	.rush-badges {
+		top: max(10px, env(safe-area-inset-top));
+		grid-template-columns: auto auto;
+		gap: 3px;
+	}
+	.rush-stage,
+	.rush-field {
+		padding: 0.32em 0.55em;
+		font-size: 0.63rem;
+	}
+	.rush-field {
+		gap: 0.35em;
+	}
+	.rush-stage > b {
+		font-size: 0.95rem;
+	}
+	.rush-back {
+		grid-column: 2;
+	}
+	.rush-dash {
+		position: relative;
+		inset: auto;
+		grid-template-columns: 1fr;
+		padding: 0.75rem var(--rush-edge) max(0.75rem, env(safe-area-inset-bottom));
+		gap: 0.66rem;
+	}
+	.rush-metrics {
+		width: 100%;
+		padding: 0.53rem 0.65rem;
+		gap: 0.55rem;
+	}
+	.rush-hud {
+		flex: 1;
+		justify-content: space-between;
+		gap: 0.36rem;
+		padding-left: 0.52rem;
+	}
+	.rush-hud > span {
+		font-size: 0.61rem;
+	}
+	.rush-start {
+		max-width: none;
+	}
+	.rush-help {
+		grid-column: auto;
+		text-align: center;
+	}
+	.rush-page .rush-controls button {
+		min-height: 52px;
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	.rush-page button:active {
+		transform: none;
+	}
+}

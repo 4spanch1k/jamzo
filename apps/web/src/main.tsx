@@ -5,6 +5,7 @@ import { PowerBattleController, PowerBattleScene } from "@partyverse/power-battl
 import { io, type Socket } from "socket.io-client";
 import type { ClientEvents, Command, Reply, RoomView, ServerEvents } from "@partyverse/protocol";
 import { type Language, translate } from "./locale";
+import { CatalogController, CatalogScene, GamePicker, gameTitle, teamLabel } from "./game-catalog";
 import "./style.css";
 
 const socket: Socket<ServerEvents, ClientEvents> = io({ autoConnect: false });
@@ -34,6 +35,7 @@ function App() {
   const [currentRoute, setCurrentRoute] = useState(route);
   const taps = useRef(0);
   const playing = useRef(false);
+  const currentGame = useRef("power-battle");
   const t = translate(language);
 
   useEffect(() => {
@@ -64,6 +66,7 @@ function App() {
     const onRoom = (next: RoomView) => {
       setRoom(next);
       playing.current = next.phase === "playing";
+      currentGame.current = next.gameId;
     };
     const onGame = (game: NonNullable<RoomView["game"]>) => {
       setRoom((previous) => previous ? { ...previous, game } : previous);
@@ -75,7 +78,7 @@ function App() {
     socket.connect();
     const timer = window.setInterval(() => {
       setNow(Date.now());
-      if (taps.current && socket.connected && playing.current) {
+      if (taps.current && socket.connected && playing.current && currentGame.current === "power-battle") {
         const count = Math.min(12, taps.current);
         taps.current -= count;
         void send({ type: "input", input: { taps: count } });
@@ -150,31 +153,41 @@ function App() {
           <p className="eyebrow">PARTYVERSE / LIVE</p>
           <h1>{isAdmin ? t.admin : t.host}</h1>
           {!currentRoute.code && <button type="button" disabled={!connected} onClick={() => void act({ type: "create" })}>{t.create}</button>}
+          {!isAdmin && !currentRoute.code && <p className="actions"><a href={`/rush?lang=${language}`}>Almaty Rush · {t.practice}</a></p>}
         </section>
       )}
-      {room && isPlayer && (
+      {room && isPlayer && (room.gameId === "power-battle" ? (
         <PowerBattleController
-          team={player?.team}
+          team={player?.team === "blue" || player?.team === "red" ? player.team : undefined}
           canTap={canTap}
           label={`${player?.team === "blue" ? t.blue : t.red} · ${room.code}`}
           action={t.tap}
           footer={room.phase === "playing" ? (canTap ? `${seconds}s` : t.spectator) : t.wait}
           onTap={() => { taps.current = Math.min(24, taps.current + 1); }}
         />
-      )}
+      ) : (
+        <CatalogController room={room} playerId={playerId} language={language} enabled={!!canTap} send={(input) => {
+          void send({ type: "input", input }).then((reply) => {
+            if (!reply.ok && reply.error !== "rate_limit" && reply.error !== "round_closed") setError(reply.error);
+          });
+        }} />
+      ))}
       {room && !isPlayer && (
         <>
           <section className="stage">
             <div className="stage-title">
-              <div><p className="eyebrow">POWER BATTLE</p><h1>{t[room.phase]}</h1></div>
-              <strong className="clock">{room.phase === "playing" ? `${seconds}s` : room.code}</strong>
+              <div><p className="eyebrow">{gameTitle(room.gameId).toUpperCase()}</p><h1>{t[room.phase]}</h1></div>
+              <strong className="clock">{room.phase === "playing" && room.gameId !== "bomb-party" ? `${seconds}s` : room.code}</strong>
             </div>
-            <PowerBattleScene scores={scores} labels={t} finished={room.phase === "finished"} />
+            {room.gameId === "power-battle"
+              ? <PowerBattleScene scores={scores} labels={t} finished={room.phase === "finished"} />
+              : <CatalogScene room={room} language={language} seconds={seconds} />}
           </section>
           <section className="details">
             <div><h2>{t.players} · {room.players.filter((p) => p.connected).length}</h2>
               <p>{t.code} · <strong>{room.code}</strong></p>
-              {isAdmin && <ul>{room.players.map((p) => <li key={p.id}>{p.name} · {t[p.team]} {p.connected ? "" : "· offline"}</li>)}</ul>}
+              {isAdmin && <ul>{room.players.map((p) => <li key={p.id}>{p.name} · {teamLabel(p.team, language)} {p.connected ? "" : "· offline"}</li>)}</ul>}
+              <GamePicker room={room} language={language} select={(gameId) => void act({ type: "select-game", gameId })} />
               <div className="actions">
                 <button type="button" disabled={!connected || room.phase === "playing"} onClick={() => void act({ type: "start" })}>{t.start}</button>
                 <button type="button" disabled={!connected} onClick={() => void act({ type: "reset" })}>{t.reset}</button>
@@ -190,4 +203,11 @@ function App() {
 }
 
 const root = document.getElementById("root");
-if (root) createRoot(root).render(<App />);
+if (root) {
+  const app = createRoot(root);
+  if (window.location.pathname.replace(/\/$/, "") === "/rush") {
+    void import("./rush").then(({ RushPage }) => app.render(<RushPage />));
+  } else {
+    app.render(<App />);
+  }
+}

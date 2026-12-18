@@ -7,6 +7,7 @@ export const commandSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("resume"), code: z.string().regex(/^[A-Z2-9]{6}$/), token: z.string().uuid() }),
   z.object({ type: z.literal("start") }),
   z.object({ type: z.literal("reset") }),
+  z.object({ type: z.literal("select-game"), gameId: z.string().min(1).max(64) }),
   z.object({ type: z.literal("input"), input: z.unknown() }),
 ]);
 
@@ -26,6 +27,7 @@ export interface RoomView {
   endsAt: number | null;
   game: GameView | null;
   gameId: string;
+  availableGames?: { id: string; teamCount: 2 | 4 }[];
   roundPlayers: string[];
 }
 

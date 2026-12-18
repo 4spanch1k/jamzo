@@ -4,7 +4,7 @@ import { resolve } from "node:path";
 import express from "express";
 import { Server } from "socket.io";
 import { powerBattle } from "@partyverse/power-battle";
-import type { GameRound } from "@partyverse/game-sdk";
+import { TEAM_ORDER, type Game, type GameRound } from "@partyverse/game-sdk";
 import { commandSchema, type ClientEvents, type Player, type Reply, type RoomView, type ServerEvents } from "@partyverse/protocol";
 
 interface Member extends Player {
@@ -28,12 +28,17 @@ interface Room {
 
 type Session = { room: Room; role: "host" } | { room: Room; role: "player"; member: Member };
 
-export function createPartyServer() {
+export function createPartyServer(options: { games?: readonly Game[] } = {}) {
   const app = express();
   const http = createServer(app);
   const io = new Server<ClientEvents, ServerEvents>(http, { maxHttpBufferSize: 16_384 });
   const rooms = new Map<string, Room>();
-  const games = new Map([[powerBattle.id, powerBattle]]);
+  const games = new Map<string, Game>([[powerBattle.id, powerBattle]]);
+  for (const game of options.games ?? []) {
+    if (games.has(game.id)) throw new Error(`Duplicate game ID: ${game.id}`);
+    games.set(game.id, game);
+  }
+  const availableGames = Array.from(games.values(), (game) => ({ id: game.id, teamCount: game.teamCount ?? (2 as const) }));
   const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
   function makeCode() {
@@ -52,6 +57,7 @@ export function createPartyServer() {
       endsAt: room.endsAt,
       game: room.game?.view() ?? null,
       gameId: room.gameId,
+      availableGames,
       roundPlayers: room.roundPlayers,
     };
   }
@@ -128,11 +134,13 @@ export function createPartyServer() {
         }
         if (session) return acknowledge(fail("already_connected"));
         if (room.members.size >= 300) return acknowledge(fail("room_full"));
-        const blue = Array.from(room.members.values()).filter((member) => member.team === "blue").length;
-        const red = room.members.size - blue;
+        const teams = TEAM_ORDER.slice(0, games.get(room.gameId)?.teamCount ?? 2);
+        const counts = { blue: 0, red: 0, yellow: 0, green: 0 };
+        for (const player of room.members.values()) counts[player.team]++;
+        const team = teams.reduce((best, candidate) => counts[candidate] < counts[best] ? candidate : best);
         const member: Member = {
           id: randomUUID(), token: randomUUID(), name: command.name,
-          team: blue <= red ? "blue" : "red", connected: true, socketId: socket.id,
+          team, connected: true, socketId: socket.id,
         };
         room.members.set(member.id, member);
         session = { room, role: "player", member };
@@ -146,9 +154,19 @@ export function createPartyServer() {
       if (!session) return acknowledge(fail("unauthorized"));
       const { room } = session;
       if (rooms.get(room.code) !== room) return acknowledge(fail("room_expired"));
-      if (command.type === "start" || command.type === "reset") {
+      if (command.type === "start" || command.type === "reset" || command.type === "select-game") {
         if (session.role !== "host") return acknowledge(fail("unauthorized"));
-        if (command.type === "reset") {
+        if (command.type === "select-game") {
+          if (room.phase === "playing") return acknowledge(fail("already_playing"));
+          const next = games.get(command.gameId);
+          if (!next) return acknowledge(fail("unknown_game"));
+          if ((next.teamCount ?? 2) !== (games.get(room.gameId)?.teamCount ?? 2)) {
+            const connectedFirst = [...room.members.values()].sort((a, b) => Number(b.connected) - Number(a.connected));
+            connectedFirst.forEach((member, index) => { member.team = TEAM_ORDER[index % (next.teamCount ?? 2)]; });
+          }
+          room.gameId = next.id;
+        }
+        if (command.type !== "start") {
           room.phase = "lobby";
           room.game = null;
           room.endsAt = null;
@@ -156,22 +174,28 @@ export function createPartyServer() {
         } else {
           if (room.phase === "playing") return acknowledge(fail("already_playing"));
           const players = Array.from(room.members.values()).filter((member) => member.connected);
-          if (!players.some((p) => p.team === "blue") || !players.some((p) => p.team === "red")) {
+          if (new Set(players.map((p) => p.team)).size < 2) {
             return acknowledge(fail("need_two_teams"));
           }
           room.roundPlayers = players.map((player) => player.id);
           const game = games.get(room.gameId);
           if (!game) return acknowledge(fail("unknown_game"));
-          room.game = game.create(players);
+          room.game = game.create(players.map(({ id, team }) => ({ id, team })), now);
           room.phase = "playing";
           room.endsAt = now + game.durationMs;
         }
       } else if (command.type === "input") {
         if (session.role !== "player" || session.member.socketId !== socket.id) return acknowledge(fail("unauthorized"));
         if (room.phase !== "playing" || !room.game || !room.endsAt || now >= room.endsAt) return acknowledge(fail("round_closed"));
+        if (!room.roundPlayers.includes(session.member.id)) return acknowledge(fail("not_in_round"));
         const error = room.game.input(session.member.id, command.input, now);
         if (error) return acknowledge(fail(error));
         room.gameDirty = true;
+        if (room.game.done?.()) {
+          room.phase = "finished";
+          room.endsAt = now;
+          room.dirty = true;
+        }
       }
       room.touchedAt = now;
       if (command.type !== "input") room.dirty = true;
@@ -188,9 +212,16 @@ export function createPartyServer() {
         io.in(code).disconnectSockets(true);
         continue;
       }
-      if (room.phase === "playing" && room.endsAt && now >= room.endsAt) {
-        room.phase = "finished";
-        room.dirty = true;
+      if (room.phase === "playing" && room.game && room.endsAt !== null) {
+        if (room.game.tick) {
+          room.game.tick(Math.min(now, room.endsAt));
+          room.gameDirty = true;
+        }
+        if (now >= room.endsAt || room.game.done?.()) {
+          room.phase = "finished";
+          room.endsAt = Math.min(now, room.endsAt);
+          room.dirty = true;
+        }
       }
       if (room.dirty) {
         io.to(code).emit("room", view(room));
