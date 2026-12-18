@@ -48,7 +48,8 @@ export default function AlmatyRushRoomScene({ room, language }: GameSceneProps) 
       return;
     }
     const next = projection(snapshot);
-    if (next.seconds < current.current.seconds || !stream.current) current.current = next;
+    // The presentation loop stops when the round closes. Draw the authoritative final pose.
+    if (snapshot.complete || next.seconds < current.current.seconds || !stream.current) current.current = next;
     stream.current = { target: next, initial: current.current, start: performance.now() };
     setVisual(current.current);
   }, [snapshot]);
@@ -83,12 +84,17 @@ export default function AlmatyRushRoomScene({ room, language }: GameSceneProps) 
 
   const standings = snapshot.cars.filter((car) => car.crew > 0)
     .sort((a, b) => (a.place ?? 99) - (b.place ?? 99) || b.distance - a.distance);
+  // Wrecked crews may stop at the exact same barrier. Keep the leading car there
+  // rather than drawing overlapping bodies with flickering paint on the result screen.
+  const visibleCars = standings.filter((car, i) => snapshot.complete
+    ? !standings.slice(0, i).some((prior) => Math.abs(prior.distance - car.distance) < 0.2 && Math.abs(prior.x - car.x) < 0.05)
+    : car.status === "racing");
   const leadingLap = Math.max(1, ...standings.map((car) => car.lap));
   const slots = teamIds.map((team) => snapshot.cars.find((car) => car.team === team));
   return <section className="rush-room" aria-label={t.round}>
     <div style={{ position: "relative", aspectRatio: "16 / 9", overflow: "hidden", borderRadius: 12 }}>
       <Circuit race={visual} failed={failed} onFailed={setFailed} unavailable={t.no3d} label={t.track}
-        present={slots.map((car) => !!car && car.crew > 0 && (car.status === "racing" || (snapshot.complete && car.status === "finished")))}
+        present={slots.map((car) => !!car && visibleCars.includes(car))}
         boosting={slots.map((car) => !!car && car.turbo > 0)} />
       <div className="rush-overlay">
         <div className="rush-grid-leaders">
