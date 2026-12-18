@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import * as T from "three";
 import type { BombPartyState } from "../../../../games/bomb-party/src/index";
 import type { Language } from "../locale";
+import { bombStageQuality } from "./bomb-party-quality";
 
 type Contestant = BombPartyState["players"][number];
 type Room = {
@@ -121,6 +122,7 @@ function gumdropStage(
 	}
 	const nativeScale = Math.min(devicePixelRatio, 1.5);
 	let scale = nativeScale;
+	const quality = bombStageQuality(nativeScale);
 	renderer.setPixelRatio(scale);
 	renderer.toneMapping = T.ACESFilmicToneMapping;
 	renderer.toneMappingExposure = 1.06;
@@ -537,9 +539,6 @@ function gumdropStage(
 	scene.add(footlight);
 	const positions = new Map<string, T.Vector3>();
 	let displayed: BombPartyState | undefined;
-	let smoothedMs = 16.7,
-		slowFrames = 0,
-		fastFrames = 0;
 	let changedAt = 0,
 		previous = 0,
 		raf = 0,
@@ -638,19 +637,10 @@ function gumdropStage(
 		const quiet = reduced.matches;
 		if (!dirty && (quiet || document.hidden)) return;
 		if (!quiet && previous && !document.hidden) {
-			smoothedMs += (Math.min(100, now - previous) - smoothedMs) * 0.07;
-			slowFrames = smoothedMs > 21 ? slowFrames + 1 : 0;
-			fastFrames = smoothedMs < 17.5 ? fastFrames + 1 : 0;
-			const next =
-				slowFrames >= 36
-					? Math.max(0.72, scale * 0.86)
-					: fastFrames >= 240
-						? Math.min(nativeScale, scale * 1.08)
-						: scale;
+			const next = quality(now - previous);
 			if (next !== scale) {
 				scale = next;
 				renderer.setPixelRatio(scale);
-				slowFrames = fastFrames = 0;
 			}
 		}
 		dirty = false;
