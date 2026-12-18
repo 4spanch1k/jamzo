@@ -78,9 +78,10 @@ test("Rocket Rush | four independent controllers, rendered frames and pacing", a
 			body: await scene.screenshot(),
 			contentType: "image/png",
 		});
-		const pacing = await scene.locator("canvas").evaluate(async (canvas) => {
-			if (!(canvas instanceof HTMLCanvasElement))
+		const pacing = await scene.locator("canvas").evaluate(async (element) => {
+			if (!(element instanceof HTMLCanvasElement))
 				throw new Error("Host canvas missing");
+			const canvas = element;
 			const gl = canvas.getContext("webgl2");
 			if (!gl) throw new Error("No active WebGL 2 renderer");
 			const ext = gl.getExtension("WEBGL_debug_renderer_info");
