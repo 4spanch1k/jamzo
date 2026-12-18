@@ -14,6 +14,7 @@ import {
 	groupStaticBoxes,
 	lampMap,
 } from "./tower-architecture";
+import { towerFeedback } from "./tower-feedback";
 import type { Language } from "../locale";
 
 const teams = ["blue", "red", "yellow", "green"] as const;
@@ -32,6 +33,7 @@ const copy = {
 		finished: "Раунд завершён",
 		inactive: "Нет команды",
 		perfect: "Точно!",
+		dropping: "Сброс",
 		trim: "Край срезан",
 		miss: "Промах",
 		fallback: "3D недоступно. Счёт команд обновляется.",
@@ -44,6 +46,7 @@ const copy = {
 		finished: "Раунд аяқталды",
 		inactive: "Команда жоқ",
 		perfect: "Дәл түсті!",
+		dropping: "Түсуде",
 		trim: "Шеті кесілді",
 		miss: "Мүлт кетті",
 		fallback: "3D қолжетімсіз. Командалардың есебі жаңарып тұр.",
@@ -56,6 +59,7 @@ const copy = {
 		finished: "Round over",
 		inactive: "No team",
 		perfect: "Perfect!",
+		dropping: "Dropping",
 		trim: "Trimmed",
 		miss: "Missed",
 		fallback: "3D is unavailable. Team scores still update.",
@@ -292,6 +296,21 @@ const pad = material("#253250", 0.27, 0.63);
 const asphaltMark = new T.MeshBasicMaterial({ color: "#eab578" });
 const foundationEdge = material("#455371", 0.37, 0.43);
 
+/** Construction survey marks: one draw, 16 top-facing triangles, no texture. */
+function landingBrackets() {
+	const v: number[] = [];
+	function rect(ax: number, az: number, bx: number, bz: number) {
+		const l = Math.min(ax, bx), r = Math.max(ax, bx);
+		const n = Math.min(az, bz), f = Math.max(az, bz);
+		v.push(l,0,n, l,0,f, r,0,f, l,0,n, r,0,f, r,0,n);
+	}
+	for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+		rect(sx * .5, sz * .5, sx * .29, sz * .469);
+		rect(sx * .5, sz * .469, sx * .469, sz * .29);
+	}
+	return new T.BufferGeometry().setAttribute("position", new T.Float32BufferAttribute(v, 3));
+}
+
 function site(
 	scene: T.Scene,
 	deck: T.Material,
@@ -394,8 +413,7 @@ function site(
 		depthWrite: false,
 		opacity: 0.7,
 	});
-	const pulse = new T.Mesh(new T.TorusGeometry(1, 0.018, 6, 48), pulseMaterial);
-	pulse.rotation.x = -Math.PI / 2;
+	const pulse = new T.Mesh(landingBrackets(), pulseMaterial);
 	root.add(pulse);
 	const crane = newCrane(root);
 	return {
@@ -855,10 +873,12 @@ function animateSite(
 	}
 	pulse.visible = !!last && last.kind !== "miss" && age < 0.54 && !calm;
 	if (pulse.visible && top) {
-		const radius = 0.63 * Math.max(top.width, top.depth) + age * 2.2;
+		// Trace the actual kept roof, not a generic circle around the whole tower.
+		const ease = Math.min(1, age / 0.54);
+		const pad = .16 + (1 - (1 - ease) ** 2) * .55;
 		pulse.position.set(top.x, roof + 0.052, top.z);
-		pulse.scale.setScalar(radius);
-		pulseMaterial.opacity = 0.58 * (1 - age / 0.54);
+		pulse.scale.set(top.width + pad, 1, top.depth + pad);
+		pulseMaterial.opacity = .94 * (1 - ease * ease);
 	}
 	let n = standing;
 	for (const model of [held, debris]) {
@@ -1099,16 +1119,12 @@ export default function TowerRush({ room, language, seconds }: TowerProps) {
 			<ul className="tower-score">
 				{teams.map((team, i) => {
 					const c = state?.towers[team];
-					const result =
-						c?.last && state && state.now - c.last.at < 950
-							? c.last.kind
-							: undefined;
-					const height = c ? c.floors.length - 1 : 0;
+					const { cue, height, progress } = towerFeedback(c, state?.now ?? 0, state?.targetFloors ?? 1);
 					return (
 						<li
 							key={team}
 							data-team={team}
-							data-result={result}
+							data-result={cue}
 							data-active={c?.active || undefined}
 						>
 							<div className="tower-stat-line">
@@ -1116,12 +1132,16 @@ export default function TowerRush({ room, language, seconds }: TowerProps) {
 								<b>{height}</b>
 							</div>
 							<small>
-								{result
-									? strings[result]
-									: c?.active
-										? strings.floors
-										: strings.inactive}
+								{cue !== "idle" && cue !== "inactive" && (
+									<svg className="tower-outcome-icon" aria-hidden="true" viewBox="0 0 16 16">
+										<path d={cue === "perfect" ? "m2 8 4 4 8-8" : cue === "trim" ? "M2 4h12L9 12H2zM8 4l-4 8" : cue === "dropping" ? "M8 2v10m-5-5 5 5 5-5" : "m3 3 10 10M13 3 3 13"} />
+									</svg>
+								)}
+								{cue === "idle" ? strings.floors : strings[cue]}
 							</small>
+							<div className="tower-ruler" aria-hidden="true">
+								<i style={{ transform: `scaleX(${progress})` }} />
+							</div>
 						</li>
 					);
 				})}
@@ -1171,7 +1191,13 @@ const styles = `
 .tower-stat-line { display:flex; align-items:baseline; justify-content:space-between; gap:.2em; color:var(--team); }
 .tower-stat-line span { font-size:clamp(.63rem,1.52vw,1.23rem); font-weight:750; min-width:0; overflow-wrap:anywhere; }
 .tower-stat-line b { font-size:clamp(1rem,3.2vw,2.4rem); line-height:1.1; }
-.tower-score small {display:block; font-size:clamp(.58rem,1.12vw,.92rem); color:#d4dceb; }
+.tower-score small {display:flex; align-items:center; gap:.32em; min-height:1.35em; font-size:clamp(.65rem,1.3vw,1.02rem); color:#d4dceb; }
+.tower-outcome-icon {flex:none; width:.9em; height:.9em; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round;}
+.tower-ruler {position:relative; height:3px; margin-top:.28rem; background:#3c4960; border-radius:2px; overflow:hidden;}
+.tower-ruler i {display:block; height:100%; background:var(--team); transform-origin:left; transition:transform 180ms ease-out;}
+.tower-score [data-result="miss"] small {color:#ffb5a6;}
+.tower-score [data-result="trim"] small {color:#f8e1c4;}
+@media(prefers-reduced-motion:reduce){.tower-ruler i{transition:none;}}
 .tower-score [data-result="perfect"] { background:#26334a; }
 .tower-score [data-result="perfect"] small { color:#ffda88; font-weight:750; }
 .tower-webgl {
