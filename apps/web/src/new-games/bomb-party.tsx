@@ -11,10 +11,10 @@ type Room = {
 type StageProps = { room: Room; language: Language; seconds: number };
 
 const colors = {
-	blue: 0x5c8cfa,
-	red: 0xfa6eac,
-	yellow: 0xffca58,
-	green: 0x62dfb5,
+	blue: 0x296df4,
+	red: 0xe54779,
+	yellow: 0xffaa25,
+	green: 0x20c69e,
 };
 const tints = {
 	blue: "#9ac4ff",
@@ -113,33 +113,40 @@ function gumdropStage(
 		renderer = new T.WebGLRenderer({
 			antialias: true,
 			alpha: false,
-			powerPreference: "low-power",
+			powerPreference: "high-performance",
 		});
 	} catch {
 		fail();
 		return;
 	}
-	renderer.setPixelRatio(Math.min(devicePixelRatio, 1.45));
+	const nativeScale = Math.min(devicePixelRatio, 1.5);
+	let scale = nativeScale;
+	renderer.setPixelRatio(scale);
 	renderer.toneMapping = T.ACESFilmicToneMapping;
-	renderer.toneMappingExposure = 1.16;
+	renderer.toneMappingExposure = 1.06;
 	renderer.domElement.setAttribute("aria-hidden", "true");
 	node.append(renderer.domElement);
 
 	const scene = new T.Scene();
-	scene.background = new T.Color(0xb46bca);
-	scene.fog = new T.Fog(0xc27acf, 23, 49);
+	scene.background = new T.Color(0x302844);
+	const midway = new T.TextureLoader().load("/bomb-party/midway.webp", () => {
+		midway.colorSpace = T.SRGBColorSpace;
+		scene.background = midway;
+		resize();
+	});
+	scene.fog = new T.Fog(0x572f5d, 25, 54);
 	const camera = new T.PerspectiveCamera(32, 1, 0.2, 70);
 	const aim = new T.Vector3(0, 1.3, 0);
 	camera.position.set(0, 8.8, 17.8);
 	camera.lookAt(aim);
-	scene.add(new T.HemisphereLight(0xfff4e2, 0xa879e6, 2.25));
-	const main = new T.DirectionalLight(0xffe0bf, 3.6);
+	scene.add(new T.HemisphereLight(0xffedcf, 0x512c91, 1.55));
+	const main = new T.DirectionalLight(0xffdab5, 3.25);
 	main.position.set(-7, 10, 7);
-	const rim = new T.DirectionalLight(0xd3e8ff, 2.5);
+	const rim = new T.DirectionalLight(0x53deef, 2.8);
 	rim.position.set(6, 4, -8);
 	scene.add(main, rim);
 
-	const orb = new T.SphereGeometry(1, 22, 14);
+	const orb = new T.SphereGeometry(1, 16, 10);
 	const disc = new T.CylinderGeometry(1, 1, 1, 80);
 	const makeDisc = (
 		surface: T.Material,
@@ -149,22 +156,23 @@ function gumdropStage(
 	) => {
 		part(scene, disc, surface, 0, y, 0).scale.set(radius, depth, radius);
 	};
-	makeDisc(material(0x8a44b2, 0.64), 37, 0.16, -0.56);
-	makeDisc(material(0x642f93), 5.45, 0.45, -0.3);
-	makeDisc(material(0xe3549e), 5.41, 0.25, -0.02);
-	makeDisc(material(0xffabdb, 0.6), 5.26, 0.16, 0.17);
-	makeDisc(material(0xca69b9, 0.66), 3.38, 0.08, 0.27);
+	// Base and risers are real geometry; only the distant midway is photographic.
+	makeDisc(material(0x281529, 0.7), 5.58, 0.42, -0.63);
+	makeDisc(material(0x422044), 5.45, 0.45, -0.3);
+	makeDisc(material(0x885039), 5.41, 0.25, -0.02);
+	makeDisc(material(0xc47894, 0.6), 5.26, 0.16, 0.17);
+	makeDisc(material(0x884a74, 0.66), 3.38, 0.08, 0.27);
 	part(
 		scene,
 		new T.ShapeGeometry(starShape(1.78, 0.51)),
-		material(0xb762af),
+		material(0xaa6687),
 		0,
 		0.311,
 	).rotation.x = -Math.PI / 2;
 	const glow = new T.MeshBasicMaterial({ color: 0xb4ffe2 });
 	const candy = new T.MeshPhysicalMaterial({
-		color: 0xfc80c0,
-		roughness: 0.28,
+		color: 0xcf5884,
+		roughness: 0.33,
 		clearcoat: 0.65,
 	});
 	for (const [r, y, s] of [
@@ -176,17 +184,30 @@ function gumdropStage(
 			Math.PI / 2;
 	}
 
-	const archShape = new T.TorusGeometry(6.9, 0.5, 18, 72, Math.PI);
+	const archShape = new T.TorusGeometry(6.9, 0.26, 10, 64, Math.PI);
 	part(scene, archShape, candy, 0, -0.4, -5);
 	part(
 		scene,
-		new T.TorusGeometry(6.9, 0.079, 10, 72, Math.PI),
+		new T.TorusGeometry(6.9, 0.032, 6, 64, Math.PI),
 		glow,
 		0,
 		-0.4,
-		-4.51,
+		-4.75,
 	);
-	const pebble = material(0xffdda3);
+
+	const archLamps = new T.InstancedMesh(
+		orb,
+		new T.MeshBasicMaterial({ color: 0xffd18c }),
+		31,
+	);
+	const lampMatrix = new T.Matrix4().makeScale(0.071, 0.071, 0.071);
+	for (let i = 0; i < archLamps.count; i++) {
+		const a = (Math.PI * (i + 0.5)) / archLamps.count;
+		lampMatrix.setPosition(6.9 * Math.cos(a), 6.9 * Math.sin(a) - 0.4, -4.738);
+		archLamps.setMatrixAt(i, lampMatrix);
+	}
+	scene.add(archLamps);
+	const pebble = material(0xe8bd86);
 	for (const x of [-6.6, 6.6]) {
 		part(scene, disc, material(0x8767d2), x, 0.12, -2.7).scale.set(
 			1.16,
@@ -262,14 +283,41 @@ function gumdropStage(
 	const off = material(0xa089b4, 0.66);
 	const badgeShape = new T.ShapeGeometry(starShape(0.125, 0.45));
 	const avatarCount = 14;
-	const contestants = Array.from({ length: avatarCount }, () => {
+	const trim = material(0xffca89, 0.4);
+	const rose = material(0xe98f9f, 0.62);
+	const earShape = new T.SphereGeometry(1, 12, 8);
+	const crown = new T.ConeGeometry(0.123, 0.24, 5);
+	const contestants = Array.from({ length: avatarCount }, (_, index) => {
 		const root = new T.Group();
 		root.visible = false;
-		scene.add(root);
+		// These transform rigs feed a few instanced draws rather than one draw per toy detail.
 		part(root, footShadow, shade, 0, -0.004).rotation.x = -Math.PI / 2;
 		const actor = new T.Group();
 		root.add(actor);
 		const body = part(actor, casing, suits.red, 0, 0.81);
+		// Sewn-on ears, a party crown or a double topknot identify each toy at a distance.
+		for (const side of [-1, 1]) {
+			if (index % 3 === 1) {
+				const point = part(actor, crown, trim, side * 0.19, 1.47, 0.025);
+				point.rotation.z = -side * 0.16;
+			} else {
+				const ear = part(
+					actor,
+					earShape,
+					trim,
+					side * (index % 3 === 0 ? 0.29 : 0.21),
+					1.44,
+					0.01,
+				);
+				ear.scale.set(0.105, index % 3 === 0 ? 0.21 : 0.12, 0.09);
+				ear.rotation.z = -side * 0.41;
+			}
+			part(actor, eye, rose, 0.294 * side, 0.96, 0.397).scale.set(
+				0.072,
+				0.045,
+				0.038,
+			);
+		}
 		const feet = [-1, 1].map((i) => {
 			const foot = part(actor, orb, white, 0.24 * i, 0.132, 0.14);
 			foot.scale.set(0.21, 0.14, 0.31);
@@ -305,6 +353,53 @@ function gumdropStage(
 		return { root, actor, body, feet, arms, face, grin, surprised };
 	});
 
+	// All avatars share geometry. Bucket standard pieces by shape, preserve tint via instanceColor.
+	const groups = new Map<
+		T.BufferGeometry,
+		{
+			parts: { source: T.Mesh; visibleParent: T.Object3D }[];
+			batch: T.InstancedMesh;
+		}
+	>();
+	for (const avatar of contestants)
+		avatar.root.traverse((object) => {
+			if (!(object instanceof T.Mesh)) return;
+			const key = object.geometry as T.BufferGeometry;
+			let bucket = groups.get(key);
+			if (!bucket) {
+				const source = object.material as T.MeshStandardMaterial;
+				const surface = key === footShadow ? shade : source.clone();
+				if (surface instanceof T.MeshStandardMaterial)
+					surface.color.set(0xffffff);
+				const batch = new T.InstancedMesh(key, surface, avatarCount * 14);
+				batch.instanceMatrix.setUsage(T.DynamicDrawUsage);
+				batch.frustumCulled = false;
+				batch.count = 0;
+				scene.add(batch);
+				bucket = { parts: [], batch };
+				groups.set(key, bucket);
+			}
+			bucket.parts.push({ source: object, visibleParent: avatar.root });
+		});
+	function pose() {
+		for (const avatar of contestants)
+			if (avatar.root.visible) avatar.root.updateMatrixWorld(true);
+		for (const { parts, batch } of groups.values()) {
+			let used = 0;
+			for (const { source, visibleParent } of parts) {
+				if (!visibleParent.visible || !source.visible) continue;
+				batch.setMatrixAt(used, source.matrixWorld);
+				batch.setColorAt(
+					used,
+					(source.material as T.MeshStandardMaterial).color,
+				);
+				used++;
+			}
+			batch.count = used;
+			batch.instanceMatrix.needsUpdate = true;
+			if (batch.instanceColor) batch.instanceColor.needsUpdate = true;
+		}
+	}
 	const star = new T.Group();
 	const shell = new T.ExtrudeGeometry(starShape(0.69, 0.6), {
 		depth: 0.17,
@@ -388,6 +483,9 @@ function gumdropStage(
 	scene.add(footlight);
 	const positions = new Map<string, T.Vector3>();
 	let displayed: BombPartyState | undefined;
+	let smoothedMs = 16.7,
+		slowFrames = 0,
+		fastFrames = 0;
 	let changedAt = 0,
 		previous = 0,
 		raf = 0,
@@ -458,6 +556,12 @@ function gumdropStage(
 			height = node.clientHeight;
 		if (!width || !height) return;
 		camera.aspect = width / height;
+		if (midway.image?.width) {
+			const imageAspect = midway.image.width / midway.image.height;
+			const factor = camera.aspect / imageAspect;
+			midway.repeat.set(Math.min(1, factor), Math.min(1, 1 / factor));
+			midway.offset.set((1 - midway.repeat.x) / 2, (1 - midway.repeat.y) / 2);
+		}
 		camera.fov = T.MathUtils.clamp(39 / camera.aspect, 33, 56);
 		camera.updateProjectionMatrix();
 		renderer.setSize(width, height, false);
@@ -477,7 +581,23 @@ function gumdropStage(
 			dirty = true;
 		}
 		const quiet = reduced.matches;
-		if (!dirty && (quiet || now - previous < 34)) return;
+		if (!dirty && (quiet || document.hidden)) return;
+		if (!quiet && previous && now - previous < 250) {
+			smoothedMs += (now - previous - smoothedMs) * 0.07;
+			slowFrames = smoothedMs > 21 ? slowFrames + 1 : 0;
+			fastFrames = smoothedMs < 17.5 ? fastFrames + 1 : 0;
+			const next =
+				slowFrames >= 36
+					? Math.max(0.72, scale * 0.86)
+					: fastFrames >= 240
+						? Math.min(nativeScale, scale * 1.08)
+						: scale;
+			if (next !== scale) {
+				scale = next;
+				renderer.setPixelRatio(scale);
+				slowFrames = fastFrames = 0;
+			}
+		}
 		dirty = false;
 		previous = now;
 		const t = quiet ? 0 : now / 1000;
@@ -542,6 +662,7 @@ function gumdropStage(
 			});
 			pieces.instanceMatrix.needsUpdate = true;
 		}
+		pose();
 		renderer.render(scene, camera);
 	}
 	function stdSize(age: number, i: number) {
@@ -567,7 +688,13 @@ function gumdropStage(
 				materials.add(m);
 			if (object instanceof T.InstancedMesh) object.dispose();
 		});
+		for (const avatar of contestants)
+			avatar.root.traverse((object) => {
+				if (object instanceof T.Mesh)
+					materials.add(object.material as T.Material);
+			});
 		for (const m of [...Object.values(suits), off]) materials.add(m);
+		midway.dispose();
 		for (const g of geometry) g.dispose();
 		for (const m of materials) m.dispose();
 		shadowTexture.dispose();
@@ -626,7 +753,7 @@ export default function BombPartyStage({ room, language }: StageProps) {
         .bp-world { position:absolute; inset:0; }
         .bp-world canvas { display:block; width:100%; height:100%; }
         .bp-framing { position:absolute; inset:0; pointer-events:none;
-          background:linear-gradient(180deg,#351847b5 0%,transparent 32%,transparent 71%,#291139cd 100%); }
+          background:linear-gradient(180deg,#130e32a8 0%,transparent 29%,transparent 73%,#130d25ef 100%); }
         .bp-top,.bp-bottom { position:absolute; inset-inline:clamp(14px,3.1cqw,48px); display:flex; justify-content:space-between; align-items:flex-start; gap:12px; }
         .bp-top { top:clamp(16px,3cqw,38px); }
         .bp-top h2 { color:#fff6fe; margin:0; font-family:inherit; font-size:clamp(24px,6.1cqw,76px); font-weight:950; line-height:.90; letter-spacing:-.04em; text-shadow:0 4px 0 #9f4d87,0 12px 23px #54266393; }
