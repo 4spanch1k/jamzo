@@ -442,14 +442,14 @@ function addCity(scene: T.Scene) {
 		backdropMap.wrapT = T.RepeatWrapping;
 		backdropMap.repeat.y = 7;
 	}
-	const wall = new T.MeshStandardMaterial({
+	// Distant planar facades have constant normals. Vertex lighting retains the
+	// reflections baked into their atlas without a costly per-fragment PBR pass.
+	const wall = new T.MeshLambertMaterial({
 		color: "#8c98bd",
 		map: backdropMap,
 		emissiveMap: backdropMap,
 		emissive: "#809ed4",
 		emissiveIntensity: 0.26,
-		metalness: 0.13,
-		roughness: 0.65,
 	});
 	const roofs = material("#394777", 0.28, 0.57);
 	const city = new T.InstancedMesh(
@@ -804,12 +804,21 @@ function createStage(
 		// Cap only idle views. During a live round aim for every display refresh.
 		// A small drawing buffer is preferable to lost input cues; all labels stay native CSS.
 		const gap = now - lastRender;
-		if (active && lastRender && gap > 0 && gap < 300) {
-			slowSamples = gap > 23 ? slowSamples + 1 : Math.max(0, slowSamples - 1);
+		if (active && lastRender && gap > 0 && gap < 1600) {
+			// Count severe frames too: 300+ ms used to be excluded entirely, preventing
+			// recovery on software WebGL and on overwhelmed integrated GPUs. Require
+			// multiple misses; one dropped frame after tab focus is not a downscale.
+			slowSamples =
+				gap > 23
+					? slowSamples + (gap > 55 ? 3 : 1)
+					: Math.max(0, slowSamples - 1);
 			fastSamples = gap < 18 ? fastSamples + 1 : 0;
 			const next =
-				slowSamples >= 12
-					? Math.max(0.68, quality - 0.12)
+				slowSamples >= 10
+					? Math.max(
+							gap > 55 || quality < 0.7 ? 0.6 : 0.7,
+							quality - (gap > 55 ? 0.18 : 0.1),
+						)
 					: fastSamples >= 185
 						? Math.min(1, quality + 0.08)
 						: quality;

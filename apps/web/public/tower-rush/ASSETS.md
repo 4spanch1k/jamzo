@@ -1,3 +1,7 @@
 ## Foothills blue hour
 
-Original image generated for JAMZO (December 2026), depicting an imagined distant Almaty skyline and foothills during blue hour. It is not a photograph of a known development. Used only for the far environment; all playable buildings, cranes, street furniture, city geometry and blocks are rendered by Three.js. The facade atlas is hand-authored procedurally, with no third-party inputs.
+Original image generated for JAMZO (December 2026), depicting an imagined distant Almaty skyline and foothills during blue hour. It is not a photograph of a known development. Used only for the far environment; all playable buildings, cranes, street furniture, city geometry and blocks are rendered by Three.js. The roof, service vents, trim and fallback glazing atlas are authored procedurally.
+
+## Atelier curtain wall
+
+Original generated architectural material for JAMZO (December 2026). The single orthographic storey contains warm office interiors, blinds and city reflections, but no branded or identifiable real-world property. It is cropped separately for each tower and used as a wall albedo texture on geometric floor modules, not as a sprite, scene background or gameplay screenshot.

@@ -37,6 +37,19 @@ export function officeModule() {
 	return geometry;
 }
 
+// Shared local albedo strip; each team uses a different set of bays. The geometric
+// atlas is usable immediately and is also the offline fallback if decode fails.
+let facadeStrip: Promise<HTMLImageElement> | undefined;
+function loadGlass() {
+	if (!facadeStrip)
+		facadeStrip = new Promise<HTMLImageElement>((resolve, reject) => {
+			const img = new Image();
+			img.onload = () => resolve(img);
+			img.onerror = () => reject(new Error("Tower curtain wall unavailable"));
+			img.src = "/tower-rush/atelier-curtain-wall.webp";
+		});
+	return facadeStrip;
+}
 export function officeAtlas(tone: string, seed: number) {
 	let n = seed >>> 0;
 	const random = () => {
@@ -130,6 +143,31 @@ export function officeAtlas(tone: string, seed: number) {
 	const tex = new T.CanvasTexture(frame);
 	tex.colorSpace = T.SRGBColorSpace;
 	tex.anisotropy = 2;
+	let disposed = false;
+	tex.addEventListener("dispose", () => {
+		disposed = true;
+	});
+	void loadGlass()
+		.then((photo) => {
+			if (disposed) return;
+			const bay = photo.width / 14;
+			const startBay = (Math.floor((seed - 590) / 73) * 2) % 7;
+			g.drawImage(
+				photo,
+				startBay * bay,
+				0,
+				7 * bay,
+				photo.height,
+				0,
+				0,
+				512,
+				128,
+			);
+			tex.needsUpdate = true;
+		})
+		.catch(() => {
+			/* The procedurally shaded glass remains available. */
+		});
 	return tex;
 }
 export function groupStaticBoxes(root: T.Object3D, geometry: T.BufferGeometry) {
