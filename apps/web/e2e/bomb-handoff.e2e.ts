@@ -1,5 +1,7 @@
 import { expect, test } from "@playwright/test";
 
+import { captureBombStage, joinBombLobby } from "./bomb-fixture";
+
 test("four controllers broadcast who passed and who was eliminated without a visible fuse", async ({
 	browser,
 }, info) => {
@@ -38,15 +40,8 @@ test("four controllers broadcast who passed and who was eliminated without a vis
 		await expect(host).toHaveURL(/\/host\/[A-Z2-9]{6}$/);
 		const code = host.url().slice(-6);
 		await host.getByLabel("Room game").selectOption("bomb-party");
-		await Promise.all(
-			phones.map(async (phone, i) => {
-				await phone.goto(`/join/${code}`);
-				await phone.getByLabel("Language").selectOption("en");
-				await phone.getByLabel("Your name").fill(names[i]);
-				await phone.getByRole("button", { name: "Join", exact: true }).tap();
-				await expect(phone.locator(".catalog-controller")).toBeVisible();
-			}),
-		);
+		await Promise.all(phones.map((phone, i) => joinBombLobby(phone, code, names[i])));
+		await host.bringToFront();
 		await expect(
 			host.getByRole("heading", { name: "Players · 4" }),
 		).toBeVisible();
@@ -90,12 +85,17 @@ test("four controllers broadcast who passed and who was eliminated without a vis
 		await expect(current).toHaveText(names[to]);
 		await expect(host.locator(".clock")).toHaveText(code);
 		const handoff = info.outputPath("handoff.jpg");
-		await stage.screenshot({ path: handoff, quality: 88, type: "jpeg" });
+		await captureBombStage(host, stage, handoff);
 		await info.attach("handoff", { path: handoff, contentType: "image/jpeg" });
 		expect(await nextPop).toEqual(["Pop! Out this round", names[to]]);
 		await expect(
 			phones[to].getByText("Watch this round", { exact: true }),
 		).toBeVisible();
+		const phoneCapture = info.outputPath("spectator-phone.png");
+		await phones[to].bringToFront();
+		await phones[to].screenshot({ path: phoneCapture, style: ".catalog-controller > p:not([role]) { visibility: hidden !important }" });
+		await info.attach("eliminated-phone", { path: phoneCapture, contentType: "image/png" });
+		await host.bringToFront();
 		await expect(
 			host.getByRole("heading", { name: "Round finished", exact: true }),
 		).toBeVisible({ timeout: 34_000 });
