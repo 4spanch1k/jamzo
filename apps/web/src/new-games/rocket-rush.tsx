@@ -838,6 +838,59 @@ function mountScene(
 	scene.add(exhaust.mesh);
 	const reflect = glasshouseReflectance(),
 		hullMap = rocketLiveries(colors, crewNames);
+	// One dynamic instance per burning vehicle. The white hot core uses normal
+	// blending; the coloured additive shell can share a separate draw for all crews.
+	const hot = new T.MeshBasicMaterial({
+		color: 0xfff2b3,
+		transparent: true,
+		opacity: 0.94,
+		depthWrite: false,
+	});
+	const fire = new T.MeshBasicMaterial({
+		color: 0xffffff,
+		transparent: true,
+		opacity: 0.68,
+		blending: T.AdditiveBlending,
+		depthWrite: false,
+		side: T.DoubleSide,
+		forceSinglePass: true,
+	});
+	const plumeColors = [0x64d7ff, 0xff7652, 0xffcd48, 0x55e7ab].map(
+		(hex) => new T.Color(hex),
+	);
+	const plume = (profile: number[][], material: T.Material) => {
+		const geometry = new T.LatheGeometry(
+			profile.map(([y, r]) => new T.Vector2(r, y)),
+			24,
+		);
+		const batch = new T.InstancedMesh(geometry, material, teams.length);
+		batch.frustumCulled = false;
+		batch.instanceMatrix.setUsage(T.DynamicDrawUsage);
+		scene.add(batch);
+		return batch;
+	};
+	const cores = plume(
+		[
+			[-2.6, 0.015],
+			[-1.3, 0.27],
+			[-0.48, 0.59],
+			[0.33, 0.68],
+		],
+		hot,
+	);
+	const jets = plume(
+		[
+			[-4.5, 0.015],
+			[-2.05, 0.33],
+			[-0.53, 0.77],
+			[0.32, 0.8],
+		],
+		fire,
+	);
+	jets.instanceMatrix = cores.instanceMatrix;
+	let previousBurnMask = 0;
+	for (let i = 0; i < teams.length; i++) jets.setColorAt(i, plumeColors[i]);
+	jets.instanceColor?.setUsage(T.DynamicDrawUsage);
 	const rockets = teams.map((_team, i) => {
 		const craft = makeRocket(i, reflect, hullMap);
 		craft.scale.setScalar(1.12);
@@ -845,47 +898,10 @@ function mountScene(
 		scene.add(craft);
 		const flame = new T.Group();
 		craft.add(flame);
-		const hot = new T.MeshBasicMaterial({
-			color: 0xfff2b3,
-			transparent: true,
-			opacity: 0.94,
-			depthWrite: false,
-		});
-		const fire = new T.MeshBasicMaterial({
-			color:
-				i === 0 ? 0x64d7ff : i === 1 ? 0xff7652 : i === 2 ? 0xffcd48 : 0x55e7ab,
-			transparent: true,
-			opacity: 0.68,
-			blending: T.AdditiveBlending,
-			depthWrite: false,
-			side: T.DoubleSide,
-			// Addition is order-independent; draw both faces in one pass.
-			forceSinglePass: true,
-		});
-		latch(
-			flame,
-			[
-				[-2.6, 0.015],
-				[-1.3, 0.27],
-				[-0.48, 0.59],
-				[0.33, 0.68],
-			],
-			hot,
-		);
-		latch(
-			flame,
-			[
-				[-4.5, 0.015],
-				[-2.05, 0.33],
-				[-0.53, 0.77],
-				[0.32, 0.8],
-			],
-			fire,
-		);
 		const glow = new T.Sprite(
 			new T.SpriteMaterial({
 				map: glowTex,
-				color: fire.color,
+				color: plumeColors[i],
 				opacity: 0.71,
 				blending: T.AdditiveBlending,
 				depthWrite: false,
@@ -1016,7 +1032,9 @@ function mountScene(
 		fog.color.lerpColors(lightOne, lightTwo, easedLead);
 		fog.density = 0.0065 - easedLead * 0.004;
 		cloudLayer.mesh.visible = easedLead > 0.065 && easedLead < 0.63;
-		let puffCount = 0;
+		let puffCount = 0,
+			burning = 0,
+			burnMask = 0;
 		ground.visible = easedLead < 0.22;
 		for (let i = 0; i < 4; i++) {
 			const entry = rockets[i],
@@ -1037,6 +1055,11 @@ function mountScene(
 				(0.48 + 0.95 * power) *
 				(reduced ? 1 : 1 + 0.07 * Math.sin(elapsed * 14 + i));
 			if (!burn) continue;
+			entry.flame.updateWorldMatrix(true, false);
+			cores.setMatrixAt(burning, entry.flame.matrixWorld);
+			burnMask |= 1 << i;
+			jets.setColorAt(burning, plumeColors[i]);
+			burning++;
 			for (let j = 0; j < 12; j++) {
 				const a = (elapsed * (reduced ? 0.2 : 0.48) + j / 12 + i * 0.17) % 1;
 				const spread = a * a * (lift < 6 ? 3.18 : 1.13),
@@ -1059,6 +1082,14 @@ function mountScene(
 				puffCount++;
 			}
 		}
+		cores.count = jets.count = burning;
+		cores.visible = jets.visible = burning > 0;
+		if (burning) {
+			cores.instanceMatrix.needsUpdate = true;
+			if (jets.instanceColor && burnMask !== previousBurnMask)
+				jets.instanceColor.needsUpdate = true;
+		}
+		previousBurnMask = burnMask;
 		exhaust.mesh.visible = puffCount > 0;
 		exhaust.geo.instanceCount = puffCount;
 		if (puffCount) {
