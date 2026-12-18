@@ -6,6 +6,14 @@ import {
 	type TowerState,
 	towerSwing,
 } from "../../../../games/tower-rush/src/index";
+import {
+	officeModule,
+	officeAtlas,
+	floorContactMap,
+	roadSurface,
+	groupStaticBoxes,
+	lampMap,
+} from "./tower-architecture";
 import type { Language } from "../locale";
 
 const teams = ["blue", "red", "yellow", "green"] as const;
@@ -176,17 +184,10 @@ function paintFacade(tone: string, seed: number, sign = false) {
 	return tex;
 }
 
-function assembleFloor(
-	parent: T.Object3D,
-	surfaces: T.Material[],
-	trim: T.Material,
-) {
-	const o = new T.Group();
-	box(o, surfaces, 0, 0.5, 0, 1, 0.95, 1);
-	box(o, trim, 0, 0.965, 0, 1.028, 0.055, 1.028);
-	box(o, trim, 0, 0.05, 0, 1.018, 0.05, 1.018);
-	parent.add(o);
-	return o;
+// Transform-only handles retain authoritative placement; all visible floors for a team
+// are submitted through a single instance buffer (including falling cut-offs).
+function floorHandle() {
+	return new T.Object3D();
 }
 
 function newCrane(parent: T.Group) {
@@ -245,7 +246,7 @@ function newCrane(parent: T.Group) {
 	parent.add(mast);
 	const swing = new T.Group();
 	parent.add(swing);
-	const truss = new T.InstancedMesh(unitBox, constructionGold, 33);
+	const truss = new T.InstancedMesh(unitBox, constructionGold, 40);
 	let bars = 0;
 	const start = -2.6,
 		end = 10.2;
@@ -266,6 +267,13 @@ function newCrane(parent: T.Group) {
 	}
 	for (const x of [-2.6, -0.2, 2.8, 5.8, 8.8, 10.2]) {
 		bars = beam(truss, bars, [x, 0.15, -0.31], [x, 0.15, 0.31], 0.072);
+	}
+	// Derrick head and tension stays form a proper peak over the lattice boom.
+	for (const z of [-0.27, 0.27]) {
+		bars = beam(truss, bars, [-0.49, 0.74, z], [0.35, 2.51, 0], 0.084);
+		bars = beam(truss, bars, [1.49, 0.74, z], [0.35, 2.51, 0], 0.084);
+		bars = beam(truss, bars, [0.35, 2.51, 0], [8.45, 0.77, z], 0.035);
+		bars = beam(truss, bars, [-2.49, 0.75, z], [0.35, 2.51, 0], 0.035);
 	}
 	truss.count = bars;
 	swing.add(truss);
@@ -293,7 +301,24 @@ function newCrane(parent: T.Group) {
 		0.029,
 	);
 	const hook = box(parent, constructionGold, 0, 0, 0, 0.31, 0.21, 0.3);
-	return { mast, swing, cable, hook, mastFoot, segmentHeight };
+	groupStaticBoxes(swing, unitBox);
+	const ropeGeo = new T.BufferGeometry();
+	ropeGeo.setAttribute(
+		"position",
+		new T.Float32BufferAttribute(
+			[
+				0, 1, 0, -0.39, 0, -0.39, 0, 1, 0, 0.39, 0, -0.39, 0, 1, 0, -0.39, 0,
+				0.39, 0, 1, 0, 0.39, 0, 0.39,
+			],
+			3,
+		),
+	);
+	const sling = new T.LineSegments(
+		ropeGeo,
+		new T.LineBasicMaterial({ color: "#edc690" }),
+	);
+	parent.add(sling);
+	return { mast, swing, cable, hook, sling, mastFoot, segmentHeight };
 }
 
 const pad = material("#253250", 0.27, 0.63);
@@ -307,18 +332,23 @@ function site(scene: T.Scene, index: number, x: number, z: number) {
 	const tone = new T.Color(tones[index]);
 	const deck = material("#36425e", 0.35, 0.46);
 	const signage = new T.MeshBasicMaterial({ color: tone });
-	const roof = material(tone.clone().multiplyScalar(0.62), 0.28, 0.57);
-	const map = paintFacade(tones[index], 590 + index * 73);
-	const glass = new T.MeshStandardMaterial({
-		color: "#d5edff",
-		roughness: 0.32,
-		metalness: 0.21,
+	const map = officeAtlas(tones[index], 590 + index * 73);
+	const facade = new T.MeshLambertMaterial({
+		color: "#e1e6e4",
 		map,
-		emissive: "#c7d8ff",
+		emissive: "#a7a3aa",
+		emissiveIntensity: 0.25,
 		emissiveMap: map,
-		emissiveIntensity: 0.48,
 	});
-	const faces = [glass, glass, roof, deck, glass, glass];
+	const modules = new T.InstancedMesh(
+		officeModule(),
+		facade,
+		displayLimits + 2,
+	);
+	modules.instanceMatrix.setUsage(T.DynamicDrawUsage);
+	modules.frustumCulled = false;
+	modules.count = 0;
+	root.add(modules);
 	box(root, pad, 0, 0.015, 0.12, 9.5, 0.14, 10);
 	box(root, foundationEdge, 0, 0.13, 0.25, 8.46, 0.23, 7.8);
 	box(root, deck, 0, 0.275, 0.25, 7.94, 0.15, 7.28);
@@ -342,11 +372,36 @@ function site(scene: T.Scene, index: number, x: number, z: number) {
 			marking.rotation.y = -0.8;
 		}
 	}
-	const floors = Array.from({ length: displayLimits }, () =>
-		assembleFloor(root, faces, deck),
+	// Site stores, steel stacks, safety rails and illuminated corner bollards ground each team.
+	box(root, foundationEdge, 3.15, 0.65, -2.46, 1.11, 0.88, 1.84);
+	box(root, deck, 3.15, 1.12, -2.46, 1.17, 0.12, 1.92);
+	box(root, signage, 3.15, 0.82, -1.53, 0.76, 0.17, 0.028);
+	for (let j = 0; j < 3; j++) {
+		box(root, foundationEdge, -3.13, 0.48 + j * 0.14, 2.18, 0.53, 0.12, 1.62);
+		box(root, asphaltMark, -3.13, 0.48 + j * 0.14, 2.18, 0.55, 0.13, 0.07);
+	}
+	for (let j = 0; j < 8; j++) {
+		const u = -3.6 + j;
+		box(root, foundationEdge, u, 0.55, 3.67, 0.06, 0.45, 0.06);
+		if (j < 7) box(root, asphaltMark, u + 0.5, 0.74, 3.67, 1, 0.039, 0.045);
+	}
+	const footShadow = new T.Mesh(
+		new T.PlaneGeometry(7.15, 7.15),
+		new T.MeshBasicMaterial({
+			map: floorContactMap(),
+			transparent: true,
+			depthWrite: false,
+			polygonOffset: true,
+			polygonOffsetFactor: -1,
+		}),
 	);
-	const held = assembleFloor(root, faces, signage);
-	const debris = assembleFloor(root, faces, signage);
+	footShadow.rotation.x = -Math.PI / 2;
+	footShadow.position.set(0.12, 0.355, 0.18);
+	root.add(footShadow);
+	groupStaticBoxes(root, unitBox);
+	const floors = Array.from({ length: displayLimits }, floorHandle);
+	const held = floorHandle(),
+		debris = floorHandle();
 	const pulseMaterial = new T.MeshBasicMaterial({
 		color: tone,
 		transparent: true,
@@ -357,53 +412,29 @@ function site(scene: T.Scene, index: number, x: number, z: number) {
 	pulse.rotation.x = -Math.PI / 2;
 	root.add(pulse);
 	const crane = newCrane(root);
-	return { root, floors, held, debris, pulse, pulseMaterial, crane };
+	return { root, floors, held, debris, modules, pulse, pulseMaterial, crane };
 }
 
+// Far photographic environment only: the crane rigs, skyline, streets, towers
+// and all moving parts are independent parallax geometry; no screenshot backdrop.
 function addSky(scene: T.Scene) {
+	const tex = new T.TextureLoader().load(
+		"/tower-rush/foothills-blue-hour.webp",
+	);
+	tex.colorSpace = T.SRGBColorSpace;
 	const sky = new T.Mesh(
-		new T.SphereGeometry(180, 48, 30),
-		new T.ShaderMaterial({
-			side: T.BackSide,
+		new T.PlaneGeometry(1, 1),
+		new T.MeshBasicMaterial({
+			map: tex,
+			toneMapped: false,
+			fog: false,
 			depthWrite: false,
-			uniforms: {
-				dusk: { value: new T.Color("#182e65") },
-				dusk2: { value: new T.Color("#4c5d98") },
-				amber: { value: new T.Color("#f49771") },
-				warm: { value: new T.Color("#ffc992") },
-			},
-			vertexShader: `
-				varying vec3 ray;
-				void main() {
-					ray = position;
-					gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0);
-				}`,
-			fragmentShader: `
-				varying vec3 ray;
-				uniform vec3 dusk;
-				uniform vec3 dusk2;
-				uniform vec3 amber;
-				uniform vec3 warm;
-				void main() {
-					vec3 n = normalize(ray);
-					float y = max(n.y+.11, 0.0);
-					float west = smoothstep(-.75,.7,-n.x);
-					vec3 sky = mix(dusk2, dusk, smoothstep(.12,.76,y));
-					sky = mix(sky, mix(dusk2,amber,west*.85+.1), 1.0-smoothstep(0.02,.33,y));
-					float sun = max(dot(n,normalize(vec3(-.56,.11,-.85))),0.);
-					sky += pow(sun,18.) * warm * .19;
-					sky += smoothstep(.99965,.99989,sun) * warm * 1.5;
-					gl_FragColor=vec4(sky,1.0);
-					#include <tonemapping_fragment>
-					#include <colorspace_fragment>
-				}`,
 		}),
 	);
 	sky.renderOrder = -5;
 	scene.add(sky);
 	return sky;
 }
-
 function addCity(scene: T.Scene) {
 	const rng = random(83038);
 	const backdropMap = paintFacade("#99a7dc", 3135);
@@ -444,14 +475,23 @@ function addCity(scene: T.Scene) {
 		);
 	}
 	scene.add(city);
-	const ground = material("#242f48", 0.35, 0.62);
+	const ground = material("#494751", 0.18, 0.84);
 	box(scene, ground, 0, -0.39, 7, 153, 0.6, 142);
-	const drive = material("#18283d", 0.22, 0.54);
+	const drive = new T.MeshLambertMaterial({
+		color: "#a0a3ae",
+		map: roadSurface(),
+	});
 	box(scene, drive, 0, -0.072, 8.5, 65, 0.05, 4.35);
 	const stripes = new T.MeshBasicMaterial({ color: "#8996af" });
 	box(scene, stripes, 0, -0.041, 6.16, 61, 0.01, 0.035);
 	for (let x = -29; x <= 29; x += 2.1)
 		box(scene, asphaltMark, x, -0.04, 8.43, 0.38, 0.012, 0.045);
+	// Pedestrian crossings and pavement joints carry scale, even from the high scoreboard camera.
+	for (const px of [-20, 20])
+		for (let k = 0; k < 9; k++)
+			box(scene, stripes, px, -0.038, 6.61 + k * 0.42, 0.95, 0.009, 0.18);
+	for (const z of [5.94, 10.76])
+		box(scene, foundationEdge, 0, -0.043, z, 63, 0.1, 0.27);
 	const pole = material("#39486c", 0.45, 0.44);
 	const lamp = new T.MeshBasicMaterial({ color: "#f8d99a" });
 	for (const x of [-24, -16, -7, 3, 12, 21]) {
@@ -461,9 +501,126 @@ function addCity(scene: T.Scene) {
 			box(scene, lamp, x, 2.62, z - 0.57, 0.22, 0.055, 0.25);
 		}
 	}
+	// Physical rooftop silhouettes interrupt the uniform perimeter of the blocks.
+	// All details, road markings and street furniture are statically instanced by material.
+	const brass = material("#a1a09a", 0.27, 0.65);
+	const towerGlass = material("#566e83", 0.16, 0.5);
+	for (let i = 0; i < 95; i++) {
+		const m = new T.Matrix4();
+		city.getMatrixAt(i, m);
+		const position = new T.Vector3(),
+			size = new T.Vector3();
+		m.decompose(position, new T.Quaternion(), size);
+		if (i % 3 === 0) {
+			box(
+				scene,
+				roofs,
+				position.x,
+				position.y + size.y * 0.5 + 0.09,
+				position.z,
+				size.x * 1.025,
+				0.18,
+				size.z * 1.025,
+			);
+			box(
+				scene,
+				brass,
+				position.x + 0.15,
+				position.y + size.y * 0.5 + 0.39,
+				position.z,
+				size.x * 0.49,
+				0.57,
+				size.z * 0.34,
+			);
+		}
+		if (i % 7 === 0) {
+			box(
+				scene,
+				towerGlass,
+				position.x,
+				position.y + size.y * 0.5 + 0.9,
+				position.z,
+				size.x * 0.64,
+				1.85,
+				size.z * 0.68,
+			);
+			box(
+				scene,
+				brass,
+				position.x + 0.16,
+				position.y + size.y * 0.5 + 2.7,
+				position.z,
+				0.055,
+				2.3,
+				0.055,
+			);
+		}
+	}
+	const bark = material("#443e40", 0, 0.9);
+	const treeGeometry = new T.IcosahedronGeometry(1, 1);
+	const leaves = new T.InstancedMesh(
+		treeGeometry,
+		new T.MeshLambertMaterial({ color: "#86957d", flatShading: true }),
+		96,
+	);
+	let leaf = 0;
+	for (let j = 0; j < 28; j++) {
+		const x = -37 + j * 2.7 + (rng() - 0.5) * 1.4,
+			z = -10 - rng() * 3,
+			h = 1.4 + rng() * 1.2;
+		box(scene, bark, x, h * 0.43, z, 0.11, h * 0.94, 0.12);
+		for (let l = 0; l < 3; l++) {
+			dummy.position.set(
+				x + (rng() - 0.5) * 0.7,
+				h + (l === 2 ? 0.42 : 0),
+				z + (rng() - 0.5) * 0.6,
+			);
+			dummy.rotation.set(0.3, rng() * 6, 0.1);
+			dummy.scale.set(
+				0.58 + rng() * 0.36,
+				0.85 + rng() * 0.52,
+				0.65 + rng() * 0.32,
+			);
+			dummy.updateMatrix();
+			leaves.setMatrixAt(leaf, dummy.matrix);
+			leaves.setColorAt(
+				leaf++,
+				new T.Color().setHSL(
+					0.19 + rng() * 0.08,
+					0.16 + rng() * 0.28,
+					0.22 + rng() * 0.24,
+				),
+			);
+		}
+	}
+	leaves.count = leaf;
+	scene.add(leaves);
+	const lightPool = new T.InstancedMesh(
+		new T.PlaneGeometry(1, 1),
+		new T.MeshBasicMaterial({
+			map: lampMap(),
+			transparent: true,
+			opacity: 0.44,
+			depthWrite: false,
+			blending: T.AdditiveBlending,
+		}),
+		12,
+	);
+	let pool = 0;
+	for (const x of [-24, -16, -7, 3, 12, 21])
+		for (const z of [-8.4, 11.3]) {
+			dummy.position.set(x, -0.03, z - 0.58);
+			dummy.rotation.set(-Math.PI / 2, 0, 0);
+			dummy.scale.set(3.4, 2.7, 1);
+			dummy.updateMatrix();
+			lightPool.setMatrixAt(pool++, dummy.matrix);
+		}
+	scene.add(lightPool);
+	// Instancing is per material and leaves the gameplay rigs mutable.
+	groupStaticBoxes(scene, unitBox);
 }
 
-function placeBlock(o: T.Group, block: TowerBlock, y: number) {
+function placeBlock(o: T.Object3D, block: TowerBlock, y: number) {
 	o.position.set(block.x, y, block.z);
 	o.scale.set(block.width, step, block.depth);
 }
@@ -497,7 +654,12 @@ function animateSite(
 			: null;
 	const rig = plot.crane;
 	const anchorY = roof + 3.68;
-	rig.mast.count = 16 * Math.max(1, Math.floor(anchorY / rig.segmentHeight));
+	const mastSections = Math.min(
+		14,
+		Math.max(1, Math.ceil((anchorY - 0.1) / rig.segmentHeight)),
+	);
+	rig.mast.count = 16 * mastSections;
+	rig.mast.scale.y = (anchorY - 0.1) / (mastSections * rig.segmentHeight);
 	rig.swing.position.set(rig.mastFoot.x, anchorY, rig.mastFoot.z);
 	const cableX = offered?.x ?? (top?.x ?? 0) + Math.cos(phase) * 2.4;
 	const cableZ = offered?.z ?? top?.z ?? 0;
@@ -520,13 +682,18 @@ function animateSite(
 	}
 	const lineB =
 		offered?.width && crane?.dropAt === null
-			? blockY + step + 0.15
+			? blockY + step + 0.72
 			: roof + 1.98;
 	rig.cable.visible = crane?.dropAt === null || !crane;
 	rig.hook.visible = rig.cable.visible;
 	rig.cable.position.set(cableX, (anchorY + 0.27 + lineB) * 0.5, cableZ);
 	rig.cable.scale.y = Math.max(0.07, anchorY + 0.27 - lineB);
 	rig.hook.position.set(cableX, lineB, cableZ);
+	rig.sling.visible = !!offered && rig.cable.visible;
+	if (offered && rig.sling.visible) {
+		rig.sling.position.set(cableX, blockY + step, cableZ);
+		rig.sling.scale.set(offered.width, 0.72, offered.depth);
+	}
 	const last = crane?.last;
 	const age = last
 		? Math.max(0, (clock - last.at) / 1000)
@@ -555,6 +722,21 @@ function animateSite(
 		pulse.scale.setScalar(radius);
 		pulseMaterial.opacity = 0.58 * (1 - age / 0.54);
 	}
+	let n = 0;
+	for (const model of floors) {
+		if (model.visible) {
+			model.updateMatrix();
+			plot.modules.setMatrixAt(n++, model.matrix);
+		}
+	}
+	for (const model of [held, debris]) {
+		if (model.visible) {
+			model.updateMatrix();
+			plot.modules.setMatrixAt(n++, model.matrix);
+		}
+	}
+	plot.modules.count = n;
+	plot.modules.instanceMatrix.needsUpdate = true;
 	return roof;
 }
 
@@ -568,13 +750,17 @@ function createStage(
 		powerPreference: "high-performance",
 	});
 	const scene = new T.Scene();
-	scene.fog = new T.FogExp2("#626798", 0.012);
+	scene.fog = new T.FogExp2("#8990a5", 0.008);
 	scene.background = new T.Color("#626798");
 	const camera = new T.PerspectiveCamera(43, 1, 0.2, 220);
 	gl.outputColorSpace = T.SRGBColorSpace;
 	gl.toneMapping = T.ACESFilmicToneMapping;
-	gl.toneMappingExposure = 1.22;
-	gl.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+	gl.toneMappingExposure = 1.11;
+	let quality = 1,
+		slowSamples = 0,
+		fastSamples = 0;
+	const nativeRatio = Math.min(window.devicePixelRatio || 1, 1.5);
+	gl.setPixelRatio(nativeRatio);
 	gl.domElement.setAttribute("aria-hidden", "true");
 	host.appendChild(gl.domElement);
 
@@ -583,9 +769,9 @@ function createStage(
 	const plots = teams.map((_, i) =>
 		site(scene, i, (i - 1.5) * 10.45, i === 1 || i === 2 ? -0.45 : 0.88),
 	);
-	const ambient = new T.HemisphereLight("#b1ceff", "#665068", 1.9);
+	const ambient = new T.HemisphereLight("#dce7ff", "#706264", 1.7);
 	scene.add(ambient);
-	const evening = new T.DirectionalLight("#ffca8e", 3.2);
+	const evening = new T.DirectionalLight("#ffae6e", 3.1);
 	evening.position.set(-20, 17, -13);
 	scene.add(evening);
 	const bounce = new T.DirectionalLight("#a3caff", 1.35);
@@ -612,7 +798,28 @@ function createStage(
 
 	function draw(now: number) {
 		fpsId = requestAnimationFrame(draw);
-		if ((!needsDraw && now - lastRender < 30) || document.hidden) return;
+		if (document.hidden) return;
+		const active = snapshot().state?.phase === "playing";
+		if (!active && !needsDraw && now - lastRender < 66) return;
+		// Cap only idle views. During a live round aim for every display refresh.
+		// A small drawing buffer is preferable to lost input cues; all labels stay native CSS.
+		const gap = now - lastRender;
+		if (active && lastRender && gap > 0 && gap < 300) {
+			slowSamples = gap > 23 ? slowSamples + 1 : Math.max(0, slowSamples - 1);
+			fastSamples = gap < 18 ? fastSamples + 1 : 0;
+			const next =
+				slowSamples >= 12
+					? Math.max(0.68, quality - 0.12)
+					: fastSamples >= 185
+						? Math.min(1, quality + 0.08)
+						: quality;
+			if (next !== quality) {
+				quality = next;
+				slowSamples = 0;
+				fastSamples = 0;
+				gl.setPixelRatio(nativeRatio * quality);
+			}
+		}
 		lastRender = now;
 		needsDraw = false;
 		const { state, receivedAt } = snapshot();
@@ -647,7 +854,13 @@ function createStage(
 		aim.set(0, 2.77 + (raise - 1) * 0.54, -1.2);
 		camera.lookAt(aim);
 		// Infinity sky follows the lens; its far side cannot cross the camera far plane.
-		sky.position.copy(camera.position);
+		sky.position.set(
+			camera.position.x * 0.8,
+			camera.position.y + 25,
+			camera.position.z - 133,
+		);
+		const skyWidth = Math.max(218, 130 * camera.aspect);
+		sky.scale.set(skyWidth, skyWidth / 1.777, 1);
 		gl.render(scene, camera);
 	}
 	draw(performance.now());
@@ -659,16 +872,21 @@ function createStage(
 			mats = new Set<T.Material>(),
 			maps = new Set<T.Texture>();
 		scene.traverse((item) => {
-			if (!(item instanceof T.Mesh)) return;
+			if (!(item instanceof T.Mesh || item instanceof T.LineSegments)) return;
 			if (item.geometry !== unitBox) geos.add(item.geometry);
 			if (item instanceof T.InstancedMesh) item.dispose();
 			for (const m of Array.isArray(item.material)
 				? item.material
 				: [item.material]) {
 				if (m !== pad && m !== asphaltMark && m !== foundationEdge) mats.add(m);
-				if (m instanceof T.MeshStandardMaterial) {
+				if (
+					m instanceof T.MeshStandardMaterial ||
+					m instanceof T.MeshLambertMaterial
+				) {
 					if (m.map) maps.add(m.map);
 					if (m.emissiveMap) maps.add(m.emissiveMap);
+				} else if (m instanceof T.MeshBasicMaterial && m.map) {
+					maps.add(m.map);
 				}
 			}
 		});
