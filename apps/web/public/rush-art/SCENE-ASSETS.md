@@ -5,3 +5,5 @@
 - `paint-reflection.webp` is a reduced copy of the project's existing `almaty-dusk.webp` for lighting the moving car materials. The display backdrop keeps its full original resolution.
 - The coupe and pavement retain their existing provenance (see the repository README and `road-LICENSE.txt`). Coupe wheel/trim LOD processing is reproducible using `docs/art-pipeline/decimate-almaty-coupe.py`.
 - Boost-pad and mystery-crate faces are authored in the renderer, no new external requests or fonts are required.
+
+- `evening-tarmac.webp` grades the original local Poly Haven asphalt albedo for the low evening light. Its 768px tile retains photographed pavement grain; `road-normal.webp` remains the corresponding normal map.

@@ -1,3 +1,4 @@
+import { renderQuality } from "./rush-render-quality";
 import { useEffect, useRef } from "react";
 import * as T from "three";
 import { installRushCarModels } from "./rush-cars";
@@ -248,10 +249,10 @@ function buildScenery(scene: T.Scene, redraw: () => void) {
 	// Road normals retain the low sunset highlights, without sampling the expensive
 	// prefiltered reflection environment across the entire pavement at every pixel.
 	const asphalt = new T.MeshPhongMaterial({
-		color: 0xa598b1,
+		color: 0xc7b8c6,
 		emissive: 0x392d3d,
 		emissiveIntensity: 0.27,
-		map: roadMap("/rush-art/road-albedo.webp", T.SRGBColorSpace),
+		map: roadMap("/rush-art/evening-tarmac.webp", T.SRGBColorSpace),
 		normalMap: roadMap("/rush-art/road-normal.webp"),
 		normalScale: new T.Vector2(0.68, 0.68),
 		shininess: 13,
@@ -679,39 +680,6 @@ function buildScenery(scene: T.Scene, redraw: () => void) {
 		return { holder, ornament, distance: p.distance };
 	});
 	return { items, boostPads };
-}
-
-// Keep the HTML HUD and photographic skyline at display resolution. Only the 3D
-// backing buffer trades pixels for sustained frame time on weaker projectors.
-function renderQuality(baseRatio: number) {
-	const tiers = [1, 0.83, 0.67];
-	let tier = 0,
-		samples = 0,
-		elapsed = 0,
-		fastWindows = 0;
-	return (frameMs: number): number | undefined => {
-		// A hidden tab or a single long suspension is not a GPU benchmark.
-		if (frameMs <= 0 || frameMs > 1000) {
-			samples = elapsed = fastWindows = 0;
-			return;
-		}
-		samples++;
-		elapsed += Math.min(frameMs, 200);
-		if (elapsed < 950 || samples < 6) return;
-		const mean = elapsed / samples;
-		samples = elapsed = 0;
-		fastWindows = mean < 19 ? fastWindows + 1 : 0;
-		const next =
-			mean > 36
-				? Math.min(tier + 1, tiers.length - 1)
-				: fastWindows >= 4
-					? Math.max(0, tier - 1)
-					: tier;
-		if (next === tier) return;
-		tier = next;
-		fastWindows = 0;
-		return baseRatio * tiers[tier];
-	};
 }
 
 export function Circuit({
