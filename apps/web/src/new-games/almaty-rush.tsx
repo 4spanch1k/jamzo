@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { GameSceneProps } from "../game-catalog";
 import { teamLabel } from "../game-catalog";
 import { RaceCourse, RushMark } from "../rush-broadcast";
+import { chaseSlot } from "../rush-spectator";
 import { Circuit } from "../rush-scene";
 import type { AlmatyRoomState } from "../../../../games/almaty-rush/src/room-game";
 import { startRace, type Race } from "../../../../games/almaty-rush/src/race";
@@ -91,9 +92,11 @@ export default function AlmatyRushRoomScene({ room, language }: GameSceneProps) 
     : car.status === "racing");
   const leadingLap = Math.max(1, ...standings.map((car) => car.lap));
   const slots = teamIds.map((team) => snapshot.cars.find((car) => car.team === team));
+  const focusSlot = chaseSlot(slots, snapshot.complete);
   return <section className="rush-room" aria-label={t.round}>
     <div style={{ position: "relative", aspectRatio: "16 / 9", overflow: "hidden", borderRadius: 12 }}>
       <Circuit race={visual} failed={failed} onFailed={setFailed} unavailable={t.no3d} label={t.track}
+        focusSlot={focusSlot} focusPickups={slots[focusSlot]?.collected}
         present={slots.map((car) => !!car && visibleCars.includes(car))}
         boosting={slots.map((car) => !!car && car.turbo > 0)} />
       <div className="rush-overlay">

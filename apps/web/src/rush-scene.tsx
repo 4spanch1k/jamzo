@@ -694,6 +694,8 @@ export function Circuit({
 	failed,
 	onFailed,
 	present,
+	focusSlot = 0,
+	focusPickups,
 	boosting,
 }: {
 	race: Race;
@@ -702,14 +704,20 @@ export function Circuit({
 	unavailable: string;
 	failed: boolean;
 	onFailed: (failed: boolean) => void;
+	focusSlot?: number;
+	focusPickups?: readonly number[];
 	present?: readonly boolean[];
 	boosting?: readonly boolean[];
 }) {
 	const host = useRef<HTMLDivElement>(null),
 		live = useRef(race),
+		liveFocus = useRef(focusSlot),
+		livePickups = useRef(focusPickups),
 		livePresence = useRef(present),
 		liveBoosts = useRef(boosting);
 	live.current = race;
+	liveFocus.current = focusSlot;
+	livePickups.current = focusPickups;
 	livePresence.current = present;
 	liveBoosts.current = boosting;
 	useEffect(() => {
@@ -910,25 +918,27 @@ export function Circuit({
 
 					pad.panel.color.lerpColors(padIdle, padActive, pulse);
 				}
+				const subject = r.rivals[liveFocus.current - 1] ?? r;
+				const taken = livePickups.current ?? r.collected;
 				for (const [index, item] of items.entries()) {
 					const currentLap = T.MathUtils.clamp(
-						Math.floor(r.distance / lapLength),
+						Math.floor(subject.distance / lapLength),
 						0,
 						lapCount - 1,
 					);
 					const recordLap =
-						r.distance - (item.distance + currentLap * lapLength) > 80
+						subject.distance - (item.distance + currentLap * lapLength) > 80
 							? currentLap + 1
 							: currentLap;
 					item.holder.visible =
 						recordLap < lapCount &&
-						!r.collected.includes(recordLap * items.length + index);
+						!taken.includes(recordLap * items.length + index);
 					item.ornament.rotation.y = r.seconds * 1.75 + index;
 					item.ornament.position.y = Math.sin(r.seconds * 3 + index) * 0.12;
 				}
-				place(pos, r.distance, r.x * 2.55 - 0.32, 5.52);
+				place(pos, subject.distance, subject.x * 2.55 - 0.32, 5.52);
 				pos.translateZ(13.3);
-				place(aim, r.distance + 24, r.x * 0.62 - 0.42, 0.52);
+				place(aim, subject.distance + 24, subject.x * 0.62 - 0.42, 0.52);
 				camera.position.copy(pos.position);
 				camera.lookAt(aim.position);
 				gl.render(scene, camera);
