@@ -154,7 +154,10 @@ function gumdropStage(
 		depth: number,
 		y: number,
 	) => {
-		part(scene, disc, surface, 0, y, 0).scale.set(radius, depth, radius);
+		const tier = part(scene, disc, surface, 0, y, 0);
+		tier.scale.set(radius, depth, radius);
+		// Opaque foreground and upper tiers write depth before the large hidden caps.
+		tier.renderOrder = 2 - y;
 	};
 	// Base and risers are real geometry; only the distant midway is photographic.
 	makeDisc(material(0x281529, 0.7), 5.58, 0.42, -0.63);
@@ -210,8 +213,10 @@ function gumdropStage(
 		-4.8,
 	).scale.y = archSquash;
 
+	// These bulbs occupy a few pixels; their small smooth spheres do not need the shoe mesh.
+	const lampBulb = new T.SphereGeometry(1, 8, 6);
 	const archLamps = new T.InstancedMesh(
-		orb,
+		lampBulb,
 		new T.MeshBasicMaterial({ color: 0xffd18c }),
 		31,
 	);
@@ -249,7 +254,7 @@ function gumdropStage(
 		).rotation.set(1.22, x > 0 ? 0.4 : -0.4, 0);
 	}
 	const bulbs = new T.InstancedMesh(
-		orb,
+		lampBulb,
 		new T.MeshBasicMaterial({ color: 0xffe3b4 }),
 		28,
 	);
@@ -399,6 +404,11 @@ function gumdropStage(
 	for (const avatar of contestants)
 		avatar.root.traverse((object) => {
 			if (!(object instanceof T.Mesh)) return;
+			if (object !== avatar.arms[0] && object !== avatar.arms[1]) {
+				// Only the arms articulate locally; body bob and blink come from parent groups.
+				object.updateMatrix();
+				object.matrixAutoUpdate = false;
+			}
 			const key = object.geometry as T.BufferGeometry;
 			let bucket = groups.get(key);
 			if (!bucket) {
@@ -416,23 +426,32 @@ function gumdropStage(
 			}
 			bucket.parts.push({ source: object, visibleParent: avatar.root });
 		});
-	function pose() {
+	function pose(refreshColours: boolean) {
 		for (const avatar of contestants)
 			if (avatar.root.visible) avatar.root.updateMatrixWorld(true);
 		for (const { parts, batch } of groups.values()) {
+			if (batch.geometry === footShadow && !refreshColours) continue;
 			let used = 0;
 			for (const { source, visibleParent } of parts) {
 				if (!visibleParent.visible || !source.visible) continue;
 				batch.setMatrixAt(used, source.matrixWorld);
-				batch.setColorAt(
-					used,
-					(source.material as T.MeshStandardMaterial).color,
-				);
+				if (refreshColours)
+					batch.setColorAt(
+						used,
+						(source.material as T.MeshStandardMaterial).color,
+					);
 				used++;
 			}
 			batch.count = used;
+			if (used === 0) continue;
+			batch.instanceMatrix.clearUpdateRanges();
+			batch.instanceMatrix.addUpdateRange(0, used * 16);
 			batch.instanceMatrix.needsUpdate = true;
-			if (batch.instanceColor) batch.instanceColor.needsUpdate = true;
+			if (refreshColours && batch.instanceColor) {
+				batch.instanceColor.clearUpdateRanges();
+				batch.instanceColor.addUpdateRange(0, used * 3);
+				batch.instanceColor.needsUpdate = true;
+			}
 		}
 	}
 	const star = new T.Group();
@@ -609,7 +628,8 @@ function gumdropStage(
 	function frame(now: number) {
 		raf = requestAnimationFrame(frame);
 		const state = getState();
-		if (state !== displayed) {
+		const rosterChanged = state !== displayed;
+		if (rosterChanged) {
 			if (state?.lastEvent.seq !== displayed?.lastEvent.seq) changedAt = now;
 			displayed = state;
 			visible = sync(state);
@@ -697,7 +717,7 @@ function gumdropStage(
 			});
 			pieces.instanceMatrix.needsUpdate = true;
 		}
-		pose();
+		pose(rosterChanged || !state);
 		renderer.render(scene, camera);
 	}
 	function stdSize(age: number, i: number) {
