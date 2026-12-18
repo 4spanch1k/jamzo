@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import * as T from "three";
 import type { BombPartyState } from "../../../../games/bomb-party/src/index";
 import type { Language } from "../locale";
+import { paintMidwayDeck } from "./bomb-party-midway";
 import { bombStageQuality } from "./bomb-party-quality";
 
 type Contestant = BombPartyState["players"][number];
@@ -150,22 +151,30 @@ function gumdropStage(
 
 	const orb = new T.SphereGeometry(1, 16, 10);
 	const disc = new T.CylinderGeometry(1, 1, 1, 80);
+	const print = paintMidwayDeck();
 	const makeDisc = (
 		surface: T.Material,
 		radius: number,
 		depth: number,
 		y: number,
+		geometry: T.BufferGeometry = disc,
 	) => {
-		const tier = part(scene, disc, surface, 0, y, 0);
+		const tier = part(scene, geometry, surface, 0, y, 0);
 		tier.scale.set(radius, depth, radius);
 		// Opaque foreground and upper tiers write depth before the large hidden caps.
 		tier.renderOrder = 2 - y;
 	};
 	// Base and risers are real geometry; only the distant midway is photographic.
 	makeDisc(material(0x281529, 0.7), 5.58, 0.42, -0.63);
-	makeDisc(material(0x422044), 5.45, 0.45, -0.3);
+	makeDisc(print?.enamel ?? material(0x422044), 5.45, 0.45, -0.3, print?.floor);
 	makeDisc(material(0x885039), 5.41, 0.25, -0.02);
-	makeDisc(material(0xc47894, 0.6), 5.26, 0.16, 0.17);
+	makeDisc(
+		print?.enamel ?? material(0xc47894, 0.6),
+		5.26,
+		0.16,
+		0.17,
+		print?.floor,
+	);
 	makeDisc(material(0x884a74, 0.66), 3.38, 0.08, 0.27);
 	part(
 		scene,
@@ -190,18 +199,28 @@ function gumdropStage(
 	}
 
 	// The rear contestants stand on a real raised gallery rather than hovering over the backdrop.
-	const riser = part(scene, disc, material(0x754253, 0.6), 0, 0.375, -2.46);
+	const riser = part(
+		scene,
+		print?.gallery ?? disc,
+		print?.enamel ?? material(0x754253, 0.6),
+		0,
+		0.375,
+		-2.46,
+	);
 	riser.scale.set(5.02, 0.42, 2.06);
 	part(scene, disc, material(0xe6aa86, 0.48), 0, 0.584, -2.46).scale.set(
 		5.02,
 		0.055,
 		2.06,
 	);
-	part(scene, disc, material(0xa9677f, 0.8), 0, 0.616, -2.46).scale.set(
-		4.96,
-		0.04,
-		2.0,
-	);
+	part(
+		scene,
+		print?.gallery ?? disc,
+		print?.enamel ?? material(0xa9677f, 0.8),
+		0,
+		0.616,
+		-2.46,
+	).scale.set(4.96, 0.04, 2.0);
 	const archR = 6.5,
 		archSquash = 0.86;
 	const archShape = new T.TorusGeometry(archR, 0.2, 10, 64, Math.PI);
