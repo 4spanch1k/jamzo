@@ -1,5 +1,7 @@
 import { expect, test } from "@playwright/test";
 
+import { captureBombStage, joinBombLobby } from "./bomb-fixture";
+
 test("Bomb Party reconnects with the star, eliminates the right phone and finishes on server scores", async ({ browser }, info) => {
   test.setTimeout(75_000);
   const host = await browser.newPage({ viewport: { width: 960, height: 720 } });
@@ -28,13 +30,8 @@ test("Bomb Party reconnects with the star, eliminates the right phone and finish
     const code = host.url().slice(-6);
     await expect(host.locator(".qr svg")).toBeVisible();
     await host.getByLabel("Room game").selectOption("bomb-party");
-    await Promise.all(phones.map(async (phone, i) => {
-      await phone.goto(`/join/${code}`);
-      await phone.getByLabel("Language").selectOption("en");
-      await phone.getByLabel("Your name").fill(names[i]);
-      await phone.getByRole("button", { name: "Join", exact: true }).tap();
-      await expect(phone.getByText(new RegExp(` · ${code}`))).toBeVisible();
-    }));
+    await Promise.all(phones.map((phone, i) => joinBombLobby(phone, code, names[i])));
+    await host.bringToFront();
     await expect(host.getByRole("heading", { name: "Players · 3" })).toBeVisible();
     await host.getByRole("button", { name: "Start round" }).click();
     const stage = host.locator(".bp-broadcast");
@@ -51,7 +48,7 @@ test("Bomb Party reconnects with the star, eliminates the right phone and finish
     await expect(phones[to].getByRole("button", { name: `Pass: ${names[from]}`, exact: true })).toBeEnabled();
     await expect(host.getByRole("heading", { name: "Players · 3" })).toBeVisible();
     const screenshot = info.outputPath("star-handoff.jpg");
-    await stage.screenshot({ path: screenshot, type: "jpeg", quality: 78 });
+    await captureBombStage(host, stage, screenshot);
     await info.attach("star-handoff", { path: screenshot, contentType: "image/jpeg" });
 
     // Do not pass again before the secret fuse fires. The next holder may pass only to the other survivor.

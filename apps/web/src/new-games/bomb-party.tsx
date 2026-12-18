@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import * as T from "three";
 import type { BombPartyState } from "../../../../games/bomb-party/src/index";
 import type { Language } from "../locale";
+import { paintMidwayDeck } from "./bomb-party-midway";
 import { bombStageQuality } from "./bomb-party-quality";
 
 type Contestant = BombPartyState["players"][number];
@@ -28,8 +29,8 @@ const words = {
 		round: "Раунд",
 		waiting: "Ждём игроков",
 		holding: "Звезда у игрока",
-		passing: "Звезда в игре",
-		popped: "Хлоп!",
+		from: "Передача от",
+		popped: "Хлоп! Вне игры",
 		finish: "Игра окончена",
 		passes: "Передачи",
 		players: "В игре",
@@ -45,8 +46,8 @@ const words = {
 		round: "Раунд",
 		waiting: "Ойыншыларды күтеміз",
 		holding: "Жұлдыз осы ойыншыда",
-		passing: "Жұлдыз ойында",
-		popped: "Тарс!",
+		from: "Жұлдызды берген:",
+		popped: "Тарс! Ойыннан шықты",
 		finish: "Ойын аяқталды",
 		passes: "Беріліс",
 		players: "Ойында",
@@ -62,8 +63,8 @@ const words = {
 		round: "Round",
 		waiting: "Waiting for players",
 		holding: "Holding the star",
-		passing: "Star in play",
-		popped: "Pop!",
+		from: "Pass from",
+		popped: "Pop! Out this round",
 		finish: "Game over",
 		passes: "Passes",
 		players: "In play",
@@ -130,10 +131,11 @@ function gumdropStage(
 	node.append(renderer.domElement);
 
 	const scene = new T.Scene();
-	scene.background = new T.Color(0x302844);
+	const decor = new T.Scene();
+	decor.background = new T.Color(0x302844);
 	const midway = new T.TextureLoader().load("/bomb-party/midway.webp", () => {
 		midway.colorSpace = T.SRGBColorSpace;
-		scene.background = midway;
+		decor.background = midway;
 		resize();
 	});
 	scene.fog = new T.Fog(0x572f5d, 25, 54);
@@ -150,22 +152,30 @@ function gumdropStage(
 
 	const orb = new T.SphereGeometry(1, 16, 10);
 	const disc = new T.CylinderGeometry(1, 1, 1, 80);
+	const print = paintMidwayDeck();
 	const makeDisc = (
 		surface: T.Material,
 		radius: number,
 		depth: number,
 		y: number,
+		geometry: T.BufferGeometry = disc,
 	) => {
-		const tier = part(scene, disc, surface, 0, y, 0);
+		const tier = part(scene, geometry, surface, 0, y, 0);
 		tier.scale.set(radius, depth, radius);
 		// Opaque foreground and upper tiers write depth before the large hidden caps.
 		tier.renderOrder = 2 - y;
 	};
 	// Base and risers are real geometry; only the distant midway is photographic.
 	makeDisc(material(0x281529, 0.7), 5.58, 0.42, -0.63);
-	makeDisc(material(0x422044), 5.45, 0.45, -0.3);
+	makeDisc(print?.enamel ?? material(0x422044), 5.45, 0.45, -0.3, print?.floor);
 	makeDisc(material(0x885039), 5.41, 0.25, -0.02);
-	makeDisc(material(0xc47894, 0.6), 5.26, 0.16, 0.17);
+	makeDisc(
+		print?.enamel ?? material(0xc47894, 0.6),
+		5.26,
+		0.16,
+		0.17,
+		print?.floor,
+	);
 	makeDisc(material(0x884a74, 0.66), 3.38, 0.08, 0.27);
 	part(
 		scene,
@@ -190,18 +200,28 @@ function gumdropStage(
 	}
 
 	// The rear contestants stand on a real raised gallery rather than hovering over the backdrop.
-	const riser = part(scene, disc, material(0x754253, 0.6), 0, 0.375, -2.46);
+	const riser = part(
+		scene,
+		print?.gallery ?? disc,
+		print?.enamel ?? material(0x754253, 0.6),
+		0,
+		0.375,
+		-2.46,
+	);
 	riser.scale.set(5.02, 0.42, 2.06);
 	part(scene, disc, material(0xe6aa86, 0.48), 0, 0.584, -2.46).scale.set(
 		5.02,
 		0.055,
 		2.06,
 	);
-	part(scene, disc, material(0xa9677f, 0.8), 0, 0.616, -2.46).scale.set(
-		4.96,
-		0.04,
-		2.0,
-	);
+	part(
+		scene,
+		print?.gallery ?? disc,
+		print?.enamel ?? material(0xa9677f, 0.8),
+		0,
+		0.616,
+		-2.46,
+	).scale.set(4.96, 0.04, 2.0);
 	const archR = 6.5,
 		archSquash = 0.86;
 	const archShape = new T.TorusGeometry(archR, 0.2, 10, 64, Math.PI);
@@ -297,6 +317,65 @@ function gumdropStage(
 	);
 	groundShadow.rotation.x = -Math.PI / 2;
 	groundShadow.scale.set(14.1, 12.3, 1);
+	// The broadcast camera is fixed: cache the real stage, not the animated players.
+	// Keep its depth so the risers still hide feet and confetti correctly.
+	decor.fog = scene.fog;
+	for (const child of [...scene.children]) {
+		if (child instanceof T.Light) decor.add(child.clone());
+		else decor.add(child);
+	}
+	let backdrop: T.FramebufferTexture | null = null;
+	let sceneryDirty = true;
+	const cachedZ = new T.WebGLRenderTarget(1, 1, {
+		format: T.RedFormat,
+		depthTexture: new T.DepthTexture(1, 1),
+	});
+	const depthOnly = new T.MeshBasicMaterial({ colorWrite: false });
+	const composite = new T.ShaderMaterial({
+		uniforms: {
+			photo: { value: backdrop },
+			depthMap: { value: cachedZ.depthTexture },
+		},
+		vertexShader: `varying vec2 stageUV; void main() {
+			stageUV = uv; gl_Position = vec4(position.xy, 0.0, 1.0);
+		}`,
+		fragmentShader: `uniform sampler2D photo, depthMap; varying vec2 stageUV;
+		void main() {
+			gl_FragColor = texture2D(photo, stageUV);
+			gl_FragDepth = texture2D(depthMap, stageUV).r;
+		}`,
+		depthFunc: T.AlwaysDepth,
+		toneMapped: false,
+	});
+	const plate = part(scene, new T.PlaneGeometry(2, 2), composite);
+	plate.renderOrder = -1;
+	plate.frustumCulled = false;
+	function bakeScenery() {
+		const { width, height } = renderer.domElement;
+		if (
+			!backdrop ||
+			backdrop.image.width !== width ||
+			backdrop.image.height !== height
+		) {
+			backdrop?.dispose();
+			backdrop = new T.FramebufferTexture(width, height);
+			composite.uniforms.photo.value = backdrop;
+			cachedZ.setSize(width, height);
+		}
+		renderer.render(decor, camera);
+		renderer.copyFramebufferToTexture(backdrop);
+		const sky = decor.background;
+		decor.background = null;
+		decor.overrideMaterial = depthOnly;
+		groundShadow.visible = false;
+		renderer.setRenderTarget(cachedZ);
+		renderer.render(decor, camera);
+		renderer.setRenderTarget(null);
+		groundShadow.visible = true;
+		decor.overrideMaterial = null;
+		decor.background = sky;
+		sceneryDirty = false;
+	}
 	const shade = new T.MeshBasicMaterial({
 		map: shadowTexture,
 		transparent: true,
@@ -618,8 +697,10 @@ function gumdropStage(
 		camera.fov = T.MathUtils.clamp(39 / camera.aspect, 33, 56);
 		camera.updateProjectionMatrix();
 		renderer.setSize(width, height, false);
+		sceneryDirty = true;
 		dirty = true;
 	};
+	renderer.domElement.addEventListener("webglcontextrestored", resize);
 	const observer = new ResizeObserver(resize);
 	observer.observe(node);
 	resize();
@@ -708,6 +789,7 @@ function gumdropStage(
 			pieces.instanceMatrix.needsUpdate = true;
 		}
 		pose(rosterChanged || !state);
+		if (sceneryDirty) bakeScenery();
 		renderer.render(scene, camera);
 	}
 	function stdSize(age: number, i: number) {
@@ -721,10 +803,11 @@ function gumdropStage(
 	return () => {
 		cancelAnimationFrame(raf);
 		observer.disconnect();
+		renderer.domElement.removeEventListener("webglcontextrestored", resize);
 		reduced.removeEventListener("change", motion);
 		const geometry = new Set<T.BufferGeometry>();
 		const materials = new Set<T.Material>();
-		scene.traverse((object) => {
+		const collect = (object: T.Object3D) => {
 			if (!(object instanceof T.Mesh)) return;
 			geometry.add(object.geometry);
 			for (const m of Array.isArray(object.material)
@@ -732,7 +815,12 @@ function gumdropStage(
 				: [object.material])
 				materials.add(m);
 			if (object instanceof T.InstancedMesh) object.dispose();
-		});
+		};
+		scene.traverse(collect);
+		decor.traverse(collect);
+		backdrop?.dispose();
+		cachedZ.dispose();
+		depthOnly.dispose();
 		for (const avatar of contestants)
 			avatar.root.traverse((object) => {
 				if (object instanceof T.Mesh)
@@ -767,8 +855,21 @@ export default function BombPartyStage({ room, language }: StageProps) {
 	}, []);
 	const text = words[language];
 	const holder = game?.players.find(({ id }) => id === game.holderId);
-	const playerName =
-		holder && room.players?.find(({ id }) => id === holder.id)?.name;
+	// Only use the last public event: this callout never tracks or estimates the hidden fuse.
+	const event = game?.lastEvent;
+	const participantName = (id?: string | null) => {
+		if (!id) return undefined;
+		const member = game?.players.find((p) => p.id === id);
+		return (
+			room.players?.find((p) => p.id === id)?.name ??
+			(member && text.teams[member.team])
+		);
+	};
+	const sender =
+		event?.kind === "pass" ? participantName(event.fromId) : undefined;
+	const isPop = game?.phase === "pop";
+	const isPass = game?.phase === "live" && !!sender;
+	const mark = isPop ? "✹" : isPass ? "→" : "★";
 	const alive = game?.players.filter(({ alive }) => alive) ?? [];
 	const counts =
 		game && game.players.length > 14
@@ -783,13 +884,15 @@ export default function BombPartyStage({ room, language }: StageProps) {
 			? text.popped
 			: game.phase === "finished"
 				? text.finish
-				: text.passing;
+				: isPass
+					? `${text.from} ${sender}`
+					: text.holding;
 	const detail =
 		game?.phase === "finished" && game.winningTeams.length > 0
 			? game.winningTeams.map((team) => text.teams[team]).join(" · ")
-			: holder && game?.phase === "live"
-				? (playerName ?? text.teams[holder.team])
-				: undefined;
+			: isPop
+				? participantName(event?.playerId)
+				: participantName(holder?.id);
 	return (
 		<section className="bp-broadcast" aria-labelledby="bp-title">
 			<style>{`
@@ -805,9 +908,15 @@ export default function BombPartyStage({ room, language }: StageProps) {
         .bp-round { margin:0; padding:.53em .88em; border-radius:44px; font-weight:800;
           font-size:clamp(11px,1.4cqw,18px); background:#512760; color:#fff0fa; white-space:nowrap; font-variant-numeric:tabular-nums; }
         .bp-bottom { bottom:clamp(13px,2.2cqw,32px); align-items:end; }
-        .bp-state p { margin:0; }
-        .bp-state p:first-child { font-weight:850; font-size:clamp(19px,2.55cqw,35px); line-height:1.02; letter-spacing:-.022em; }
-        .bp-state p:last-child:not(:first-child) { margin-top:.32em; color:#ffc6e8; font-weight:700; font-size:clamp(12px,1.6cqw,19px); }
+        .bp-state { min-width:0; display:flex; align-items:center; gap:clamp(7px,1.15cqw,14px); }
+        .bp-copy { min-width:0; }
+        .bp-ticket { flex:none; display:grid; place-items:center; width:clamp(32px,4.6cqw,58px); aspect-ratio:1;
+          border:2px solid #fff0ba; border-radius:36%; color:#462343; background:linear-gradient(145deg,#fff8d0,#ffc96a);
+          box-shadow:0 3px 0 #b8716e; font:900 clamp(22px,3.2cqw,44px)/1 system-ui; }
+        .bp-state[data-event="pop"] .bp-ticket { color:#4a2047; background:#ffd9e5; border-color:#fff2f5; }
+        .bp-state p { margin:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+        .bp-state p:first-child { color:#ffe4ec; font-weight:770; font-size:clamp(12px,1.55cqw,21px); line-height:1.13; }
+        .bp-state p:last-child { margin-top:.05em; font-weight:900; font-size:clamp(21px,3.1cqw,43px); line-height:1.08; letter-spacing:-.025em; text-shadow:0 2px 2px #23122b; }
         .bp-stats { display:flex; gap:clamp(12px,2.2cqw,28px); margin:0; font-variant-numeric:tabular-nums; text-align:right; }
         .bp-stats dt { color:#ffd1ef; font-size:clamp(10px,1.3cqw,16px); }
         .bp-stats dd { color:#fff5fb; margin:0; font-weight:870; font-size:clamp(20px,3.1cqw,43px); line-height:.95; }
@@ -845,14 +954,22 @@ export default function BombPartyStage({ room, language }: StageProps) {
 				<div
 					className="bp-state"
 					role="status"
-					aria-label={holder ? `${text.holding}: ${detail}` : undefined}
+					aria-atomic="true"
+					data-event={isPop ? "pop" : isPass ? "pass" : game?.phase}
 				>
-					<p>{headline}</p>
-					{detail && (
-						<p style={holder ? { color: tints[holder.team] } : undefined}>
-							{detail}
-						</p>
+					{game && (
+						<span className="bp-ticket" aria-hidden="true">
+							{mark}
+						</span>
 					)}
+					<div className="bp-copy">
+						<p>{headline}</p>
+						{detail && (
+							<p style={holder ? { color: tints[holder.team] } : undefined}>
+								{detail}
+							</p>
+						)}
+					</div>
 				</div>
 				{game && (
 					<dl className="bp-stats">

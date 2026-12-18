@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import * as T from "three";
+import { positionLivery, rocketLiveries } from "./rocket-livery";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import type {
 	RocketSnapshot,
@@ -333,83 +334,39 @@ function glasshouseReflectance() {
 		c.putImageData(im, 0, 0);
 	});
 }
-// Original fictional enamel and foil livery. UVs stick to the rotating hull,
-// so panel edges and worn fasteners never swivel when the camera moves.
-function hullFinish() {
-	return canvasTex(768, 512, (c) => {
-		const random = rng(841);
-		c.fillStyle = "#eeebe1";
-		c.fillRect(0, 0, 768, 512);
-		for (let band = 0; band < 8; band++) {
-			for (let col = 0; col < 12; col++) {
-				const x = col * 64 + (band % 2) * 32 - 32,
-					y = band * 64;
-				c.fillStyle = `rgba(70,64,55,${0.025 + random() * 0.055})`;
-				c.fillRect(x, y, 63, 63);
-				c.fillStyle = "rgba(67,60,54,.28)";
-				c.fillRect(x, y, 64, 1.2);
-				c.fillRect(x, y, 1.4, 64);
-				c.fillStyle = "rgba(255,255,253,.85)";
-				c.fillRect(x + 1.4, y + 1.4, 62, 1);
-				for (let j = 0; j < 4; j++) {
-					c.fillStyle = "rgba(65,60,55,.32)";
-					c.fillRect(x + 3 + j * 17, y + 3, 1.7, 1.7);
-				}
-			}
-		}
-		for (let k = 0; k < 16000; k++) {
-			const x = random() * 768,
-				y = random() * 512;
-			c.fillStyle =
-				random() > 0.5 ? "rgba(62,55,51,.055)" : "rgba(255,255,255,.20)";
-			c.fillRect(x, y, 0.8 + random(), 1);
-		}
-		for (let i = 0; i < 6; i++) {
-			const x = i * 128 + 22;
-			c.fillStyle = "#677783";
-			c.fillRect(x, 401, 7, 2);
-			c.fillRect(x, 405, 16, 1.5);
-			c.fillRect(x, 408.5, 11, 1.5);
-			c.fillStyle = "#cf7049";
-			c.fillRect(x - 7, 400, 3.5, 10);
-		}
-	});
-}
 function makeRocket(index: number, reflect: T.Texture, finish: T.Texture) {
 	const o = new T.Group(),
 		ink = painted(0x172335, 0.55),
 		trim = painted(0x9eafb4, 0.75, 0.26),
 		shell = new T.MeshMatcapMaterial({ map: finish, matcap: reflect }),
 		accent = painted(teamColors[index], 0.45, 0.31);
-	const glass = new T.MeshPhysicalMaterial({
-		color: 0x153247,
-		metalness: 0.63,
-		roughness: 0.17,
-		clearcoat: 1,
-	});
-	// One-piece enamel toy silhouette; porthole and insignia are raised surface details.
-	latch(
+	// The curved panoramic window and lacquer stripes share the enamel shell.
+	const body = latch(
 		o,
 		[
 			[0.65, 0.74],
-			[1, 1.08],
-			[2, 1.3],
-			[4.4, 1.43],
-			[6.1, 1.38],
-			[7, 1.17],
+			[1.05, 1.02],
+			[2.25, 1.25],
+			[4.3, 1.49],
+			[5.3, 1.52],
+			[6.13, 1.47],
+			[6.67, 1.34],
+			[7.05, 1.18],
 			[7.45, 0.86],
 		],
 		shell,
 	);
+	positionLivery(body.geometry, index);
 	latch(
 		o,
 		[
 			[7.05, 1.19],
-			[7.5, 0.94],
-			[8, 0.59],
-			[8.43, 0.3],
-			[8.73, 0.04],
-			[8.76, 0],
+			[7.4, 1.05],
+			[7.86, 0.8],
+			[8.15, 0.55],
+			[8.32, 0.31],
+			[8.4, 0.12],
+			[8.42, 0],
 		],
 		accent,
 	);
@@ -424,10 +381,8 @@ function makeRocket(index: number, reflect: T.Texture, finish: T.Texture) {
 		ink,
 	);
 	for (const [y, sz, r, m] of [
-		[1.42, 0.34, 1.25, accent],
-		[1.88, 0.11, 1.33, ink],
-		[4.75, 0.07, 1.44, trim],
-		[6.92, 0.12, 1.21, trim],
+		[1.39, 0.12, 1.12, accent],
+		[6.99, 0.06, 1.22, trim],
 	] as const)
 		latch(
 			o,
@@ -437,34 +392,6 @@ function makeRocket(index: number, reflect: T.Texture, finish: T.Texture) {
 			],
 			m,
 		);
-	const win = new T.TorusGeometry(0.49, 0.085, 10, 40);
-	const ring = addMesh(o, win, trim, 0, 5.88, 1.36);
-	ring.rotation.x = -0.04;
-	const b = builder(o);
-	b.orb(glass, 0, 5.88, 1.36, 0.47, 0.47, 0.13);
-	const glint = unlit(0xafdbff);
-	b.orb(glint, -0.15, 6.04, 1.475, 0.13, 0.05, 0.019);
-	const badge = canvasTex(256, 160, (c) => {
-		c.textAlign = "center";
-		c.fillStyle = "#1a2b35";
-		c.font = "900 84px monospace";
-		c.fillText(`0${index + 1}`, 128, 82);
-		c.font = "bold 24px monospace";
-		c.fillText(crewNames[index], 128, 119);
-	});
-	const plane = addMesh(
-		o,
-		new T.PlaneGeometry(1.53, 0.96),
-		new T.MeshBasicMaterial({
-			map: badge,
-			transparent: true,
-			depthWrite: false,
-		}),
-		0,
-		3.53,
-		1.47,
-	);
-	plane.renderOrder = 2;
 	// Swept sculpted fins: curved leading edge, a contrasting cutout, and a brass foot.
 	const shape = new T.Shape();
 	shape.moveTo(0.89, 3.35);
@@ -491,7 +418,6 @@ function makeRocket(index: number, reflect: T.Texture, finish: T.Texture) {
 		o.add(pivot);
 		addMesh(pivot, fin, accent);
 	}
-	b.finish();
 	batchRigid(
 		o,
 		new T.MeshMatcapMaterial({ matcap: reflect, vertexColors: true }),
@@ -499,13 +425,13 @@ function makeRocket(index: number, reflect: T.Texture, finish: T.Texture) {
 	return o;
 }
 const laneX = (i: number) => (i - 1.5) * 10.4;
-function launchComplex(parent: T.Group) {
+function launchComplex(parent: T.Group, invalidate: () => void) {
 	const b = builder(parent),
 		inkPad = painted(0x28343d, 0.48, 0.54),
 		steel = painted(0x32475a, 0.62),
 		braces = painted(0x9b9c95, 0.45),
 		paint = painted(0xd5673c, 0.4),
-		concrete = painted(0x777a7b, 0.15, 0.9),
+		concrete = painted(0x95999a, 0.15, 0.9),
 		tar = painted(0x343f49, 0.12, 0.85),
 		cream = painted(0xe2ddc6, 0.32),
 		amber = unlit(0xffbe70),
@@ -563,27 +489,16 @@ function launchComplex(parent: T.Group) {
 		b.orb(red, tx, 11, tz, 0.14, 0.16, 0.14);
 		b.box(accent, x, 0.16, z + 3.64, 5.7, 0.16, 0.45);
 	}
-	// Taxiway paint, concrete seams and low inset lights give the apron a readable scale.
-	const paving = canvasTex(256, 256, (c) => {
-		c.fillStyle = "#eeeae3";
-		c.fillRect(0, 0, 256, 256);
-		const seed = rng(219);
-		for (let k = 0; k < 7000; k++) {
-			c.fillStyle =
-				seed() < 0.5 ? "rgba(46,44,41,.075)" : "rgba(255,255,255,.18)";
-			c.fillRect(seed() * 256, seed() * 256, 1 + seed() * 2, 1);
-		}
-		c.fillStyle = "rgba(62,64,62,.28)";
-		c.fillRect(0, 0, 2, 256);
-		c.fillRect(0, 0, 256, 2);
-		c.fillStyle = "rgba(255,255,249,.65)";
-		c.fillRect(2, 0, 1, 256);
-		c.fillRect(0, 2, 256, 1);
+	// Yard markings and all four team numbers share the existing ground draw.
+	// If decoding is delayed, the first render still has ordinary concrete; once
+	// ready, redraw the parked frame exactly once instead of spinning the GPU.
+	new T.TextureLoader().load("/rocket-rush/grid-apron.webp", (paving) => {
+		paving.colorSpace = T.SRGBColorSpace;
+		paving.anisotropy = 4;
+		concrete.map = paving;
+		concrete.needsUpdate = true;
+		invalidate();
 	});
-	paving.wrapS = paving.wrapT = T.RepeatWrapping;
-	paving.repeat.set(18, 16);
-	paving.anisotropy = 4;
-	concrete.map = paving;
 	// Dissolve the far apron into the real horizon. A hard rectangle through the
 	// foothills looked like a flat grey wall during the camera climb.
 	concrete.transparent = true;
@@ -605,30 +520,6 @@ function launchComplex(parent: T.Group) {
 	for (const x of [-20, 20]) {
 		b.box(cream, x, 0.069, 1, 0.085, 0.02, 15);
 		b.box(paint, x + 0.31, 0.069, 1, 0.1, 0.02, 15);
-	}
-	for (let i = 0; i < 4; i++) {
-		const x = laneX(i);
-		const map = canvasTex(384, 128, (c) => {
-			c.textAlign = "center";
-			c.font = "900 82px monospace";
-			c.fillStyle = "#ddd7bd";
-			c.fillText(`PAD 0${i + 1}`, 192, 81);
-			c.fillRect(42, 102, 300, 4);
-		});
-		const m = new T.MeshBasicMaterial({
-			map,
-			transparent: true,
-			depthWrite: false,
-		});
-		const slab = addMesh(
-			parent,
-			new T.PlaneGeometry(4.4, 1.5),
-			m,
-			x,
-			0.105,
-			5.0,
-		);
-		slab.rotation.x = -Math.PI / 2;
 	}
 	// The observation gallery and communications dome break up the repeated pad silhouette.
 	const navy = painted(0x334b60, 0.45),
@@ -716,15 +607,17 @@ function photoSky(day: HTMLDivElement, space: HTMLDivElement) {
 		}
 		lastX = NaN;
 	}
+	// Keep the photograph over the whole viewport. Stretching one edge row
+	// out to the display made the upper sky look like vertical bars.
+	const covered = (offset: number, frame: number, photo: number) =>
+		Math.min(0, Math.max(frame - photo, Math.round(offset * 2) / 2));
 	function position(ascent: number, yaw: number) {
 		const climb = T.MathUtils.smoothstep(ascent, 0.01, 0.26);
-		const x = Math.round((w / 2 - (0.5 + yaw) * iw) * 2) / 2;
-		const dayY =
-			Math.round((h / 2 - (0.48 + 0.3 * (1 - climb) - 0.23 * climb) * ih) * 2) /
-			2;
+		const x = covered(w / 2 - (0.5 + yaw) * iw, w, iw);
+		const dayY = covered(h / 2 - (0.78 - 0.53 * climb) * ih, h, ih);
 		if (x !== lastX || dayY !== lastY) {
 			day.style.transform = `translate3d(${x}px,${dayY}px,0)`;
-			space.style.transform = `translate3d(${x}px,${h / 2 - 0.48 * ih}px,0)`;
+			space.style.transform = `translate3d(${x}px,${covered(h / 2 - 0.48 * ih, h, ih)}px,0)`;
 			lastX = x;
 			lastY = dayY;
 		}
@@ -745,57 +638,9 @@ function Horizon({
 	src: string;
 	layer: React.RefObject<HTMLDivElement | null>;
 }) {
-	// Duplicate single edge rows only where the camera sees outside the photograph;
-	// equivalent to the old clamp-to-edge sampler. There is no full-screen shader.
 	return (
 		<div className="jr-photo" ref={layer} aria-hidden="true">
-			<svg
-				aria-hidden="true"
-				viewBox="0 0 1535 864"
-				overflow="visible"
-				preserveAspectRatio="none"
-				width="100%"
-				height="100%"
-			>
-				<image
-					href={src}
-					width="1535"
-					height="864"
-					preserveAspectRatio="none"
-				/>
-				<svg
-					aria-hidden="true"
-					x="0"
-					y="-432"
-					width="1535"
-					height="432"
-					viewBox="0 0 1535 1"
-					preserveAspectRatio="none"
-				>
-					<image
-						href={src}
-						width="1535"
-						height="864"
-						preserveAspectRatio="none"
-					/>
-				</svg>
-				<svg
-					aria-hidden="true"
-					x="0"
-					y="864"
-					width="1535"
-					height="432"
-					viewBox="0 863 1535 1"
-					preserveAspectRatio="none"
-				>
-					<image
-						href={src}
-						width="1535"
-						height="864"
-						preserveAspectRatio="none"
-					/>
-				</svg>
-			</svg>
+			<img src={src} alt="" width="1535" height="864" draggable={false} />
 		</div>
 	);
 }
@@ -865,7 +710,10 @@ function mountScene(
 	rim.position.set(18, 16, -24);
 	scene.add(rim);
 	const ground = new T.Group();
-	launchComplex(ground);
+	let padDrawn = false;
+	launchComplex(ground, () => {
+		padDrawn = false;
+	});
 	scene.add(ground);
 	// Soft contact under the launch pads; lights are geometry to keep the GPU budget predictable.
 	const shadow = canvasTex(96, 96, (c) => {
@@ -911,7 +759,60 @@ function mountScene(
 	const exhaust = vaporBatch(cloudTex, 48, true);
 	scene.add(exhaust.mesh);
 	const reflect = glasshouseReflectance(),
-		hullMap = hullFinish();
+		hullMap = rocketLiveries(colors, crewNames);
+	// One dynamic instance per burning vehicle. The white hot core uses normal
+	// blending; the coloured additive shell can share a separate draw for all crews.
+	const hot = new T.MeshBasicMaterial({
+		color: 0xfff2b3,
+		transparent: true,
+		opacity: 0.94,
+		depthWrite: false,
+	});
+	const fire = new T.MeshBasicMaterial({
+		color: 0xffffff,
+		transparent: true,
+		opacity: 0.68,
+		blending: T.AdditiveBlending,
+		depthWrite: false,
+		side: T.DoubleSide,
+		forceSinglePass: true,
+	});
+	const plumeColors = [0x64d7ff, 0xff7652, 0xffcd48, 0x55e7ab].map(
+		(hex) => new T.Color(hex),
+	);
+	const plume = (profile: number[][], material: T.Material) => {
+		const geometry = new T.LatheGeometry(
+			profile.map(([y, r]) => new T.Vector2(r, y)),
+			24,
+		);
+		const batch = new T.InstancedMesh(geometry, material, teams.length);
+		batch.frustumCulled = false;
+		batch.instanceMatrix.setUsage(T.DynamicDrawUsage);
+		scene.add(batch);
+		return batch;
+	};
+	const cores = plume(
+		[
+			[-2.6, 0.015],
+			[-1.3, 0.27],
+			[-0.48, 0.59],
+			[0.33, 0.68],
+		],
+		hot,
+	);
+	const jets = plume(
+		[
+			[-4.5, 0.015],
+			[-2.05, 0.33],
+			[-0.53, 0.77],
+			[0.32, 0.8],
+		],
+		fire,
+	);
+	jets.instanceMatrix = cores.instanceMatrix;
+	let previousBurnMask = 0;
+	for (let i = 0; i < teams.length; i++) jets.setColorAt(i, plumeColors[i]);
+	jets.instanceColor?.setUsage(T.DynamicDrawUsage);
 	const rockets = teams.map((_team, i) => {
 		const craft = makeRocket(i, reflect, hullMap);
 		craft.scale.setScalar(1.12);
@@ -919,47 +820,10 @@ function mountScene(
 		scene.add(craft);
 		const flame = new T.Group();
 		craft.add(flame);
-		const hot = new T.MeshBasicMaterial({
-			color: 0xfff2b3,
-			transparent: true,
-			opacity: 0.94,
-			depthWrite: false,
-		});
-		const fire = new T.MeshBasicMaterial({
-			color:
-				i === 0 ? 0x64d7ff : i === 1 ? 0xff7652 : i === 2 ? 0xffcd48 : 0x55e7ab,
-			transparent: true,
-			opacity: 0.68,
-			blending: T.AdditiveBlending,
-			depthWrite: false,
-			side: T.DoubleSide,
-			// Addition is order-independent; draw both faces in one pass.
-			forceSinglePass: true,
-		});
-		latch(
-			flame,
-			[
-				[-2.6, 0.015],
-				[-1.3, 0.27],
-				[-0.48, 0.59],
-				[0.33, 0.68],
-			],
-			hot,
-		);
-		latch(
-			flame,
-			[
-				[-4.5, 0.015],
-				[-2.05, 0.33],
-				[-0.53, 0.77],
-				[0.32, 0.8],
-			],
-			fire,
-		);
 		const glow = new T.Sprite(
 			new T.SpriteMaterial({
 				map: glowTex,
-				color: fire.color,
+				color: plumeColors[i],
 				opacity: 0.71,
 				blending: T.AdditiveBlending,
 				depthWrite: false,
@@ -971,7 +835,6 @@ function mountScene(
 		return { craft, flame, smoothed: 0 };
 	});
 	const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-	let padDrawn = false;
 	let raf = 0,
 		last = 0,
 		easedLead = 0,
@@ -980,6 +843,9 @@ function mountScene(
 		tracked = false,
 		w = 1,
 		h = 1;
+	// Outer pad centers are ±15.6; reserve a 40-unit field for the four hulls.
+	const focalDistance = 0.5 / Math.tan((camera.fov * Math.PI) / 360);
+	const laneFitDistance = 40 * focalDistance;
 	const resize = () => {
 		padDrawn = false;
 		const box = canvas.getBoundingClientRect();
@@ -1001,13 +867,12 @@ function mountScene(
 	let budgetStart = 0,
 		budgetFrames = 0,
 		fastWindows = 0;
-	// Snapshots are delivered at server tick rate. Cache rank/spread between ticks:
+	// Snapshots are delivered at server tick rate. Cache team lanes between ticks:
 	// the visual loop should not allocate new arrays for the same game state.
 	const lanes: (RocketSnapshot["rockets"][number] | undefined)[] = new Array(4);
 	let cached: RocketSnapshot | null = null,
 		finish = 1400,
-		maxFrac = 0,
-		spread = 0;
+		maxFrac = 0;
 	function frame(now: number) {
 		if (dead) return;
 		raf = requestAnimationFrame(frame);
@@ -1024,15 +889,12 @@ function mountScene(
 			cached = data;
 			finish = data?.finishHeight || 1400;
 			maxFrac = 0;
-			let minActive = 1;
 			for (let i = 0; i < 4; i++) {
 				const l = data?.rockets.find((r) => r.team === teams[i]);
 				lanes[i] = l;
 				const a = (l?.altitude || 0) / finish;
-				if (a > 0 && a < minActive) minActive = a;
 				if (a > maxFrac) maxFrac = a;
 			}
-			spread = Math.min(30, Math.max(0, maxFrac - minActive) * 145);
 		}
 		// A parked pad has no moving geometry until any team provides input.
 		// Keep its submitted frame; CSS matte images and HUD load/update independently.
@@ -1073,9 +935,33 @@ function mountScene(
 			sf = reduced || snap ? 1 : 1 - Math.exp(-dt * 3.5);
 		elapsed += dt;
 		easedLead += (maxFrac - easedLead) * sf;
-		const altitude = easedLead * 145;
-		const centerY = altitude - 0.46 * spread;
-		const distance = Math.max(43 + spread * 0.72, 47 / Math.max(0.3, w / h));
+		// Fit the ships' displayed positions, not a slower separately-smoothed
+		// server leader. Otherwise a leading nose disappears above the HUD
+		// and a trailing craft behind the scoreboard during uneven thrust.
+		let highest = 0,
+			lowest = Infinity;
+		for (let i = 0; i < rockets.length; i++) {
+			const target = T.MathUtils.clamp(
+				(lanes[i]?.altitude || 0) / finish,
+				0,
+				1,
+			);
+			const ship = rockets[i];
+			ship.smoothed += (target - ship.smoothed) * s;
+			if (ship.smoothed > 0) {
+				const y = ship.smoothed * 145;
+				highest = Math.max(highest, y);
+				lowest = Math.min(lowest, y);
+			}
+		}
+		if (lowest === Infinity) lowest = 0;
+		const centerY = (highest + lowest) / 2;
+		const verticalFit = ((highest - lowest + 16) * focalDistance) / 0.72;
+		const distance = Math.max(
+			43,
+			verticalFit,
+			laneFitDistance / Math.max(0.24, w / h),
+		);
 		const dogleg = reduced ? 0 : Math.sin(easedLead * Math.PI) * 2.8;
 		camera.position.set(
 			5.2 + dogleg,
@@ -1090,13 +976,13 @@ function mountScene(
 		fog.color.lerpColors(lightOne, lightTwo, easedLead);
 		fog.density = 0.0065 - easedLead * 0.004;
 		cloudLayer.mesh.visible = easedLead > 0.065 && easedLead < 0.63;
-		let puffCount = 0;
+		let puffCount = 0,
+			burning = 0,
+			burnMask = 0;
 		ground.visible = easedLead < 0.22;
 		for (let i = 0; i < 4; i++) {
 			const entry = rockets[i],
-				l = lanes[i],
-				target = T.MathUtils.clamp((l?.altitude || 0) / finish, 0, 1);
-			entry.smoothed += (target - entry.smoothed) * s;
+				l = lanes[i];
 			const lift = entry.smoothed * 145,
 				power = Math.min(1, (l?.speed || 0) / 63),
 				burn = power > 0.018 && !data?.finished;
@@ -1111,6 +997,11 @@ function mountScene(
 				(0.48 + 0.95 * power) *
 				(reduced ? 1 : 1 + 0.07 * Math.sin(elapsed * 14 + i));
 			if (!burn) continue;
+			entry.flame.updateWorldMatrix(true, false);
+			cores.setMatrixAt(burning, entry.flame.matrixWorld);
+			burnMask |= 1 << i;
+			jets.setColorAt(burning, plumeColors[i]);
+			burning++;
 			for (let j = 0; j < 12; j++) {
 				const a = (elapsed * (reduced ? 0.2 : 0.48) + j / 12 + i * 0.17) % 1;
 				const spread = a * a * (lift < 6 ? 3.18 : 1.13),
@@ -1133,6 +1024,14 @@ function mountScene(
 				puffCount++;
 			}
 		}
+		cores.count = jets.count = burning;
+		cores.visible = jets.visible = burning > 0;
+		if (burning) {
+			cores.instanceMatrix.needsUpdate = true;
+			if (jets.instanceColor && burnMask !== previousBurnMask)
+				jets.instanceColor.needsUpdate = true;
+		}
+		previousBurnMask = burnMask;
 		exhaust.mesh.visible = puffCount > 0;
 		exhaust.geo.instanceCount = puffCount;
 		if (puffCount) {
@@ -1214,13 +1113,18 @@ export default function RocketRush({ room, language, seconds }: Props) {
 		<section className="jamzo-rocket" aria-label="Rocket Rush">
 			<style>{`
  .jamzo-rocket{isolation:isolate;position:relative;overflow:hidden;width:100%;height:clamp(320px,72svh,860px);min-width:0;background:#192740;color:#f8f5e9;border-radius:16px;font-family:Inter,system-ui,sans-serif;container-type:inline-size}
- .jr-photo{pointer-events:none;position:absolute;top:0;left:0;will-change:transform,opacity}.jr-photo svg{display:block}.jr-photo+.jr-photo{opacity:0}
+ .jr-photo{pointer-events:none;position:absolute;top:0;left:0;will-change:transform,opacity}.jr-photo img{display:block;width:100%;height:100%}.jr-photo+.jr-photo{opacity:0}
  .jamzo-rocket canvas{display:block;width:100%;height:100%;position:absolute;inset:0}.jr-top{pointer-events:none;position:absolute;top:0;left:0;right:0;padding:clamp(12px,2.4cqw,30px);display:flex;align-items:flex-start;justify-content:space-between;gap:1rem;background:linear-gradient(#0a172a99,transparent)}
  .jr-sign{display:flex;align-items:center;gap:10px;line-height:1}.jr-sign svg{width:clamp(25px,3.5cqw,42px);height:auto}.jr-sign strong{display:block;font-weight:950;font-size:clamp(20px,3.1cqw,46px);font-style:italic;letter-spacing:-.045em;color:#fff}.jr-sign small,.jr-time small{display:block;font:700 clamp(9px,1.05cqw,13px)/1.4 ui-monospace,monospace;letter-spacing:.13em;color:#e6eaf3}
  .jr-time{text-align:right;font:800 clamp(20px,2.6cqw,36px)/1 ui-monospace,monospace;text-shadow:0 2px 7px #14203e}
  .jr-bottom{position:absolute;bottom:0;left:0;right:0;padding:20px clamp(10px,2.4cqw,30px) clamp(10px,1.8cqw,22px);background:linear-gradient(transparent,#0a172ade 78%);pointer-events:none}
  .jr-lanes{display:grid;grid-template-columns:repeat(4,1fr);gap:clamp(5px,1.9cqw,25px);color:#fff}.jr-lane{min-width:0;padding-top:5px}.jr-meter{position:relative;height:3px;background:#d4def24b;overflow:hidden}.jr-meter i{display:block;height:100%;min-width:4px}.jr-readout{display:flex;align-items:center;justify-content:space-between;gap:4px;white-space:nowrap;margin:7px 0 0;font:700 clamp(9px,1.05cqw,15px)/1.1 ui-monospace,monospace}.jr-readout b{letter-spacing:.12em}.jr-unit{font-size:.8em;color:#c1cfdf}
  .jr-error{position:absolute;inset:40% 0 auto;padding:1rem;text-align:center;background:#162841}.jr-offline{font-size:11px;color:#e2e8f0;margin:0 0 8px}
+ /* A live host can be opened on a phone, not just the TV/projector.
+    Preserve a broadcast window; a 72vh portrait stage exposed matte edge
+    pixels beneath the real pad and clipped both outside racers. */
+ @media(max-width:600px){.jamzo-rocket{height:auto;aspect-ratio:4/3;max-height:72svh}}
+ @container(max-width:360px){.jr-readout b{letter-spacing:0;font-size:clamp(7px,2.35cqw,9px)}}
  @container(max-width:520px){.jr-readout{flex-direction:column;align-items:flex-start;gap:4px}.jr-sign small,.jr-time small{letter-spacing:.045em}.jr-bottom{padding-top:12px}}
  `}</style>
 			<Horizon layer={day} src="/rocket-rush/steppe-dawn.webp" />

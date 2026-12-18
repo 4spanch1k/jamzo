@@ -69,8 +69,9 @@ test("one JAMZO room switches five games with separate phone controllers", async
         }
         await check(bothConnected).toBeVisible();
       }
+      await canvas.scrollIntoViewIfNeeded();
       await info.attach(mode.id, {
-        body: await canvas.screenshot({ type: "jpeg", quality: 82, timeout: 20_000 }),
+        body: await host.screenshot({ type: "jpeg", quality: 82, timeout: 20_000 }),
         contentType: "image/jpeg",
       });
       await host.getByRole("button", { name: "Back to lobby" }).click();

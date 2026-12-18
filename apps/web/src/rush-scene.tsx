@@ -1,6 +1,7 @@
 import { renderQuality } from "./rush-render-quality";
 import { useEffect, useRef } from "react";
 import * as T from "three";
+import { DDSLoader } from "three/addons/loaders/DDSLoader.js";
 import { installRushCarModels } from "./rush-cars";
 import { addRushWayfinding } from "./rush-wayfinding";
 import {
@@ -218,6 +219,9 @@ function instances(
 
 function buildScenery(scene: T.Scene, redraw: () => void) {
 	addRushWayfinding(scene, place);
+	// Reserve image-based specular lighting for glossy car paint. Rough concrete,
+	// medians and rooftops need only the same sunset key and cool hemisphere.
+	const matte = (color: number) => new T.MeshLambertMaterial({ color });
 	const loader = new T.TextureLoader();
 	let seed = 745;
 	const rnd = () => {
@@ -260,9 +264,9 @@ function buildScenery(scene: T.Scene, redraw: () => void) {
 	});
 	ribbon(scene, 0, lapLength, -7.2, 7.2, 0, asphalt);
 
-	const edgePaint = solid(0xd8c4be, 0.01, 0.88);
-	const concrete = solid(0x555268, 0.04, 0.82);
-	const curb = solid(0x887183, 0.08, 0.78);
+	const edgePaint = matte(0xd8c4be);
+	const concrete = matte(0x555268);
+	const curb = matte(0x887183);
 	const lantern = glow(0xffb36a);
 	const white = glow(0xe6d5cb);
 	for (const side of [-1, 1]) {
@@ -306,8 +310,8 @@ function buildScenery(scene: T.Scene, redraw: () => void) {
 	}
 	instances(scene, box, concrete, bars);
 	instances(scene, box, white, marks);
-	instances(scene, box, solid(0x4c485a), decks);
-	instances(scene, box, solid(0x5c586e), pillars);
+	instances(scene, box, matte(0x4c485a), decks);
+	instances(scene, box, matte(0x5c586e), pillars);
 	instances(scene, box, lantern, reflectors);
 
 	// Detailed baked interior, dark mullions and sunset reflections belong to the
@@ -446,13 +450,13 @@ function buildScenery(scene: T.Scene, redraw: () => void) {
 		tint.setHex([0xe2c0b8, 0xbdb6cf, 0xe2cdd1, 0xd3bac7][i % 4]);
 		apartmentBatch.setColorAt(i, tint);
 	}
-	instances(scene, box, solid(0x5f5068, 0.1, 0.7), roofs);
-	instances(scene, box, solid(0x55465b), plinths);
-	instances(scene, box, solid(0x796779), balconies);
+	instances(scene, box, matte(0x5f5068), roofs);
+	instances(scene, box, matte(0x55465b), plinths);
+	instances(scene, box, matte(0x796779), balconies);
 	const ground = part(
 		scene,
 		new T.PlaneGeometry(420, 420),
-		solid(0x5c4c5e, 0, 0.97),
+		matte(0x5c4c5e),
 		15,
 		-12.05,
 		-28,
@@ -526,7 +530,7 @@ function buildScenery(scene: T.Scene, redraw: () => void) {
 			pools.push(matrix(m, side * 5.12, 0.048, 4.8, 1, 8.8));
 		}
 	}
-	instances(scene, box, solid(0x635466), poles);
+	instances(scene, box, matte(0x635466), poles);
 	instances(scene, box, lantern, bulbs);
 	// Light projected onto the road without a per-lamp shadow or point-light pass.
 	const lightPatch = new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
@@ -551,8 +555,8 @@ function buildScenery(scene: T.Scene, redraw: () => void) {
 		}),
 		pools,
 	);
-	const barrier = solid(0xfd813e),
-		black = solid(0x35333a),
+	const barrier = matte(0xfd813e),
+		black = matte(0x35333a),
 		warm = glow(0xffdf91),
 		coneGeo = new T.ConeGeometry(0.36, 1, 9);
 	const barricades: T.Matrix4[] = [],
@@ -690,6 +694,8 @@ export function Circuit({
 	failed,
 	onFailed,
 	present,
+	focusSlot = 0,
+	focusPickups,
 	boosting,
 }: {
 	race: Race;
@@ -698,14 +704,20 @@ export function Circuit({
 	unavailable: string;
 	failed: boolean;
 	onFailed: (failed: boolean) => void;
+	focusSlot?: number;
+	focusPickups?: readonly number[];
 	present?: readonly boolean[];
 	boosting?: readonly boolean[];
 }) {
 	const host = useRef<HTMLDivElement>(null),
 		live = useRef(race),
+		liveFocus = useRef(focusSlot),
+		livePickups = useRef(focusPickups),
 		livePresence = useRef(present),
 		liveBoosts = useRef(boosting);
 	live.current = race;
+	liveFocus.current = focusSlot;
+	livePickups.current = focusPickups;
 	livePresence.current = present;
 	liveBoosts.current = boosting;
 	useEffect(() => {
@@ -735,17 +747,19 @@ export function Circuit({
 		node.appendChild(gl.domElement);
 		let disposed = false,
 			needsDraw = true;
-		const reflections = new T.TextureLoader().load(
-			"/rush-art/paint-reflection.webp",
-			(image) => {
-				if (disposed) return;
-				image.mapping = T.EquirectangularReflectionMapping;
-				image.colorSpace = T.SRGBColorSpace;
-				scene.environment = image;
-				scene.environmentIntensity = 0.5;
-				needsDraw = true;
-			},
-		);
+		// The sunset is static. Its GGX roughness levels are filtered offline,
+		// rather than convolving six 256² faces on every new host.
+		let reflections: T.CompressedCubeTexture | undefined;
+		new DDSLoader().load("/rush-art/paint-reflection.dds", (dds) => {
+			if (disposed || !Array.isArray(dds.image)) return;
+			reflections = new T.CompressedCubeTexture(dds.image, dds.format);
+			reflections.colorSpace = T.SRGBColorSpace;
+			reflections.isPMREMTexture = true;
+			reflections.needsUpdate = true;
+			scene.environment = reflections;
+			scene.environmentIntensity = 0.5;
+			needsDraw = true;
+		});
 		scene.add(new T.HemisphereLight(0xfbdce7, 0x68709c, 1.82));
 		const sun = new T.DirectionalLight(0xffbd91, 2.9);
 		sun.position.set(41, 25, -55);
@@ -904,25 +918,27 @@ export function Circuit({
 
 					pad.panel.color.lerpColors(padIdle, padActive, pulse);
 				}
+				const subject = r.rivals[liveFocus.current - 1] ?? r;
+				const taken = livePickups.current ?? r.collected;
 				for (const [index, item] of items.entries()) {
 					const currentLap = T.MathUtils.clamp(
-						Math.floor(r.distance / lapLength),
+						Math.floor(subject.distance / lapLength),
 						0,
 						lapCount - 1,
 					);
 					const recordLap =
-						r.distance - (item.distance + currentLap * lapLength) > 80
+						subject.distance - (item.distance + currentLap * lapLength) > 80
 							? currentLap + 1
 							: currentLap;
 					item.holder.visible =
 						recordLap < lapCount &&
-						!r.collected.includes(recordLap * items.length + index);
+						!taken.includes(recordLap * items.length + index);
 					item.ornament.rotation.y = r.seconds * 1.75 + index;
 					item.ornament.position.y = Math.sin(r.seconds * 3 + index) * 0.12;
 				}
-				place(pos, r.distance, r.x * 2.55 - 0.32, 5.52);
+				place(pos, subject.distance, subject.x * 2.55 - 0.32, 5.52);
 				pos.translateZ(13.3);
-				place(aim, r.distance + 24, r.x * 0.62 - 0.42, 0.52);
+				place(aim, subject.distance + 24, subject.x * 0.62 - 0.42, 0.52);
 				camera.position.copy(pos.position);
 				camera.lookAt(aim.position);
 				gl.render(scene, camera);
@@ -988,7 +1004,7 @@ export function Circuit({
 					m.map?.dispose();
 				m.dispose();
 			}
-			reflections.dispose();
+			reflections?.dispose();
 			shadowMap.dispose();
 			gl.dispose();
 		};

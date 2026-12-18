@@ -14,6 +14,7 @@ import {
 	groupStaticBoxes,
 	lampMap,
 } from "./tower-architecture";
+import { towerFeedback, towerWinners } from "./tower-feedback";
 import type { Language } from "../locale";
 
 const teams = ["blue", "red", "yellow", "green"] as const;
@@ -30,8 +31,11 @@ const copy = {
 		goal: "Цель",
 		floors: "этажей",
 		finished: "Раунд завершён",
+		winner: "Победа",
+		tie: "Общее 1-е",
 		inactive: "Нет команды",
 		perfect: "Точно!",
+		dropping: "Сброс",
 		trim: "Край срезан",
 		miss: "Промах",
 		fallback: "3D недоступно. Счёт команд обновляется.",
@@ -42,8 +46,11 @@ const copy = {
 		goal: "Мақсат",
 		floors: "қабат",
 		finished: "Раунд аяқталды",
+		winner: "Жеңіс",
+		tie: "Ортақ 1-орын",
 		inactive: "Команда жоқ",
 		perfect: "Дәл түсті!",
+		dropping: "Түсуде",
 		trim: "Шеті кесілді",
 		miss: "Мүлт кетті",
 		fallback: "3D қолжетімсіз. Командалардың есебі жаңарып тұр.",
@@ -54,8 +61,11 @@ const copy = {
 		goal: "Goal",
 		floors: "floors",
 		finished: "Round over",
+		winner: "Winner",
+		tie: "Joint first",
 		inactive: "No team",
 		perfect: "Perfect!",
+		dropping: "Dropping",
 		trim: "Trimmed",
 		miss: "Missed",
 		fallback: "3D is unavailable. Team scores still update.",
@@ -71,6 +81,7 @@ type Crane = TowerState["towers"]["blue"];
 const step = 1.19;
 const baseY = 0.32;
 const displayLimits = 13;
+const startingBlock: TowerBlock = { x: 0, z: 0, width: 4, depth: 4 };
 // Four uprights, four perimeter rails and four diagonal braces per mast section.
 const mastMembers = 12;
 const unitBox = new T.BoxGeometry(1, 1, 1);
@@ -146,44 +157,6 @@ function random(seed: number) {
 		n = (1664525 * n + 1013904223) >>> 0;
 		return n / 4_294_967_296;
 	};
-}
-
-function paintFacade(tone: string, seed: number, sign = false) {
-	const frame = document.createElement("canvas");
-	frame.width = 256;
-	frame.height = 128;
-	const g = frame.getContext("2d");
-	if (!g) return undefined;
-	const rng = random(seed);
-	const light = g.createLinearGradient(0, 0, 150, 128);
-	light.addColorStop(0, "#060f28");
-	light.addColorStop(0.5, "#385574");
-	light.addColorStop(1, "#102238");
-	g.fillStyle = light;
-	g.fillRect(0, 0, 256, 128);
-	g.fillStyle = "#334366";
-	g.fillRect(0, 0, 256, 4);
-	g.fillRect(0, 121, 256, 7);
-	for (let x = 2; x < 250; x += 31.5) {
-		const lit = rng() > 0.44;
-		g.fillStyle = lit ? (rng() > 0.66 ? "#fbe0ab" : tone) : "#101c2e";
-		g.globalAlpha = lit ? 0.8 : 0.63;
-		g.fillRect(x + 3, 17, 24, 87);
-		g.globalAlpha = 0.21;
-		g.fillStyle = "#f1f3ff";
-		g.fillRect(x + 3, 19, 1, 82);
-		g.fillRect(x + 4, 21, 23, 1);
-		g.globalAlpha = 0.35;
-		g.fillStyle = "#0a1930";
-		g.fillRect(x + 4, 63, 22, 3);
-		g.globalAlpha = 1;
-	}
-	g.fillStyle = tone;
-	g.fillRect(1, 113, 254, sign ? 6 : 2);
-	const tex = new T.CanvasTexture(frame);
-	tex.colorSpace = T.SRGBColorSpace;
-	tex.anisotropy = 4;
-	return tex;
 }
 
 // Transform-only handles retain authoritative placement; all visible floors for a team
@@ -329,6 +302,21 @@ const pad = material("#253250", 0.27, 0.63);
 const asphaltMark = new T.MeshBasicMaterial({ color: "#eab578" });
 const foundationEdge = material("#455371", 0.37, 0.43);
 
+/** Construction survey marks: one draw, 16 top-facing triangles, no texture. */
+function landingBrackets() {
+	const v: number[] = [];
+	function rect(ax: number, az: number, bx: number, bz: number) {
+		const l = Math.min(ax, bx), r = Math.max(ax, bx);
+		const n = Math.min(az, bz), f = Math.max(az, bz);
+		v.push(l,0,n, l,0,f, r,0,f, l,0,n, r,0,f, r,0,n);
+	}
+	for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+		rect(sx * .5, sz * .5, sx * .29, sz * .469);
+		rect(sx * .5, sz * .469, sx * .469, sz * .29);
+	}
+	return new T.BufferGeometry().setAttribute("position", new T.Float32BufferAttribute(v, 3));
+}
+
 function site(
 	scene: T.Scene,
 	deck: T.Material,
@@ -431,11 +419,20 @@ function site(
 		depthWrite: false,
 		opacity: 0.7,
 	});
-	const pulse = new T.Mesh(new T.TorusGeometry(1, 0.018, 6, 48), pulseMaterial);
-	pulse.rotation.x = -Math.PI / 2;
+	const pulse = new T.Mesh(landingBrackets(), pulseMaterial);
 	root.add(pulse);
 	const crane = newCrane(root);
-	return { root, floors, held, debris, modules, pulse, pulseMaterial, crane };
+	return {
+		root,
+		floors,
+		held,
+		debris,
+		modules,
+		pulse,
+		pulseMaterial,
+		crane,
+		settled: 0,
+	};
 }
 
 // Far photographic environment only: the crane rigs, skyline, streets, towers
@@ -499,11 +496,11 @@ function serviceBlockSurface() {
 }
 function addCity(scene: T.Scene) {
 	const rng = random(83038);
-	const backdropMap = paintFacade("#c5c1ac", 3135);
-	if (backdropMap) {
-		backdropMap.wrapT = T.RepeatWrapping;
-		backdropMap.repeat.y = 7;
-	}
+	const backdropMap = new T.TextureLoader().load(
+		"/tower-rush/skyline-district.webp",
+	);
+	backdropMap.colorSpace = T.SRGBColorSpace;
+	backdropMap.anisotropy = 2;
 	// Distant planar facades have constant normals. Vertex lighting retains the
 	// reflections baked into their atlas without a costly per-fragment PBR pass.
 	const wall = new T.MeshLambertMaterial({
@@ -536,6 +533,29 @@ function addCity(scene: T.Scene) {
 		"#a58d7c",
 		"#b8b3a4",
 	];
+	// Select a curtain-wall family and a plausible number of floors per building.
+	// All 95 buildings still share the two facade/roof submissions.
+	const elevations = new Float32Array(95 * 3);
+	shell.setAttribute(
+		"districtElevation",
+		new T.InstancedBufferAttribute(elevations, 3),
+	);
+	const prepareWall = wall.onBeforeCompile.bind(wall);
+	wall.onBeforeCompile = (shader, renderer) => {
+		prepareWall(shader, renderer);
+		shader.vertexShader = shader.vertexShader
+			.replace(
+				"#include <common>",
+				"#include <common>\nattribute vec3 districtElevation;",
+			)
+			.replace(
+				"#include <uv_vertex>",
+				`#include <uv_vertex>
+				vMapUv = vec2((districtElevation.x + 0.006 + uv.x * 0.988) * 0.25,
+					districtElevation.z + uv.y * districtElevation.y);
+				vEmissiveMapUv = vMapUv;`,
+			);
+	};
 	const city = new T.InstancedMesh(shell, [wall, roofs], 95);
 	for (let i = 0; i < 95; i++) {
 		const band = i % 5,
@@ -549,6 +569,11 @@ function addCity(scene: T.Scene) {
 		dummy.scale.set(width, height, 2.45 + rng() * 5);
 		dummy.updateMatrix();
 		city.setMatrixAt(i, dummy.matrix);
+		const storeys = Math.min(16, Math.max(2, Math.round(height / 0.84)));
+		elevations.set(
+			[((i * 17) % 7) % 4, storeys / 16, ((i * 11) % (17 - storeys)) / 16],
+			i * 3,
+		);
 		city.setColorAt(
 			i,
 			new T.Color(
@@ -596,6 +621,50 @@ function addCity(scene: T.Scene) {
 		const position = new T.Vector3(),
 			size = new T.Vector3();
 		m.decompose(position, new T.Quaternion(), size);
+		// A stepped bronze lantern marks one civic tower against the foothills.
+		// Its fins, clerestory and light rail reuse the city furniture batches.
+		if (i === 36) {
+			const top = position.y + size.y / 2;
+			box(
+				scene,
+				towerGlass,
+				position.x,
+				top + 0.82,
+				position.z,
+				size.x * 0.89,
+				1.64,
+				size.z * 0.81,
+			);
+			for (let fin = -4; fin <= 4; fin++) {
+				const rise = 1.42 + Math.abs(fin) * 0.29;
+				const x = position.x + fin * size.x * 0.099;
+				const z = position.z + size.z * 0.43;
+				const rib = box(scene, brass, x, top + rise / 2, z, 0.25, rise, 0.57);
+				rib.rotation.z = -fin * 0.045;
+				const lip = box(
+					scene,
+					lamp,
+					x + fin * 0.015,
+					top + rise * 0.72,
+					z + 0.295,
+					0.065,
+					rise * 0.49,
+					0.035,
+				);
+				lip.rotation.z = rib.rotation.z;
+			}
+			box(
+				scene,
+				lamp,
+				position.x,
+				top + 0.08,
+				position.z + size.z * 0.45,
+				size.x * 0.96,
+				0.07,
+				0.1,
+			);
+			continue;
+		}
 		if (i % 3 === 0) {
 			box(
 				scene,
@@ -717,16 +786,26 @@ function animateSite(
 	phase: number,
 ) {
 	const { floors, held, debris, pulse, pulseMaterial } = plot;
-	if (!crane) {
-		floors[0].visible = true;
-		placeBlock(floors[0], { x: 0, z: 0, width: 4, depth: 4 }, baseY);
-	}
-	floors.forEach((mesh, i) => {
-		const block = crane?.floors[i];
-		mesh.visible = !!block || (!crane && i === 0);
-		if (block) placeBlock(mesh, block, baseY + i * step);
-	});
 	const count = crane?.floors.length ?? 1;
+	const standing = Math.min(count, floors.length);
+	let firstChanged = standing;
+	for (let i = 0; i < standing; i++) {
+		const block = crane?.floors[i] ?? startingBlock;
+		const model = floors[i];
+		if (
+			i < plot.settled &&
+			model.position.x === block.x &&
+			model.position.z === block.z &&
+			model.scale.x === block.width &&
+			model.scale.z === block.depth
+		)
+			continue;
+		placeBlock(model, block, baseY + i * step);
+		model.updateMatrix();
+		plot.modules.setMatrixAt(i, model.matrix);
+		firstChanged = Math.min(firstChanged, i);
+	}
+	plot.settled = standing;
 	const roof = baseY + count * step;
 	const top = crane?.floors[count - 1];
 	const offered =
@@ -800,18 +879,14 @@ function animateSite(
 	}
 	pulse.visible = !!last && last.kind !== "miss" && age < 0.54 && !calm;
 	if (pulse.visible && top) {
-		const radius = 0.63 * Math.max(top.width, top.depth) + age * 2.2;
+		// Trace the actual kept roof, not a generic circle around the whole tower.
+		const ease = Math.min(1, age / 0.54);
+		const pad = .16 + (1 - (1 - ease) ** 2) * .55;
 		pulse.position.set(top.x, roof + 0.052, top.z);
-		pulse.scale.setScalar(radius);
-		pulseMaterial.opacity = 0.58 * (1 - age / 0.54);
+		pulse.scale.set(top.width + pad, 1, top.depth + pad);
+		pulseMaterial.opacity = .94 * (1 - ease * ease);
 	}
-	let n = 0;
-	for (const model of floors) {
-		if (model.visible) {
-			model.updateMatrix();
-			plot.modules.setMatrixAt(n++, model.matrix);
-		}
-	}
+	let n = standing;
 	for (const model of [held, debris]) {
 		if (model.visible) {
 			model.updateMatrix();
@@ -819,7 +894,15 @@ function animateSite(
 		}
 	}
 	plot.modules.count = n;
-	plot.modules.instanceMatrix.needsUpdate = true;
+	// Keep settled stories on the GPU. Only a changed floor, hook load or cut-off
+	// needs uploading; shrinking count alone does not modify any live instances.
+	if (n > firstChanged) {
+		plot.modules.instanceMatrix.addUpdateRange(
+			firstChanged * 16,
+			(n - firstChanged) * 16,
+		);
+		plot.modules.instanceMatrix.needsUpdate = true;
+	}
 	return roof;
 }
 
@@ -1009,6 +1092,7 @@ export default function TowerRush({ room, language, seconds }: TowerProps) {
 		}
 	}, []);
 	const strings = copy[language];
+	const winners = state?.phase === "finished" ? towerWinners(teams, state.towers) : null;
 	return (
 		<section className="tower-rush" aria-label="Tower Rush">
 			<style>{styles}</style>
@@ -1042,16 +1126,13 @@ export default function TowerRush({ room, language, seconds }: TowerProps) {
 			<ul className="tower-score">
 				{teams.map((team, i) => {
 					const c = state?.towers[team];
-					const result =
-						c?.last && state && state.now - c.last.at < 950
-							? c.last.kind
-							: undefined;
-					const height = c ? c.floors.length - 1 : 0;
+					const { cue: landing, height, progress } = towerFeedback(c, state?.now ?? 0, state?.targetFloors ?? 1);
+					const cue = !winners || !c?.active ? landing : winners.has(team) ? (winners.size > 1 ? "tie" : "winner") : "idle";
 					return (
 						<li
 							key={team}
 							data-team={team}
-							data-result={result}
+							data-result={cue}
 							data-active={c?.active || undefined}
 						>
 							<div className="tower-stat-line">
@@ -1059,12 +1140,16 @@ export default function TowerRush({ room, language, seconds }: TowerProps) {
 								<b>{height}</b>
 							</div>
 							<small>
-								{result
-									? strings[result]
-									: c?.active
-										? strings.floors
-										: strings.inactive}
+								{cue !== "idle" && cue !== "inactive" && (
+									<svg className="tower-outcome-icon" aria-hidden="true" viewBox="0 0 16 16">
+										<path d={cue === "winner" || cue === "tie" ? "m1.5 4.5 3.5 3 3-5 3 5 3.5-3-2 8h-9z" : cue === "perfect" ? "m2 8 4 4 8-8" : cue === "trim" ? "M2 4h12L9 12H2zM8 4l-4 8" : cue === "dropping" ? "M8 2v10m-5-5 5 5 5-5" : "m3 3 10 10M13 3 3 13"} />
+									</svg>
+								)}
+								{cue === "idle" ? strings.floors : strings[cue]}
 							</small>
+							<div className="tower-ruler" aria-hidden="true">
+								<i style={{ transform: `scaleX(${progress})` }} />
+							</div>
 						</li>
 					);
 				})}
@@ -1114,7 +1199,14 @@ const styles = `
 .tower-stat-line { display:flex; align-items:baseline; justify-content:space-between; gap:.2em; color:var(--team); }
 .tower-stat-line span { font-size:clamp(.63rem,1.52vw,1.23rem); font-weight:750; min-width:0; overflow-wrap:anywhere; }
 .tower-stat-line b { font-size:clamp(1rem,3.2vw,2.4rem); line-height:1.1; }
-.tower-score small {display:block; font-size:clamp(.58rem,1.12vw,.92rem); color:#d4dceb; }
+.tower-score small {display:flex; align-items:center; gap:.32em; min-height:1.35em; font-size:clamp(.65rem,1.3vw,1.02rem); color:#d4dceb; }
+.tower-outcome-icon {flex:none; width:.9em; height:.9em; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round;}
+.tower-ruler {position:relative; height:3px; margin-top:.28rem; background:#3c4960; border-radius:2px; overflow:hidden;}
+.tower-ruler i {display:block; height:100%; background:var(--team); transform-origin:left; transition:transform 180ms ease-out;}
+.tower-score [data-result="miss"] small {color:#ffb5a6;}
+.tower-score [data-result="trim"] small {color:#f8e1c4;}
+@media(prefers-reduced-motion:reduce){.tower-ruler i{transition:none;}}
+.tower-score [data-result="winner"] small,.tower-score [data-result="tie"] small {color:#ffda88;font-weight:750;}
 .tower-score [data-result="perfect"] { background:#26334a; }
 .tower-score [data-result="perfect"] small { color:#ffda88; font-weight:750; }
 .tower-webgl {

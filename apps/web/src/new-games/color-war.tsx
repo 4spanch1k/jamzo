@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import * as T from "three";
+import { cacheColorVenue } from "./color-venue-cache";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import type { ColorTeam, ColorWarState } from "../../../../games/color-war/src/index";
 
@@ -104,7 +105,12 @@ function makeCourtFinish() {
         Math.abs(((x * 0.5 + Math.floor(y * 2) * 0.48) % 1) - 0.5) < 0.006
           ? 1
           : 0;
-      const floor = 0.14 + 0.049 * gloss + grain * 0.032 - seam * 0.045 + mark * 0.45;
+      // Tonal printwork stays underneath neutral tiles only. Coloured cells
+      // keep their server-owned team hue and cover all decorative markings.
+      const crest = Math.abs(cx) / 1.55 + Math.abs(cy) / 1.25;
+      const inKey = Math.abs(cx) > 8.35 && Math.abs(cy) < 2.7;
+      const floor = 0.19 + 0.018 * gloss + grain * 0.03 - seam * 0.02 + mark * 0.52
+        + (inKey ? 0.055 : 0) + (crest < 1 ? 0.11 : 0) - (crest < 0.55 ? 0.09 : 0);
       pixels[id] = Math.round((0.5 + wx / 0.24) * 255);
       pixels[id + 1] = Math.round((0.5 + wy / 0.24) * 255);
       pixels[id + 2] = Math.round((0.2 + 0.52 * gloss + 0.23 * gloss ** 8 + grain * 0.09) * 255);
@@ -338,7 +344,12 @@ function makeScene(
     concrete.map = aggregate;
     signs.push(aggregate);
   }
-  part(arcade, box, concrete, 0, -1.95, -1, 65, 0.35, 48);
+  const apronMap = new T.TextureLoader().load("/color-war/concourse.webp", () => venueCache.invalidate());
+  apronMap.colorSpace = T.SRGBColorSpace;
+  signs.push(apronMap);
+  const apron = part(arcade, new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({ map: apronMap }),
+    0, -1.775, -1, 65, 48, 1);
+  apron.rotation.x = -Math.PI / 2;
   for (const x of [-19, 19]) {
     for (let row = 0; row < 3; row++)
       part(arcade, box, concrete, x + Math.sign(x) * row * 1.3, row * 0.37 - 1.32, -4, 5, 0.56, 27);
@@ -367,7 +378,7 @@ function makeScene(
       }
     }
   }
-  const mural = new T.TextureLoader().load("/color-war/mural.webp");
+  const mural = new T.TextureLoader().load("/color-war/mural.webp", () => venueCache.invalidate());
   mural.colorSpace = T.SRGBColorSpace;
   signs.push(mural);
   const muralFace = new T.MeshBasicMaterial({ map: mural, color: "#cdc4d0" });
@@ -409,6 +420,8 @@ function makeScene(
     scene.add(new T.Mesh(combined, material));
   }
 
+  const venueCache = cacheColorVenue(renderer, scene, camera);
+
   // 384 bytes encode the server-authoritative tiles. The fragment shader only
   // softens their edges; each cell center always shows its real owner.
   const owners = new Uint8Array(width * height);
@@ -436,8 +449,23 @@ function makeScene(
         int own=int(texture2D(owners,(cell+.5)/vec2(24.,16.)).r*255.+.5);
         vec2 c=(p-vec2(12.,8.))*vec2(.061,.089);
         float falloff=1.-min(1.,dot(c,c));
-        vec3 base=vec3(.39,.36,.40)*finish.a;
-        if(own>0) base=teamInk[clamp(own-1,0,3)]*(.73+.22*finish.b)+vec3(.040,.041,.052)*finish.b*finish.b;
+        vec3 base=vec3(.22,.30,.48)*finish.a;
+        // World-locked screenprinting: circles, slashes, bars and diamonds remain
+        // distinguishable when projection washes out team colours. Derivatives are
+        // evaluated before the owner branch so paint boundaries cannot shimmer.
+        vec2 motif=fract(p*.80)-.5;
+        vec2 px=fwidth(p)*.80;
+        float aa=max(.014,max(px.x,px.y)*.55);
+        if(own>0){
+          float distanceToMark;
+          if(own==1) distanceToMark=length(motif)-.115;
+          else if(own==2) distanceToMark=max(abs(motif.x+motif.y)*.707-.058,abs(motif.x-motif.y)*.707-.25);
+          else if(own==3) distanceToMark=max(abs(motif.x)-.235,abs(motif.y)-.063);
+          else distanceToMark=abs(motif.x)+abs(motif.y)-.225;
+          float stamp=1.-smoothstep(-aa,aa,distanceToMark);
+          base=teamInk[clamp(own-1,0,3)]*(.73+.22*finish.b)+vec3(.040,.041,.052)*finish.b*finish.b;
+          base*=1.-.55*stamp;
+        }
         gl_FragColor=vec4(base*(.81+.19*falloff),1.);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -481,13 +509,38 @@ function makeScene(
   }
   drawTiles(neutral);
 
-  const shadowMaterial = new T.MeshBasicMaterial({
-    color: "#181123",
+  // A single batched contact decal, replacing (not overlaying) the old shadow.
+  // Its dark keyline separates the skater from its own ink; its lit point shows
+  // their smoothed heading, including with motion effects disabled.
+  const shadowMaterial = new T.ShaderMaterial({
     transparent: true,
-    opacity: 0.34,
     depthWrite: false,
+    vertexShader: `
+      varying vec2 markerUv;
+      void main(){
+        markerUv=vec2(uv.x,1.-uv.y)*2.-1.;
+        gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);
+      }`,
+    fragmentShader: `
+      varying vec2 markerUv;
+      void main(){
+        vec2 q=markerUv;
+        float radius=length(q);
+        float ring=abs(radius-.62)-.080;
+        // Implicit isosceles triangle, pointing along local +Z.
+        float tip=max(.37-q.y,abs(q.x)*1.78+q.y-.96);
+        float symbol=min(ring,tip);
+        float aa=clamp(max(fwidth(q.x),fwidth(q.y))*.65,.012,.15);
+        float light=1.-smoothstep(-aa,aa,symbol);
+        float key=1.-smoothstep(.025-aa,.11+aa,symbol);
+        float contact=(1.-smoothstep(.07,.65,radius))*.40;
+        float opacity=max(contact,key*.93);
+        gl_FragColor=vec4(mix(vec3(.006,.013,.029),vec3(.86,.95,1.),light),opacity);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`,
   });
-  const shadow = new T.InstancedMesh(new T.CircleGeometry(1, 16), shadowMaterial, capacity);
+  const shadow = new T.InstancedMesh(new T.CircleGeometry(1, 16).rotateX(-Math.PI / 2), shadowMaterial, capacity);
   shadow.frustumCulled = false;
   shadow.renderOrder = 1;
   scene.add(shadow);
@@ -742,6 +795,7 @@ function makeScene(
     camera.updateProjectionMatrix();
     updateSkaterDetail();
     renderer.setSize(Math.max(1, w), Math.max(1, h), false);
+    venueCache.invalidate();
   }
   const resizeObserver = new ResizeObserver(resize);
   resizeObserver.observe(mount);
@@ -762,6 +816,7 @@ function makeScene(
           Math.max(0.78, pixelScale + (slowFrames >= 8 ? -0.12 : 0.08)),
         );
         renderer.setPixelRatio(pixelScale);
+        venueCache.invalidate();
         updateSkaterDetail();
         slowFrames = 0;
         fastFrames = 0;
@@ -806,6 +861,9 @@ function makeScene(
     }
     const players = round?.players ?? [];
     const count = Math.min(capacity, players.length);
+    // At the full 300-avatar capacity a one-tile badge per player hides the
+    // very territory it identifies. Taper its physical footprint in a crowd.
+    const badgeScale = 1 - .27 * Math.min(1, Math.max(0, (count - 24) / 120));
     const trailTick = now - trailTime > 54;
     if (trailTick) trailTime = now;
     let trailCount = 0;
@@ -843,7 +901,7 @@ function makeScene(
         prevColor[i] = color;
         recolor = true;
       }
-      shadow.setMatrixAt(i, transform(draw.x, 0.075, draw.z, 0.37, 0.29, 1, -Math.PI * 0.5));
+      shadow.setMatrixAt(i, transform(draw.x, 0.084, draw.z, 0.82 * badgeScale, 1, 0.96 * badgeScale, 0, draw.angle));
       if (!reducedMotion && trailTick) {
         if (travel > 0.036) draw.tail.unshift({ x: draw.x, z: draw.z });
         else draw.tail.shift();
@@ -892,6 +950,7 @@ function makeScene(
         halo.scale.setScalar(1 + Math.sin(now * 0.005) * 0.1);
       }
     }
+    venueCache.prepare();
     renderer.render(scene, camera);
     frame = requestAnimationFrame(animate);
   }
@@ -903,6 +962,7 @@ function makeScene(
     showMap(true);
   }
   function restored() {
+    venueCache.invalidate();
     time = performance.now();
     slowFrames = fastFrames = 0;
     frame = requestAnimationFrame(animate);
@@ -915,6 +975,7 @@ function makeScene(
     renderer.domElement.removeEventListener("webglcontextrestored", restored);
     cancelAnimationFrame(frame);
     resizeObserver.disconnect();
+    venueCache.dispose();
     const geometries = new Set<T.BufferGeometry>(),
       materials = new Set<T.Material>();
     scene.traverse((node) => {
@@ -955,10 +1016,16 @@ const css = `
 .jam-color__team { display:flex; align-items:center; gap:8px; padding:8px 11px; background:#160e2bcf; border:1px solid #ecdfff34;
   border-radius:11px; overflow:hidden; min-width:0; box-shadow:0 4px 11px #160c22a0; font-weight:750; font-size:12px; }
 .jam-color__team span { display:block; width:8px; height:8px; border-radius:999px; flex:none; box-shadow:0 0 9px currentColor; background:currentColor; }
+/* Same physical glyphs as the four court screenprints. */
+.jam-color__team [data-ink="2"], .jam-color__map i[data-ink="2"]::before { border-radius:12%; transform:rotate(-45deg) scaleY(.46); }
+.jam-color__team [data-ink="3"], .jam-color__map i[data-ink="3"]::before { border-radius:12%; transform:scaleY(.42); }
+.jam-color__team [data-ink="4"], .jam-color__map i[data-ink="4"]::before { border-radius:4%; transform:rotate(45deg) scale(.85); }
 .jam-color__team b { margin-left:auto; font-size:16px; font-variant-numeric:tabular-nums; font-weight:900; }
 .jam-color__caption { position:absolute; z-index:1; bottom:57px; left:0; right:0; text-align:center; color:#d9c5f0; font-size:11px; font-weight:750; pointer-events:none; }
 .jam-color__map { position:absolute; inset:118px 20px 75px; display:grid; grid-template-columns:repeat(24,1fr); grid-template-rows:repeat(16,1fr); gap:1px; background:#211a3b; border:2px solid #7d68a2; overflow:hidden; }
-.jam-color__map i { border-radius:2px; }
+.jam-color__map i { border-radius:2px; display:grid; place-items:center; }
+.jam-color__map i[data-ink]:not([data-ink="0"])::before { content:""; width:27%; aspect-ratio:1; background:#111628a8; }
+.jam-color__map i[data-ink="1"]::before { border-radius:50%; }
 .jam-color__map [data-skater],.jam-color__map [data-pickup] { position:absolute; width:clamp(5px,1.1vw,13px); aspect-ratio:1; box-sizing:border-box; pointer-events:none; transform:translate(-50%,-50%); border:2px solid white; border-radius:50%; box-shadow:0 1px 3px #181225; }
 .jam-color__map [data-pickup] { background:#ffbf40; transform:translate(-50%,-50%) rotate(45deg); border-radius:2px; }
 @media (min-width:1100px) { .jam-color { min-height:650px; } }
@@ -1020,11 +1087,11 @@ export default function ColorWar({ room, language, seconds }: Props) {
           <span style={{ fontSize: 9, color: "#c9aff7" }}>{text.area}</span>
         </div>
       </header>
-      <div className="jam-color__canvas" ref={arena} />
+      <div className="jam-color__canvas" ref={arena} style={{ visibility: fallback ? "hidden" : undefined }} />
       {fallback && (
         <div className="jam-color__map" role="img" aria-label={text.map} title={text.light}>
           {grid.map(({ x, y }) => (
-            <i key={`${x},${y}`} style={{ background: palette[Number(cells[y * width + x])] }} />
+            <i key={`${x},${y}`} data-ink={cells[y * width + x]} style={{ background: palette[Number(cells[y * width + x])] }} />
           ))}
           {state?.bonus.active && (
             <span
@@ -1052,7 +1119,7 @@ export default function ColorWar({ room, language, seconds }: Props) {
       <div className="jam-color__score">
         {teams.map((team, i) => (
           <div className="jam-color__team" key={team}>
-            <span style={{ color: palette[i + 1] }} aria-hidden="true" />
+            <span data-ink={i + 1} style={{ color: palette[i + 1] }} aria-hidden="true" />
             {text.teams[i]}
             <b>{counts[i + 1]}</b>
           </div>
