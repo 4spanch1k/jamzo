@@ -1,0 +1,261 @@
+{
+  "revision": "841ffea63df379b5c26aff0a1e6a2b3808d986d2",
+  "harnessRevision": "841ffea",
+  "browser": "158.0.8127.0",
+  "almatyProfile": true,
+  "fullscreen": true,
+  "width": 1920,
+  "height": 1080,
+  "warmupMs": 1000,
+  "windowMs": 7000,
+  "repeats": 1,
+  "headless": true,
+  "software": true,
+  "started": "2026-12-19T08:42:29.983Z",
+  "inputs": "4 Socket.IO test controllers; one input cadence per 400ms",
+  "trials": [
+    {
+      "id": "almaty-rush",
+      "trial": 1,
+      "gpu": "software",
+      "valid": true,
+      "minScale": 0.6694444444444444,
+      "inputs": 61,
+      "gameUpdates": 72,
+      "errors": [],
+      "metrics": {
+        "frames": 25,
+        "fps": 3.55,
+        "p50": 200.6,
+        "p95": 739.2,
+        "p99": 807.1,
+        "worstGapMs": 807.1,
+        "overBudget17ms": 20,
+        "estimatedMissed60HzSlots": 398,
+        "estimatedMissedPercent": 94.09,
+        "pacePass": false
+      },
+      "profile": {
+        "drawCalls": {
+          "samples": 25,
+          "p50": 59,
+          "p95": 101,
+          "p99": 102,
+          "max": 102
+        },
+        "submittedTriangles": {
+          "samples": 25,
+          "p50": 42574,
+          "p95": 73114,
+          "p99": 73496,
+          "max": 73496
+        },
+        "renderCallbackCpuMs": {
+          "samples": 25,
+          "p50": 1.6,
+          "p95": 2.3,
+          "p99": 2.6,
+          "max": 2.6
+        },
+        "sampledGpuDrawMs": {
+          "samples": 1,
+          "p50": 184.17,
+          "p95": 184.17,
+          "p99": 184.17,
+          "max": 184.17
+        },
+        "longTasks": {
+          "count": 0,
+          "durationsMs": null
+        }
+      },
+      "shot": "almaty-rush-1.jpg",
+      "raw": {
+        "detail": {
+          "frames": [
+            {
+              "calls": 101,
+              "tris": 73114,
+              "cpu": 1.3000000002793968,
+              "queryActive": false
+            },
+            {
+              "calls": 97,
+              "tris": 73076,
+              "cpu": 2.2999999998137355
+            },
+            {
+              "calls": 100,
+              "tris": 73112,
+              "cpu": 2.1000000000931323
+            },
+            {
+              "calls": 102,
+              "tris": 73496,
+              "cpu": 1.900000000372529
+            },
+            {
+              "calls": 96,
+              "tris": 72136,
+              "cpu": 1.5
+            },
+            {
+              "calls": 95,
+              "tris": 69860,
+              "cpu": 2.6000000000931323
+            },
+            {
+              "calls": 82,
+              "tris": 59918,
+              "cpu": 1.7000000001862645
+            },
+            {
+              "calls": 75,
+              "tris": 53760,
+              "cpu": 1.7999999998137355
+            },
+            {
+              "calls": 61,
+              "tris": 43706,
+              "cpu": 1.7000000001862645
+            },
+            {
+              "calls": 60,
+              "tris": 43694,
+              "cpu": 1.3999999999068677
+            },
+            {
+              "calls": 48,
+              "tris": 39552,
+              "cpu": 1.6999999997206032
+            },
+            {
+              "calls": 48,
+              "tris": 39552,
+              "cpu": 2
+            },
+            {
+              "calls": 51,
+              "tris": 39816,
+              "cpu": 1.2999999998137355
+            },
+            {
+              "calls": 58,
+              "tris": 40298,
+              "cpu": 1.5
+            },
+            {
+              "calls": 58,
+              "tris": 40298,
+              "cpu": 1.3000000002793968
+            },
+            {
+              "calls": 59,
+              "tris": 42574,
+              "cpu": 1.3000000002793968
+            },
+            {
+              "calls": 61,
+              "tris": 43526,
+              "cpu": 1.1000000000931323,
+              "queryActive": false
+            },
+            {
+              "calls": 61,
+              "tris": 43526,
+              "cpu": 1.3000000002793968
+            },
+            {
+              "calls": 58,
+              "tris": 42562,
+              "cpu": 1.3999999999068677
+            },
+            {
+              "calls": 58,
+              "tris": 42562,
+              "cpu": 1.7000000001862645
+            },
+            {
+              "calls": 57,
+              "tris": 40286,
+              "cpu": 1.8000000002793968
+            },
+            {
+              "calls": 57,
+              "tris": 40286,
+              "cpu": 1.7000000001862645
+            },
+            {
+              "calls": 57,
+              "tris": 40286,
+              "cpu": 1.1999999997206032
+            },
+            {
+              "calls": 57,
+              "tris": 40286,
+              "cpu": 1.2999999998137355
+            },
+            {
+              "calls": 57,
+              "tris": 40286,
+              "cpu": 1.6000000000931323
+            }
+          ],
+          "gpuSamplesMs": [
+            {
+              "frame": 0,
+              "ms": 184.166781
+            }
+          ],
+          "gpuStatus": "supported",
+          "longTasks": []
+        },
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "hidden": false,
+        "submits": [
+          0.8000000002793968,
+          13,
+          348.5,
+          447,
+          958.4000000003725,
+          1457.7000000001863,
+          2196.9000000003725,
+          3004,
+          3647.7000000001863,
+          4237.700000000186,
+          4773.4000000003725,
+          5111.200000000186,
+          5621.600000000093,
+          5797,
+          5999.100000000093,
+          6206.9000000003725,
+          6215.9000000003725,
+          6416.5,
+          6429.100000000093,
+          6579,
+          6612.700000000186,
+          6629,
+          6795.9000000003725,
+          6829.4000000003725,
+          6988.100000000093
+        ],
+        "buffers": [
+          {
+            "t": 0.8000000002793968,
+            "w": 1286,
+            "h": 723
+          }
+        ],
+        "rect": [
+          1920,
+          1080
+        ],
+        "dpr": 1,
+        "ua": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.8127.0 Safari/537.36",
+        "contextLost": false,
+        "durationMs": 7038.100000000093
+      }
+    }
+  ],
+  "hardwareCandidate": false
+}
