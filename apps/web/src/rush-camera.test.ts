@@ -189,6 +189,18 @@ describe("cinematic camera rig", () => {
 		expect(cam.fov).toBe(45);
 	});
 
+	it("eases inward rather than jumping when the rear crew leaves", () => {
+		const race = startRace(), rig = createRaceCamera(straight);
+		const cam = new PerspectiveCamera(45, 16 / 9, 0.1, 260);
+		race.rivals[2].distance = -7.5;
+		rig(cam, race, 0, [true, true, true, true], 0);
+		const from = cam.position.clone();
+		rig(cam, race, 0, [true, true, true, false], 16);
+		expect(cam.position.distanceTo(from)).toBeLessThan(1);
+		rig(cam, race, 0, [true, true, true, false], 1000);
+		expect(cam.position.distanceTo(from)).toBeGreaterThan(4);
+	});
+
 	it("does not drag a previous car or turbo lens through a reset or rejoin", () => {
 		const r = startRace(),
 			cam = new PerspectiveCamera(45, 16 / 9, 0.1, 260);

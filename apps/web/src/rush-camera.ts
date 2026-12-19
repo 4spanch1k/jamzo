@@ -56,7 +56,9 @@ export function createRaceCamera(place: Place) {
 		lastLane = 0;
 	let rail = 0,
 		lane = 0,
-		lens = 0;
+		lens = 0,
+		packArm = 0,
+		bumperArm = 0;
 	return (
 		camera: PerspectiveCamera,
 		race: Race,
@@ -95,7 +97,7 @@ export function createRaceCamera(place: Place) {
 			camera.fov = fov;
 			camera.updateProjectionMatrix();
 		}
-		const settling =
+		let settling =
 			!reducedMotion &&
 			(Math.abs(goal - lens) > 0.015 ||
 				Math.abs(rail - subject.distance) > 0.015 ||
@@ -112,6 +114,12 @@ export function createRaceCamera(place: Place) {
 					Math.min(12, gap * 1.4) * (1 - MathUtils.smoothstep(gap, 12, 32)),
 				);
 		}
+		// Keep a newly-visible car in frame immediately. When a trailer exits or
+		// disconnects, ease the crane back inward instead of jolting closer.
+		packArm = cut || reducedMotion ? pullback : Math.max(
+			pullback, MathUtils.damp(packArm, pullback, 5, dt),
+		);
+		settling ||= packArm - pullback > 0.015;
 		place(foot, rail, lane * 4.3, 0);
 		place(line, rail, 0, 0);
 		place(next, rail + 13, 0, 0);
@@ -123,12 +131,12 @@ export function createRaceCamera(place: Place) {
 		forward.lerp(look, 0.35).normalize();
 		camera.position
 			.copy(foot.position)
-			.addScaledVector(forward, -(13.7 + pullback));
-		camera.position.y += 5.2 + pullback * 0.25;
+			.addScaledVector(forward, -(13.7 + packArm));
+		camera.position.y += 5.2 + packArm * 0.25;
 		look.copy(foot.position).addScaledVector(forward, 15);
 		look.y += 2.35 + next.position.y - line.position.y;
 		camera.lookAt(look);
-		if (pullback === 0 && !present) return settling;
+		if (pullback === 0 && !present && bumperArm < 0.001) return settling;
 
 		// A visible marker can sit inside the screen while its coupe's rear bumper
 		// is below it. Dolly on the optical axis until nearby bodies fit as well.
@@ -158,7 +166,10 @@ export function createRaceCamera(place: Place) {
 				retreat = Math.max(retreat, (depth + corner.z) * weight);
 			}
 		}
-		camera.translateZ(retreat);
-		return settling;
+		bumperArm = cut || reducedMotion ? retreat : Math.max(
+			retreat, MathUtils.damp(bumperArm, retreat, 5, dt),
+		);
+		camera.translateZ(bumperArm);
+		return settling || bumperArm - retreat > 0.015;
 	};
 }
