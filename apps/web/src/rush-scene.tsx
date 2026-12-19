@@ -832,6 +832,8 @@ export function Circuit({
 		const watcher = new ResizeObserver(resize);
 		watcher.observe(node);
 		resize();
+		const motionPreference = matchMedia("(prefers-reduced-motion: reduce)");
+		let cameraSettling = false;
 		const frameCamera = createRaceCamera(place),
 			padIdle = new T.Color(0xcdedff),
 			padActive = new T.Color(0xe9ffff);
@@ -871,7 +873,7 @@ export function Circuit({
 				car.visible = visible;
 				flame.visible = nitro;
 			}
-			if (r !== last || needsDraw || effectsChanged) {
+			if (r !== last || needsDraw || effectsChanged || cameraSettling) {
 				last = r;
 				needsDraw = false;
 				place(cars[0].car, r.distance, r.x * 4.3, 0.03);
@@ -929,7 +931,11 @@ export function Circuit({
 					item.ornament.rotation.y = r.seconds * 1.75 + index;
 					item.ornament.position.y = Math.sin(r.seconds * 3 + index) * 0.12;
 				}
-				frameCamera(camera, r, liveFocus.current, active);
+				cameraSettling = frameCamera(
+					camera, r, liveFocus.current, active, now,
+					cars[liveFocus.current]?.flame.visible === true,
+					motionPreference.matches,
+				);
 				gl.render(scene, camera);
 				for (let i = 0; i < cars.length; i++) {
 					const mark = markers[i],
