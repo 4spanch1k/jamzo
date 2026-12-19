@@ -1,3 +1,4 @@
+import { cameraFov, createRaceCamera } from "./rush-camera";
 import { renderQuality } from "./rush-render-quality";
 import { useEffect, useRef } from "react";
 import * as T from "three";
@@ -825,21 +826,14 @@ export function Circuit({
 			viewportHeight = rect.height;
 			gl.setSize(rect.width, rect.height, false);
 			camera.aspect = rect.width / rect.height;
-			// Portrait needs a wider horizontal field so the outer lanes remain in view.
-			camera.fov = Math.max(
-				49,
-				T.MathUtils.radToDeg(
-					2 * Math.atan(Math.tan(T.MathUtils.degToRad(27.5)) / camera.aspect),
-				),
-			);
+			camera.fov = cameraFov(camera.aspect);
 			camera.updateProjectionMatrix();
 			needsDraw = true;
 		};
 		const watcher = new ResizeObserver(resize);
 		watcher.observe(node);
 		resize();
-		const pos = new T.Object3D(),
-			aim = new T.Object3D(),
+		const frameCamera = createRaceCamera(place),
 			padIdle = new T.Color(0xcdedff),
 			padActive = new T.Color(0xe9ffff);
 		let previousMovingFrame: number | undefined;
@@ -936,11 +930,7 @@ export function Circuit({
 					item.ornament.rotation.y = r.seconds * 1.75 + index;
 					item.ornament.position.y = Math.sin(r.seconds * 3 + index) * 0.12;
 				}
-				place(pos, subject.distance, subject.x * 2.55 - 0.32, 5.52);
-				pos.translateZ(13.3);
-				place(aim, subject.distance + 24, subject.x * 0.62 - 0.42, 0.52);
-				camera.position.copy(pos.position);
-				camera.lookAt(aim.position);
+				frameCamera(camera, r, liveFocus.current, active);
 				gl.render(scene, camera);
 				for (let i = 0; i < cars.length; i++) {
 					const mark = markers[i],
