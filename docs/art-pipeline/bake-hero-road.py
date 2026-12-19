@@ -12,7 +12,7 @@ from pathlib import Path
 
 import numpy as np
 from PIL import Image, ImageDraw
-from scipy.ndimage import gaussian_filter, map_coordinates
+from scipy.ndimage import gaussian_filter, map_coordinates, zoom
 
 ROOT = Path(__file__).resolve().parents[2]
 ART = ROOT / "apps/web/public/rush-art"
@@ -142,13 +142,13 @@ def shadow(c, offset, y, size):
     cz -= sn * offset
     cy += y
     # Reject only rows well beyond this box's maximum projected extent.
-    horizon = 5 + max(size) + 3.8 * (cy - Y[:, 0] + size[1] / 2)
+    horizon = 5 + max(size) + 5.5 * (cy - Y[:, 0] + size[1] / 2)
     rows = np.hypot(pose[:, 0] - cx, pose[:, 2] - cz) < np.maximum(0, horizon) + 7.2
     if not rows.any():
         return
     dx, dz = X[rows] - cx, Z[rows] - cz
     origin = [dx * cs - dz * sn, Y[rows] - cy, dx * sn + dz * cs]
-    direction = [(41 * cs + 55 * sn) / 25, 1, (41 * sn - 55 * cs) / 25]
+    direction = [(41 * cs + 55 * sn) / 15, 1, (41 * sn - 55 * cs) / 15]
     low, high = 0.0, np.inf
     for o, v, sz in zip(origin, direction, size):
         if abs(v) < 1e-8:
@@ -171,6 +171,8 @@ for c in poses[H + len(rails) :]:
 city_root = args.city_root.resolve()
 city_module = city_root / "apps/web/src/rush-hero-city.ts"
 glb = city_root / "apps/web/public/rush-art/hero-city.glb"
+indirect = np.zeros((H, W, 4))
+indirect[:, :, 3] = 1
 if not args.fixtures_only:
     if not city_module.is_file() or not glb.is_file():
         parser.error(
@@ -233,9 +235,11 @@ if not args.fixtures_only:
             check=True,
         )
         covered |= np.load(stage / "occlusion.npy")
+        gi = np.load(stage / "indirect.npy")
+        indirect = zoom(gi, (H / gi.shape[0], W / gi.shape[1], 1), order=1, mode="nearest")
 else:
     print("Requested roadside fixtures only; no district mesh shadows.")
-light_sun = 1 - gaussian_filter(covered.astype(float), 0.82) * 0.83
+light_sun = 1 - gaussian_filter(covered.astype(float), 0.9) * 0.94
 M = np.array(meters)[:, None]
 warm = np.zeros((H, W))
 for lm in lamps:
@@ -249,7 +253,14 @@ cool = np.zeros((H, W))
 for lm in range(3, 240, 16):
     local = lm - 240 if lm >= 240 + START else lm
     cool += np.exp(-(((M - local) / 1.95) ** 2) - ((np.abs(u) - 6.94) / 1.15) ** 2)
-light = np.dstack([byte(light_sun * 255), byte(warm * 255), byte(cool * 255)])
+# Pack diffuse bounce, visible sky and pools in linear irradiance. Square root
+# encoding retains detail in low-light asphalt at eight bits per channel. Alpha
+# isolates the low sun so paint/aggregate highlights also disappear in shade.
+sky = indirect[:, :, 3, None] * np.array([0.42, 0.53, 0.74])
+bounce = indirect[:, :, :3] * np.array([1.43, 0.78, 0.46])
+pools = warm[:, :, None] * [0.85, 0.34, 0.095] + cool[:, :, None] * [0.38, 0.12, 0.93]
+packed = np.sqrt(np.clip((sky + bounce + pools) / 2, 0, 1))
+light = np.dstack([byte(packed * 255), byte(light_sun * 255)])
 Image.fromarray(light[::-1]).save(
     ART / "hero-tarmac-light.webp", lossless=True, method=6
 )

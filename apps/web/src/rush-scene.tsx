@@ -1,3 +1,4 @@
+import { installDistrictLight } from "./rush-district-light";
 import { circuit } from "./rush-circuit";
 import { heroRoad, hasBakedMarking, hasBakedLamp, roadEnd, roadStart } from "./rush-hero-road";
 import { cameraFov, createRaceCamera } from "./rush-camera";
@@ -757,12 +758,12 @@ export function Circuit({
 			scene.environmentIntensity = 0.5;
 			needsDraw = true;
 		});
-		scene.add(new T.HemisphereLight(0xfbdce7, 0x68709c, 1.82));
-		const sun = new T.DirectionalLight(0xffbd91, 2.9);
-		sun.position.set(41, 25, -55);
-		scene.add(sun);
+		const districtLight = installDistrictLight(scene, gl);
 		const stopHeroCity = addRushHeroCity(scene, place, () => {
-			if (!disposed) needsDraw = true;
+			if (!disposed) {
+				districtLight.assetsChanged();
+				needsDraw = true;
+			}
 		});
 		const { items, boostPads } = buildScenery(scene, () => {
 			if (!disposed) needsDraw = true;
@@ -912,6 +913,7 @@ export function Circuit({
 					pad.panel.color.lerpColors(padIdle, padActive, pulse);
 				}
 				const subject = r.rivals[liveFocus.current - 1] ?? r;
+				districtLight.update(subject.distance);
 				const taken = livePickups.current ?? r.collected;
 				for (const [index, item] of items.entries()) {
 					const currentLap = T.MathUtils.clamp(
@@ -964,6 +966,7 @@ export function Circuit({
 			node.removeChild(gl.domElement);
 			node.removeChild(markerLayer);
 			stopHeroCity();
+			districtLight.dispose();
 			stopCarModels();
 			const geometries = new Set<T.BufferGeometry>(),
 				materials = new Set<T.Material>();

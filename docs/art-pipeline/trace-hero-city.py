@@ -6,6 +6,7 @@ from pathlib import Path
 
 import bpy
 import numpy as np
+from math import cos, pi, sin, sqrt
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 from mathutils.geometry import barycentric_transform
@@ -14,7 +15,7 @@ stage, glb = map(Path, sys.argv[sys.argv.index("--") + 1 :])
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.ops.import_scene.gltf(filepath=str(glb), import_pack_images=False)
 locations = json.loads((stage / "locations.json").read_text())
-vertices, triangles, leaf_uv = [], [], {}
+vertices, triangles, leaf_uv, diffuse = [], [], {}, []
 leaf_map = stage / "foliage.npy"
 alpha = np.load(leaf_map) if leaf_map.exists() else None
 for name, px, py, pz, yaw, scale in locations:
@@ -32,7 +33,17 @@ for name, px, py, pz, yaw, scale in locations:
             x, y, z = bx * scale, bz * scale, -by * scale
             vertices.append((px + co * x + si * z, py + y, pz - si * x + co * z))
         for tri in mesh.loop_triangles:
+            material = mesh.materials[tri.material_index].name
+            if material == "Low iron shopfront":
+                continue  # optically thin clear glazing is not a solid wall
             ids = tuple(base + i for i in tri.vertices)
+            colors = mesh.color_attributes.active_color
+            if colors is not None:
+                i = tri.loops[0] if colors.domain == "CORNER" else tri.vertices[0]
+                albedo = list(colors.data[i].color[:3])
+            else:
+                albedo = [0.36, 0.29, 0.22]
+            diffuse.append(albedo)
             if (
                 alpha is not None
                 and mesh.materials[tri.material_index].name == "Elm leaf sprays"
@@ -43,28 +54,29 @@ for name, px, py, pz, yaw, scale in locations:
 
 tree = BVHTree.FromPolygons(vertices, triangles, all_triangles=True)
 surface = np.load(stage / "samples.npy")
-sun = Vector((41, 25, -55)).normalized()
+sun = Vector((41, 15, -55)).normalized()
 
 
-def in_shadow(point):
+def first_hit(point, direction, reach=200):
     origin = Vector(point)
+    limit = origin + direction * reach
     while True:
-        hit, _, index, _ = tree.ray_cast(origin, sun, 200)
+        hit, normal, index, _ = tree.ray_cast(origin, direction, (limit - origin).length)
         if hit is None:
-            return False
+            return None
         if index not in leaf_uv:
-            return True
+            return hit, normal, index
         a, b, c = (Vector(vertices[k]) for k in triangles[index])
         uv = barycentric_transform(hit, a, b, c, *leaf_uv[index])
         ix = int(np.clip(uv.x * (alpha.shape[1] - 1), 0, alpha.shape[1] - 1))
         iy = int(np.clip((1 - uv.y) * (alpha.shape[0] - 1), 0, alpha.shape[0] - 1))
         if alpha[iy, ix] >= 255 * 0.35:
-            return True
-        origin = hit + sun * 0.005
+            return hit, normal, index
+        origin = hit + direction * 0.005
 
 
 blocked = np.fromiter(
-    (in_shadow(p) for p in surface.reshape(-1, 3)),
+    (first_hit(p, sun) is not None for p in surface.reshape(-1, 3)),
     count=surface.shape[0] * surface.shape[1],
     dtype=bool,
 )
@@ -72,3 +84,30 @@ np.save(stage / "occlusion.npy", blocked.reshape(surface.shape[:2]))
 print(
     f"Shadow casters: {len(locations)} placed models, {len(triangles)} triangles; {len(blocked)} sun rays."
 )
+
+# Low-frequency sky occlusion / one diffuse bounce. At ~0.9 m spacing we sample
+# twenty cosine-weighted hemisphere directions, gathering sunlight on the first
+# actual visible facade. Store linear irradiance; sky visibility stays separate.
+GI_STEP = 8
+directions = [
+    Vector((sqrt(t) * cos(i * 2.39996), sqrt(1 - t), sqrt(t) * sin(i * 2.39996)))
+    for i in range(20) for t in [(i + 0.5) / 20]
+]
+coarse = surface[GI_STEP // 2::GI_STEP, GI_STEP // 2::GI_STEP]
+gi = np.zeros((*coarse.shape[:2], 4), dtype=np.float32)
+for row, samples in enumerate(coarse):
+    for col, p in enumerate(samples):
+        for d in directions:
+            result = first_hit(p, d, 55)
+            if result is None:
+                gi[row, col, 3] += 1
+                continue
+            point, normal, index = result
+            if normal.dot(d) > 0:
+                normal = -normal
+            n_dot_l = max(0, normal.dot(sun))
+            if n_dot_l > 0 and first_hit(point + normal * 0.015, sun) is None:
+                gi[row, col, :3] += np.asarray(diffuse[index]) * n_dot_l
+gi /= len(directions)
+np.save(stage / "indirect.npy", gi)
+print(f"Diffuse gather: {coarse.shape[0]*coarse.shape[1]*len(directions)} sky rays, mean sky visibility {gi[:,:,3].mean():.3f}, reflected RGB energy {gi[:,:,:3].mean():.4f}")
