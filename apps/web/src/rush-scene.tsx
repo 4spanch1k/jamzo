@@ -299,30 +299,9 @@ function buildScenery(scene: T.Scene, redraw: () => void) {
 	const glazing = loader.load("/rush-art/dusk-glass.webp", redraw);
 	glazing.colorSpace = T.SRGBColorSpace;
 	glazing.anisotropy = 4;
-	const city = (glass: boolean) =>
-		glass
-			? new T.MeshBasicMaterial({ map: glazing, color: 0xeae4ed })
-			: new T.MeshLambertMaterial({
-					color: 0xd4c5d5,
-					map: canvasMap(256, 256, (ctx) => {
-						ctx.fillStyle = "#827276";
-						ctx.fillRect(0, 0, 256, 256);
-						for (let row = 0; row < 10; row++)
-							for (let col = 0; col < 8; col++) {
-								const x = col * 32 + 2,
-									y = row * 25.6 + 2;
-								ctx.fillStyle =
-									rnd() < 0.27
-										? "#c38f6d"
-										: ["#334050", "#48596a", "#6f6270"][Math.floor(rnd() * 3)];
-								ctx.fillRect(x, y, 24, 17);
-								ctx.fillStyle = "#443e4f";
-								ctx.fillRect(x + 11, y, 1, 17);
-								ctx.fillStyle = "#aa9999";
-								ctx.fillRect(x - 1, y + 17, 26, 2);
-							}
-					}),
-				});
+	const residences = loader.load("/rush-art/apartment-bays.webp", redraw);
+	residences.colorSpace = T.SRGBColorSpace;
+	residences.anisotropy = 4;
 	const towers: T.Matrix4[] = [],
 		offices: T.Matrix4[] = [],
 		roofs: T.Matrix4[] = [],
@@ -432,10 +411,10 @@ function buildScenery(scene: T.Scene, redraw: () => void) {
 			);
 		}
 	}
-	// Keep seeded placement and material generation unchanged in every replay.
+	// Keep seeded placements identical across diagnostic variants.
 	const buildings = rushDiagnosticEnabled("buildings");
-	instances(scene, box, city(true), towers, buildings);
-	const apartmentBatch = instances(scene, box, city(false), offices, buildings);
+	instances(scene, box, new T.MeshBasicMaterial({ map: glazing, color: 0xeae4ed }), towers, buildings);
+	const apartmentBatch = instances(scene, box, new T.MeshLambertMaterial({ map: residences }), offices, buildings);
 	const tint = new T.Color();
 	for (let i = 0; i < offices.length; i++) {
 		tint.setHex([0xe2c0b8, 0xbdb6cf, 0xe2cdd1, 0xd3bac7][i % 4]);
@@ -453,6 +432,8 @@ function buildScenery(scene: T.Scene, redraw: () => void) {
 		-28,
 	);
 	ground.rotation.x = -Math.PI / 2;
+	// Preserve the existing tree layout independently of the retired procedural window painter.
+	seed = 2_102_977_391;
 	for (let m = 0; m < lapLength; m += 3.5)
 		for (const side of [-1, 1]) {
 			place(cursor, m + rnd() * 2, side * (10.2 + rnd() * 8));

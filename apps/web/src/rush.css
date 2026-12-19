@@ -32,6 +32,7 @@
 	position: absolute;
 	inset: 0;
 	background:
+		url("/rush-art/koktobe-foothills.webp") center top / cover no-repeat,
 		url("/rush-art/almaty-dusk.webp") center top / cover no-repeat,
 		linear-gradient(#8e84ae 0%, #edb598 47%, #655d77 72%, #474358);
 }
@@ -534,6 +535,7 @@
 	}
 	.rush-circuit {
 		background-position:
+			72% top,
 			72% top,
 			center;
 	}

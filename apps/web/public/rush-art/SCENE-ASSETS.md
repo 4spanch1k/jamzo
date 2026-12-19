@@ -38,3 +38,8 @@ blender -b -t 1 -P docs/art-pipeline/style-almaty-coupe.py -- /tmp/jamzo-base-co
 ```
 
 Runtime groups the authored geometry by the existing materials so details need no per-component draw calls. Real seat geometry sits behind the one-sided alpha glazing; no transmission target. A narrow ground streak on each side boots and stops with the real turbo state in the same single-pass additive draw as the jets; it is simulated light spill, not a dynamic reflection.
+
+### Housing and the Kök-Töbe foothills
+
+- `apartment-bays.webp` is an original AI-generated orthographic residential facade, downsampled to 256² with eight storeys of recessed loggias, pale masonry and a few warm occupied rooms. It replaces the generated window grid in its **existing** Lambert albedo slot; no extra draw, sampler or 3D triangle. The shopping atriums, coupe, lighting and their reflection maps are independent.
+- `koktobe-foothills.webp` raises just the wooded foreground and inhabited lower terraces of the existing panorama so the hill reads between 3D buildings. The original panorama remains the full-resolution background. No new mast or mountain is drawn. The feathered half-resolution plate shares the exact same cover/portrait alignment; it is a static CSS raster rather than more WebGL geometry. Rebuild from the repository root: `python scripts/art/bake-rush-foothills.py` (Pillow and NumPy). Both images are local; no third-party imagery or network service was added.
