@@ -29,6 +29,17 @@ const gap = (a: number, b: number) => {
 };
 
 describe("Almaty Rush closed circuit", () => {
+	it("launches a compact diamond with room to follow and pass", () => {
+		const race = startRace();
+		const [red, yellow, green] = race.rivals;
+		expect([red.lane, race.lane, yellow.lane, green.lane]).toEqual([
+			-1, 0, 1, 0,
+		]);
+		expect(red.distance).toBe(yellow.distance);
+		expect(red.distance - race.distance).toBeGreaterThan(trafficGap);
+		expect(green.distance - red.distance).toBeGreaterThan(trafficGap);
+		expect(green.distance - race.distance).toBeLessThanOrEqual(16);
+	});
 	it("clamps steering to the track and moves progressively", () => {
 		const r = startRace();
 		steer(r, -1);
@@ -51,6 +62,9 @@ describe("Almaty Rush closed circuit", () => {
 	it("spends one nitro charge at a time and accelerates and coasts smoothly", () => {
 		const boosted = startRace();
 		const normal = startRace();
+		// Measure unobstructed acceleration; the compact grid otherwise triggers following-distance braking.
+		boosted.rivals = [];
+		normal.rivals = [];
 		boosted.x = boosted.lane = normal.x = normal.lane = 1;
 		boost(boosted);
 		boost(boosted);
@@ -154,7 +168,7 @@ describe("Almaty Rush closed circuit", () => {
 		// Deliberate steering with room before each barrier. Uses the genuine player actions.
 		for (let i = 0; i < 3200 && status(r) === "racing"; i++) {
 			const next = gates.find((g) => g.distance >= r.distance);
-			if (next && next.distance - r.distance < 35) {
+			if (next && next.distance - r.distance < 40) {
 				const safe = next.lane === -1 ? 0 : -1;
 				if (r.lane !== safe) steer(r, r.lane < safe ? 1 : -1);
 			}

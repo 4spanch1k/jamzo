@@ -38,6 +38,7 @@ const chargeLimit = 3;
 // yaw and for the shorter arc on the inner lane, not just axis-aligned mesh bounds.
 export const trafficWidth = 0.69;
 export const trafficGap = 6.55;
+export const gridRowSpacing = 7.5;
 const lanes = [-1, 0, 1] as const;
 
 interface Driver {
@@ -89,7 +90,11 @@ export function startRace(): Race {
 		collected: [],
 		pickupFlash: 0,
 		lapTimes: [],
-		rivals: [rival(12, -1, 27.9), rival(23, 1, 29.2), rival(33, 0, 29.6)],
+		rivals: [
+			rival(gridRowSpacing, -1, 27.9),
+			rival(gridRowSpacing, 1, 29.2),
+			rival(2 * gridRowSpacing, 0, 29.6),
+		],
 	};
 }
 
