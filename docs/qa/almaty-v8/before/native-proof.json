@@ -1,0 +1,175 @@
+{
+  "buildRevision": "dd887e5",
+  "browser": "158.0.8127.0",
+  "timing": "Controlled solo clock, not a performance benchmark",
+  "inspection": "Two alternate examination cameras; same loaded meshes, lighting and materials. HUD hidden only for inspections.",
+  "samples": {
+    "01-grid": {
+      "view": "gameplay",
+      "drawingBuffer": [
+        1920,
+        1080
+      ],
+      "canvas": [
+        1920,
+        1080
+      ],
+      "css": [
+        1920,
+        1080
+      ],
+      "dpr": 1,
+      "metres": 0,
+      "seconds": 0,
+      "turbo": 0,
+      "fov": 45,
+      "renderedFrame": 6,
+      "calls": 98,
+      "triangles": 73448,
+      "textureCount": 19,
+      "geometryCount": 64
+    },
+    "02-opening": {
+      "view": "gameplay",
+      "drawingBuffer": [
+        1920,
+        1080
+      ],
+      "canvas": [
+        1920,
+        1080
+      ],
+      "css": [
+        1920,
+        1080
+      ],
+      "dpr": 1,
+      "metres": 7.623611111111115,
+      "seconds": 0.36666666666666664,
+      "turbo": 0,
+      "fov": 45,
+      "renderedFrame": 9,
+      "calls": 96,
+      "triangles": 73244,
+      "textureCount": 19,
+      "geometryCount": 64
+    },
+    "03-active-nitro": {
+      "view": "gameplay",
+      "drawingBuffer": [
+        1920,
+        1080
+      ],
+      "canvas": [
+        1920,
+        1080
+      ],
+      "css": [
+        1920,
+        1080
+      ],
+      "dpr": 1,
+      "metres": 34.75833333333334,
+      "seconds": 1.2500000000000004,
+      "turbo": 1.2666666666666677,
+      "fov": 45,
+      "renderedFrame": 13,
+      "calls": 92,
+      "triangles": 72666,
+      "textureCount": 20,
+      "geometryCount": 65
+    },
+    "04-turn": {
+      "view": "gameplay",
+      "drawingBuffer": [
+        1920,
+        1080
+      ],
+      "canvas": [
+        1920,
+        1080
+      ],
+      "css": [
+        1920,
+        1080
+      ],
+      "dpr": 1,
+      "metres": 98.80279583400912,
+      "seconds": 3.0333333333333274,
+      "turbo": 0,
+      "fov": 45,
+      "renderedFrame": 15,
+      "calls": 94,
+      "triangles": 69848,
+      "textureCount": 20,
+      "geometryCount": 65
+    },
+    "05-car-detail": {
+      "view": "inspection-car",
+      "drawingBuffer": [
+        1920,
+        1080
+      ],
+      "canvas": [
+        1920,
+        1080
+      ],
+      "css": [
+        1920,
+        1080
+      ],
+      "dpr": 1,
+      "metres": 98.80279583400912,
+      "seconds": 3.0333333333333274,
+      "turbo": 0,
+      "fov": 32,
+      "renderedFrame": 16,
+      "calls": 91,
+      "triangles": 71470,
+      "textureCount": 20,
+      "geometryCount": 65
+    },
+    "06-architecture": {
+      "view": "inspection-architecture",
+      "drawingBuffer": [
+        1920,
+        1080
+      ],
+      "canvas": [
+        1920,
+        1080
+      ],
+      "css": [
+        1920,
+        1080
+      ],
+      "dpr": 1,
+      "metres": 98.80279583400912,
+      "seconds": 3.0333333333333274,
+      "turbo": 0,
+      "fov": 52,
+      "renderedFrame": 17,
+      "calls": 96,
+      "triangles": 73064,
+      "textureCount": 20,
+      "geometryCount": 65
+    }
+  },
+  "assets": [
+    "/rush-art/almaty-dusk.webp",
+    "/rush-art/coupe.glb",
+    "/rush-art/dusk-glass.webp",
+    "/rush-art/evening-tarmac.webp",
+    "/rush-art/hero-city.glb",
+    "/rush-art/hero-elm.webp",
+    "/rush-art/hero-tarmac-light.webp",
+    "/rush-art/hero-tarmac.webp",
+    "/rush-art/paint-reflection.dds",
+    "/rush-art/rear-fascia.webp",
+    "/rush-art/road-normal.webp",
+    "/rush-art/tree-0.webp",
+    "/rush-art/tree-1.webp",
+    "/rush-art/tree-2.webp"
+  ],
+  "errors": []
+}
