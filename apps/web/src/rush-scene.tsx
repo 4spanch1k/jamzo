@@ -1,3 +1,5 @@
+import { circuit } from "./rush-circuit";
+import { heroRoad, hasBakedMarking, hasBakedLamp, roadEnd, roadStart } from "./rush-hero-road";
 import { renderQuality } from "./rush-render-quality";
 import { useEffect, useRef } from "react";
 import * as T from "three";
@@ -13,26 +15,6 @@ import {
 	type Race,
 } from "../../../games/almaty-rush/src/race";
 
-// Follow the same closed center line for the level mesh, cars and camera. The
-// wide approach gives the opening frame a long S bend rather than a hairpin.
-const circuit = new T.CatmullRomCurve3(
-	[
-		[0, 0, 13],
-		[-2, 0.2, -11],
-		[-5, 0.8, -32],
-		[1, 1.6, -54],
-		[16, 2.6, -67],
-		[37, 2.9, -62],
-		[50, 1.9, -40],
-		[53, 0.9, -15],
-		[52, -0.2, 12],
-		[43, -0.6, 31],
-		[23, -0.5, 37],
-		[6, -0.25, 29],
-	].map(([x, y, z]) => new T.Vector3(x, y, z)),
-	true,
-);
-circuit.arcLengthDivisions = 768;
 const centerPoint = new T.Vector3();
 const tangent = new T.Vector3();
 const phase = (meter: number) =>
@@ -252,17 +234,20 @@ function buildScenery(scene: T.Scene, redraw: () => void) {
 	};
 	// Road normals retain the low sunset highlights, without sampling the expensive
 	// prefiltered reflection environment across the entire pavement at every pixel.
+	const roadNormal = roadMap("/rush-art/road-normal.webp");
 	const asphalt = new T.MeshPhongMaterial({
 		color: 0xc7b8c6,
 		emissive: 0x392d3d,
 		emissiveIntensity: 0.27,
 		map: roadMap("/rush-art/evening-tarmac.webp", T.SRGBColorSpace),
-		normalMap: roadMap("/rush-art/road-normal.webp"),
+		normalMap: roadNormal,
 		normalScale: new T.Vector2(0.68, 0.68),
 		shininess: 13,
 		specular: 0x242031,
 	});
-	ribbon(scene, 0, lapLength, -7.2, 7.2, 0, asphalt);
+	const districtRoad = heroRoad(loader, roadNormal, redraw);
+	ribbon(scene, roadStart, roadEnd, -7.2, 7.2, 0, districtRoad);
+	ribbon(scene, roadEnd, lapLength + roadStart, -7.2, 7.2, 0, asphalt);
 
 	const edgePaint = matte(0xd8c4be);
 	const concrete = matte(0x555268);
@@ -301,7 +286,7 @@ function buildScenery(scene: T.Scene, redraw: () => void) {
 		decks.push(matrix(m, 0, -0.62, 15.5, 1.1, 2.85));
 		for (const side of [-1, 1]) {
 			bars.push(matrix(m, side * 7.42, 0.41, 0.15, 0.78, 2.65));
-			if (m % 8 === 0)
+			if (m % 8 === 0 && !hasBakedMarking(m))
 				marks.push(matrix(m, side * 2.15, 0.025, 0.095, 0.035, 3.5));
 			if (m % 6 === 0)
 				reflectors.push(matrix(m, side * 7.31, 0.62, 0.05, 0.14, 0.32));
@@ -527,7 +512,7 @@ function buildScenery(scene: T.Scene, redraw: () => void) {
 				matrix(m, side * 7.34, 5.95, 1.18, 0.12, 0.14),
 			);
 			bulbs.push(matrix(m, side * 6.89, 5.83, 0.48, 0.11, 0.3));
-			pools.push(matrix(m, side * 5.12, 0.048, 4.8, 1, 8.8));
+			if (!hasBakedLamp(m)) pools.push(matrix(m, side * 5.12, 0.048, 4.8, 1, 8.8));
 		}
 	}
 	instances(scene, box, matte(0x635466), poles);
@@ -993,6 +978,7 @@ export function Circuit({
 					m.map?.dispose();
 					m.normalMap?.dispose();
 					m.roughnessMap?.dispose();
+					m.lightMap?.dispose();
 					m.emissiveMap?.dispose();
 				} else if (m instanceof T.MeshPhongMaterial) {
 					m.map?.dispose();
