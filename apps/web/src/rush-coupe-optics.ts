@@ -1,0 +1,83 @@
+import * as T from "three";
+
+// References rather than cloned uniforms: all wheel batches on one car share one pose.
+export function coupeInputs() {
+	return {
+		wheelAngle: new T.Vector2(),
+		contacts: new T.Vector4(),
+		lamps: [new T.Vector3(), new T.Vector3()],
+	};
+}
+type Inputs = ReturnType<typeof coupeInputs>;
+export function wheelMaterial(original: T.Material, input: Inputs) {
+	const m = original.clone();
+	const caliper = /caliper/i.test(original.name);
+	m.onBeforeCompile = (shader) => {
+		shader.uniforms.uRushWheel = { value: input.wheelAngle };
+		shader.uniforms.uRushContact = { value: input.contacts };
+		shader.vertexShader = shader.vertexShader
+			.replace(
+				"#include <common>",
+				`#include <common>
+		uniform vec2 uRushWheel; uniform vec4 uRushContact;`,
+			)
+			.replace(
+				"#include <beginnormal_vertex>",
+				`#include <beginnormal_vertex>
+		bool front=position.z<0.;bool left=position.x<0.;
+		vec3 hub=vec3(left?-.805:.805,.3108,front?-1.4:1.442);
+		float travel=front?(left?uRushContact.x:uRushContact.y):(left?uRushContact.z:uRushContact.w);
+		float spin=${caliper ? "0.0" : "uRushWheel.x"},steer=front?uRushWheel.y:0.;
+		float c=cos(spin),s=sin(spin),cy=cos(steer),sy=sin(steer);
+		mat3 axle=mat3(cy,0.,-sy, sy*s,c,cy*s, sy*c,-s,cy*c);
+		objectNormal=axle*objectNormal;`,
+			)
+			.replace(
+				"#include <begin_vertex>",
+				`#include <begin_vertex>
+		transformed=hub+axle*(position-hub)+vec3(0.,travel,0.);`,
+			);
+	};
+	m.customProgramCacheKey = () =>
+		caliper ? "almaty-caliper-v8" : "almaty-wheel-v8";
+	return m;
+}
+
+// Analytic direct specular from the actual two closest street luminaires. Uses existing
+// car pass and environment lighting, not a mirrored scene, cubecamera or transmission pass.
+export function lampSpecular(
+	m: T.MeshPhysicalMaterial | T.MeshStandardMaterial,
+	input: Inputs,
+) {
+	const original = m.onBeforeCompile.bind(m);
+	const key = m.customProgramCacheKey();
+	m.onBeforeCompile = (shader, renderer) => {
+		original(shader, renderer);
+		shader.uniforms.uRushLamps = { value: input.lamps };
+		shader.vertexShader = shader.vertexShader
+			.replace("#include <common>", "#include <common>\nvarying vec3 vRushWP;")
+			.replace(
+				"#include <project_vertex>",
+				"#include <project_vertex>\nvRushWP=(modelMatrix*vec4(transformed,1.)).xyz;",
+			);
+		shader.fragmentShader = shader.fragmentShader
+			.replace(
+				"#include <common>",
+				"#include <common>\nuniform vec3 uRushLamps[2]; varying vec3 vRushWP;",
+			)
+			.replace(
+				"#include <lights_fragment_end>",
+				`#include <lights_fragment_end>
+			vec3 wN=inverseTransformDirection(normal,viewMatrix);
+			vec3 wV=normalize(cameraPosition-vRushWP);
+			for(int j=0;j<2;j++){
+				vec3 lightDelta=uRushLamps[j]-vRushWP;float d2=max(dot(lightDelta,lightDelta),1.);
+				vec3 l=lightDelta*inversesqrt(d2);
+				float nh=max(0.,dot(wN,normalize(l+wV)));
+				float ndl=max(0.,dot(wN,l));
+				reflectedLight.directSpecular+=vec3(1.,.69,.42)*(1.8*pow(nh,115.)+.10*pow(nh,12.))*ndl*(100./(d2+4.));
+			}`,
+			);
+	};
+	m.customProgramCacheKey = () => key + "-street-spec-v8";
+}

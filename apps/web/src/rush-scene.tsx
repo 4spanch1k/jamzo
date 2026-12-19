@@ -5,6 +5,8 @@ import { renderQuality } from "./rush-render-quality";
 import { useEffect, useRef } from "react";
 import * as T from "three";
 import { DDSLoader } from "three/addons/loaders/DDSLoader.js";
+import { coupeInputs } from "./rush-coupe-optics";
+import { createSuspension } from "./rush-suspension";
 import { installRushCarModels } from "./rush-cars";
 import { addRushHeroCity } from "./rush-hero-city";
 import { addRushWayfinding } from "./rush-wayfinding";
@@ -84,7 +86,7 @@ function bodyHull(rows: number[][]) {
 }
 
 function sportsCar(color: number) {
-	const car = new T.Group(),
+	const car = new T.Group(), wheels = new T.Group(),
 		paint = new T.MeshPhysicalMaterial({
 			color,
 			metalness: 0.42,
@@ -105,7 +107,7 @@ function sportsCar(color: number) {
 	]);
 	paint.side = T.DoubleSide;
 	glass.side = T.DoubleSide;
-	part(car, shell, paint).castShadow = true;
+	part(car, shell, paint).receiveShadow = true;
 	part(
 		car,
 		bodyHull([
@@ -129,8 +131,8 @@ function sportsCar(color: number) {
 		alloy = solid(0xced1da, 0.5, 0.32);
 	for (const x of [-0.93, 0.93])
 		for (const z of [-1.22, 1.17]) {
-			part(car, wheel, black, x, 0.36, z).rotation.z = Math.PI / 2;
-			part(car, rim, alloy, x, 0.36, z).rotation.z = Math.PI / 2;
+			part(wheels, wheel, black, x, 0.36, z).rotation.z = Math.PI / 2;
+			part(wheels, rim, alloy, x, 0.36, z).rotation.z = Math.PI / 2;
 		}
 	for (const x of [-0.71, 0.71]) {
 		part(car, box, glow(0xff334c), x, 0.58, 1.93).scale.set(0.43, 0.085, 0.06);
@@ -151,7 +153,8 @@ function sportsCar(color: number) {
 		part(flame, plume, cyan, x, 0.33, 2.43).rotation.x = Math.PI / 2;
 	car.add(flame);
 	flame.visible = false;
-	return { car, flame };
+	const roadFrame=new T.Group();roadFrame.rotation.order="YXZ";roadFrame.add(car,wheels);
+	return {car:roadFrame,chassis:car,wheels,flame,inputs:coupeInputs(), solve:createSuspension()};
 }
 
 function ribbon(
@@ -769,6 +772,12 @@ export function Circuit({
 		});
 		const cars = [0x167eff, 0xd62a45, 0xf3b839, 0x12a973].map(sportsCar);
 		for (const { car } of cars) scene.add(car);
+		const poles:{m:number; left:T.Vector3;right:T.Vector3}[]=[];
+		const lamp=new T.Object3D();
+		for(let m=7;m<lapLength;m+=21){
+			place(lamp,m,-6.89,5.83);const left=lamp.position.clone();
+			place(lamp,m,6.89,5.83);poles.push({m,left,right:lamp.position.clone()});
+		}
 		// A screen-space marker is anchored to each live vehicle. It adds no WebGL
 		// draw calls and remains legible when the 3D framebuffer scales down.
 		const anchorPoint = new T.Vector3();
@@ -874,20 +883,20 @@ export function Circuit({
 			if (r !== last || needsDraw || effectsChanged) {
 				last = r;
 				needsDraw = false;
-				place(cars[0].car, r.distance, r.x * 4.3, 0.03);
-				cars[0].car.rotation.z = -T.MathUtils.clamp(
-					r.sideSpeed * 0.038,
-					-0.11,
-					0.11,
-				);
-				r.rivals.forEach((bot, i) => {
-					place(cars[i + 1].car, bot.distance, bot.x * 4.3, 0.03);
-					cars[i + 1].car.rotation.z = -T.MathUtils.clamp(
-						bot.sideSpeed * 0.034,
-						-0.095,
-						0.095,
-					);
-				});
+				for(let i=0;i<cars.length;i++){
+					const driver=i===0?r:r.rivals[i-1],v=cars[i];
+					if(!driver||!v.car.visible)continue;
+					place(v.car,driver.distance,driver.x*4.3,.023);
+					v.car.rotation.x=Math.asin(T.MathUtils.clamp(tangent.y,-1,1));
+					const p=v.solve(driver,now*.001,v.car.rotation.y);
+					v.chassis.position.y=p.heave;
+					v.chassis.rotation.set(p.pitch,0,p.roll,"YXZ");
+					v.inputs.wheelAngle.set(p.spin,p.steer);v.inputs.contacts.set(p.fl,p.fr,p.rl,p.rr);
+					const m=phase(driver.distance)*lapLength;
+					let delta=Infinity,closest=poles[0];
+					for(const station of poles){const d=Math.abs(station.m-m), length=Math.min(d,lapLength-d);if(length<delta){closest=station;delta=length;}}
+					v.inputs.lamps[0].copy(closest.left);v.inputs.lamps[1].copy(closest.right);
+				}
 				for (const pad of boostPads) {
 					let pulse = 0;
 					for (const [index, { flame }] of cars.entries()) {

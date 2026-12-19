@@ -2,14 +2,22 @@ import * as T from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 
-type RacerVisual = { car: T.Group; flame: T.Group };
+import { coupeInputs, lampSpecular, wheelMaterial } from "./rush-coupe-optics";
 
-const palette = [0x135be3, 0xd71a35, 0xf3ab17, 0x218f3c];
+type RacerVisual = {
+	chassis: T.Group;
+	wheels: T.Group;
+	flame: T.Group;
+	inputs: ReturnType<typeof coupeInputs>;
+};
+
+const palette = [0x1457d3, 0xcf182e, 0xf3aa11, 0x22903d];
 const plumeColors = [0x3eabff, 0xff5672, 0xffb62f, 0x50ee7f];
 const rotate = new T.Matrix4().makeRotationY(Math.PI);
 
 type CoupeBatch = {
 	source: string;
+	wheel: boolean;
 	geometry: T.BufferGeometry;
 	material: T.Material;
 };
@@ -32,11 +40,12 @@ function destroyScene(scene: T.Object3D) {
 function paint(color: number, striped: boolean) {
 	const enamel = new T.MeshPhysicalMaterial({
 		color,
-		metalness: 0.37,
-		roughness: 0.255,
-		clearcoat: 0.93,
-		clearcoatRoughness: 0.16,
-		envMapIntensity: 0.72,
+		metalness: 0.49,
+		roughness: 0.26,
+		clearcoat: 1,
+		clearcoatRoughness: 0.105,
+		envMapIntensity: 1.0,
+		ior: 1.52,
 	});
 	if (striped) {
 		// Automotive vinyl follows the actual body and roof surfaces. The dark glass is
@@ -64,6 +73,14 @@ function paint(color: number, striped: boolean) {
           float decal = (1.0 - smoothstep(.056 - aa, .056 + aa, band))
             * smoothstep(.50, .52, vRushPaint.y);
           diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.91, .93, .98), decal);`,
+				)
+				.replace(
+					"#include <roughnessmap_fragment>",
+					"#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.35,decal);",
+				)
+				.replace(
+					"#include <metalnessmap_fragment>",
+					"#include <metalnessmap_fragment>\nmetalnessFactor=mix(metalnessFactor,.015,decal);",
 				);
 		};
 		enamel.customProgramCacheKey = () => "rush-coupe-double-pinstripe-v1";
@@ -81,19 +98,21 @@ function coupeBatches(scene: T.Object3D) {
 	scene.traverse((object) => {
 		if (!(object instanceof T.Mesh) || Array.isArray(object.material)) return;
 		const source = object.material.name;
-		let batch = parts.get(source);
+		const wheel = /^wheel_[fr][lr]_/.test(object.name);
+		const key = (wheel ? "wheel:" : "body:") + source;
+		let batch = parts.get(key);
 		if (!batch) {
 			let material: T.Material;
 			if (source === "Glass")
 				// Opaque bodywork already closes the lower cabin. Only the single
 				// canopy pass needs alpha to expose the actual headrests and shelf.
 				material = new T.MeshStandardMaterial({
-					color: 0x35465a,
-					metalness: 0.26,
-					roughness: 0.15,
+					color: 0x23374e,
+					metalness: 0.055,
+					roughness: 0.085,
 					envMapIntensity: 0.85,
 					transparent: true,
-					opacity: 0.76,
+					opacity: 0.64,
 					depthWrite: false,
 				});
 			else if (source === "Headlight")
@@ -106,7 +125,7 @@ function coupeBatches(scene: T.Object3D) {
 				material.side = T.FrontSide;
 			}
 			batch = { geometry: [], material };
-			parts.set(source, batch);
+			parts.set(key, batch);
 		}
 		const geometry = object.geometry.clone();
 		// Materials use no maps, so unused UV/custom streams need not match or upload.
@@ -146,7 +165,8 @@ function coupeBatches(scene: T.Object3D) {
 	});
 
 	const batches: CoupeBatch[] = [];
-	for (const [source, { geometry, material }] of parts) {
+	for (const [key, { geometry, material }] of parts) {
+		const [kind, source] = key.split(":");
 		const combined = mergeGeometries(geometry);
 		for (const part of geometry) part.dispose();
 		if (!combined) {
@@ -154,7 +174,12 @@ function coupeBatches(scene: T.Object3D) {
 			continue;
 		}
 		combined.computeBoundingSphere();
-		batches.push({ source, geometry: combined, material });
+		batches.push({
+			source,
+			wheel: kind === "wheel",
+			geometry: combined,
+			material,
+		});
 	}
 	return batches;
 }
@@ -212,7 +237,8 @@ function plumeGeometry() {
 				height * 0.88 + dy,
 				end,
 			);
-			for (let i = 0; i < 4; i++) intensity.push(brightness, brightness, brightness);
+			for (let i = 0; i < 4; i++)
+				intensity.push(brightness, brightness, brightness);
 			uv.push(0, 0, 1, 0, 0, 1, 1, 1);
 			indices.push(base, base + 1, base + 2, base + 1, base + 3, base + 2);
 		}
@@ -267,8 +293,11 @@ export function installRushCarModels(
 	onReady: () => void,
 ): () => void {
 	let disposed = false;
-	const original = cars.map(({ car, flame }) => ({
-		body: car.children.filter((object) => object !== flame),
+	const original = cars.map(({ chassis, wheels, flame }) => ({
+		body: [
+			...chassis.children.filter((object) => object !== flame),
+			...wheels.children,
+		],
 		fire: [...flame.children],
 	}));
 	const originalParts = original.flatMap(({ body, fire }) =>
@@ -306,10 +335,19 @@ export function installRushCarModels(
 					},
 				);
 				fasciaMap.colorSpace = T.SRGBColorSpace;
-				const fasciaMaterial = new T.MeshBasicMaterial({
+				const fasciaMaterial = new T.MeshStandardMaterial({
 					map: fasciaMap,
-					toneMapped: false,
+					metalness: 0.15,
+					roughness: 0.28,
 				});
+				fasciaMaterial.onBeforeCompile = (shader) => {
+					shader.fragmentShader = shader.fragmentShader.replace(
+						"#include <emissivemap_fragment>",
+						`#include <emissivemap_fragment>
+					float led=smoothstep(.09,.55,diffuseColor.r-max(diffuseColor.g,diffuseColor.b));
+					totalEmissiveRadiance+=vec3(1.26,.022,.013)*led;`,
+					);
+				};
 				geometries.add(jets);
 				geometries.add(fascia);
 				textures.add(jetMap);
@@ -324,8 +362,9 @@ export function installRushCarModels(
 					return;
 				}
 
-				cars.forEach(({ car, flame }, i) => {
-					const coupe = new T.Group();
+				cars.forEach(({ chassis, wheels, inputs, flame }, i) => {
+					const coupe = new T.Group(),
+						axles = new T.Group();
 					coupe.name = "rush-coupe";
 					const teamEnamel = paint(
 						palette[i % palette.length],
@@ -344,18 +383,40 @@ export function installRushCarModels(
 					});
 					materials.add(teamEnamel);
 					materials.add(nitro);
-					for (const { source, geometry, material } of batches)
-						coupe.add(
-							new T.Mesh(
-								geometry,
-								source === "Paint_Red" ? teamEnamel : material,
-							),
-						);
-					coupe.add(new T.Mesh(fascia, fasciaMaterial));
+					lampSpecular(teamEnamel, inputs);
+					for (const { source, wheel, geometry, material } of batches) {
+						let finish = source === "Paint_Red" ? teamEnamel : material;
+						if (wheel) {
+							finish = wheelMaterial(material, inputs);
+							materials.add(finish);
+						} else if (
+							source === "Glass" &&
+							material instanceof T.MeshStandardMaterial
+						) {
+							const glazing = material.clone();
+							glazing.onBeforeCompile = (shader) => {
+								shader.fragmentShader = shader.fragmentShader.replace(
+									"#include <opaque_fragment>",
+									`diffuseColor.a=mix(.45,.90,pow(1.-max(dot(normal,normalize(vViewPosition)),0.),2.7));
+#include <opaque_fragment>`,
+								);
+							};
+							lampSpecular(glazing, inputs);
+							finish = glazing;
+							materials.add(glazing);
+						}
+						const mesh = new T.Mesh(geometry, finish);
+						mesh.receiveShadow = !finish.transparent;
+						(wheel ? axles : coupe).add(mesh);
+					}
+					const fasciaMesh = new T.Mesh(fascia, fasciaMaterial);
+					fasciaMesh.receiveShadow = true;
+					coupe.add(fasciaMesh);
 					const exhaust = new T.Mesh(jets, nitro);
 					flame.add(exhaust);
-					car.add(coupe);
-					added.push(coupe, exhaust);
+					chassis.add(coupe);
+					wheels.add(axles);
+					added.push(coupe, axles, exhaust);
 				});
 				for (const [object] of originalParts) object.visible = false;
 				onReady();
