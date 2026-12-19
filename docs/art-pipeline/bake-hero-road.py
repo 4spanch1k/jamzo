@@ -29,9 +29,14 @@ parser.add_argument(
     default=ROOT,
     help="Checkout supplying the integrated hero-city GLB and placement module",
 )
+parser.add_argument("--return-leg", action="store_true",
+                    help="Bake the existing 61.5-m return pavement; preserve the authored hero maps.")
 args = parser.parse_args()
 START, END = -18, 160.5
-WIDTH, HEIGHT = 384, 2048
+if args.return_leg:
+    START, END = END, START + 240
+WIDTH, HEIGHT = 384, 704 if args.return_leg else 2048
+prefix = "return-tarmac" if args.return_leg else "hero-tarmac"
 rng = np.random.default_rng(71420)
 x = (np.arange(WIDTH)[None, :] + 0.5) / WIDTH * 14.4 - 7.2
 m = (np.arange(HEIGHT)[:, None] + 0.5) / HEIGHT * (END - START) + START
@@ -67,7 +72,7 @@ rough = np.clip(
 )
 seams = Image.new("L", (WIDTH, HEIGHT))
 d = ImageDraw.Draw(seams)
-for _ in range(27):
+for _ in range(9 if args.return_leg else 27):
     xx = rng.uniform(-6.7, 6.7)
     mm = rng.uniform(START, END)
     points = []
@@ -108,13 +113,26 @@ paint = (
 base = base * (1 - paint[:, :, None]) + np.array([196, 189, 180]) * paint[:, :, None]
 rough = rough * (1 - paint) + 0.69 * paint
 surface = np.dstack([byte(base), byte(rough * 255)])
+def join_edges(pixels, suffix):
+    if not args.return_leg:
+        return
+    # Both atlas charts clamp along the ribbon. Mirror a narrow apron of the
+    # real neighbouring texels, then taper to the independently ray-baked strip.
+    hero = np.asarray(Image.open(ART / f"hero-tarmac{suffix}.webp").convert("RGBA"))[::-1]
+    count = round(0.8 * len(pixels) / (END - START))
+    t = np.linspace(1, 0, count)[:, None, None]
+    w = t * t * (3 - 2 * t)
+    pixels[:count] = byte(pixels[:count] * (1-w) + hero[:-count-1:-1] * w)
+    pixels[-count:] = byte(pixels[-count:] * (1-w[::-1]) + hero[:count][::-1] * w[::-1])
+
+join_edges(surface, "")
 Image.fromarray(surface[::-1]).save(
-    ART / "hero-tarmac.webp", quality=82, method=6, alpha_quality=68
+    ART / f"{prefix}.webp", quality=82, method=6, alpha_quality=68
 )
 
 # Sample the exact game curve. Cast an orthographic sun ray from each lightmap
 # texel through the renderer's actual guardrails, streetlamps and horizontal arms.
-W, H = 160, 1536
+W, H = 160, 528 if args.return_leg else 1536
 meters = list(START + (np.arange(H) + 0.5) * (END - START) / H)
 rails = list(range(0, 240, 2))
 lamps = list(range(7, 240, 21))
@@ -182,7 +200,7 @@ if not args.fixtures_only:
     site_query = "const {heroCitySites} = await import(process.argv[1]); console.log(JSON.stringify(heroCitySites));"
     sites = json.loads(
         subprocess.check_output(
-            ["node", "--input-type=module", "-e", site_query, str(city_module)],
+            ["node", "--import", "tsx", "--input-type=module", "-e", site_query, str(city_module)],
             cwd=ROOT,
         )
     )
@@ -210,7 +228,7 @@ if not args.fixtures_only:
         stage = Path(tmp)
         (stage / "locations.json").write_text(json.dumps(locations))
         # Match the atlas used by the GLB runtime in the selected checkout.
-        leaf_ref = re.search(r'loadMap\("(/rush-art/hero-elm[^"]*\.webp)"\)', city_module.read_text())
+        leaf_ref = re.search(r'loadMap\("(/rush-art/hero-elm[^"]*\.webp)"', city_module.read_text())
         if not leaf_ref:
             parser.error("Cannot determine the runtime elm cutout atlas from the district source.")
         leaf_file = city_root / "apps/web/public" / leaf_ref[1].lstrip("/")
@@ -266,8 +284,9 @@ bounce = indirect[:, :, :3] * np.array([1.43, 0.78, 0.46])
 pools = warm[:, :, None] * [0.85, 0.34, 0.095] + cool[:, :, None] * [0.38, 0.12, 0.93]
 packed = np.sqrt(np.clip((sky + bounce + pools) / 2, 0, 1))
 light = np.dstack([byte(packed * 255), byte(light_sun * 255)])
+join_edges(light, "-light")
 Image.fromarray(light[::-1]).save(
-    ART / "hero-tarmac-light.webp", lossless=True, method=6
+    ART / f"{prefix}-light.webp", lossless=True, method=6
 )
 print(
     f"direct-sun occlusion {(1 - light_sun).mean():.3f}; roughness {rough.min():.3f}–{rough.max():.3f}"

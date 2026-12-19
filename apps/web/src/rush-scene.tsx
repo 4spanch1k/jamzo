@@ -1,7 +1,7 @@
 import { rushDiagnosticEnabled } from "./rush-diagnostics";
 import { installDistrictLight } from "./rush-district-light";
 import { circuit } from "./rush-circuit";
-import { rushRoadMaterials, hasBakedMarking, hasBakedLamp, roadEnd, roadStart } from "./rush-hero-road";
+import { rushRoadMaterials, stitchRoadNormals, hasBakedMarking, hasBakedLamp, roadEnd, roadStart } from "./rush-hero-road";
 import { cameraFov, createRaceCamera } from "./rush-camera";
 import { renderQuality } from "./rush-render-quality";
 import { useEffect, useRef } from "react";
@@ -193,6 +193,7 @@ function ribbon(
 	g.computeVertexNormals();
 	const obj = part(scene, g, material);
 	obj.receiveShadow = true;
+	return g;
 }
 
 function instances(
@@ -238,8 +239,10 @@ function buildScenery(scene: T.Scene, redraw: () => void) {
 		return map;
 	};
 	const [districtRoad, asphalt] = rushRoadMaterials(loader, redraw, rushDiagnosticEnabled("roadMaterials"));
-	ribbon(scene, roadStart, roadEnd, -7.2, 7.2, 0, districtRoad);
-	ribbon(scene, roadEnd, lapLength + roadStart, -7.2, 7.2, 0, asphalt);
+	stitchRoadNormals(
+		ribbon(scene, roadStart, roadEnd, -7.2, 7.2, 0, districtRoad),
+		ribbon(scene, roadEnd, lapLength + roadStart, -7.2, 7.2, 0, asphalt),
+	);
 
 	const edgePaint = matte(0xd8c4be);
 	const concrete = matte(0x555268);

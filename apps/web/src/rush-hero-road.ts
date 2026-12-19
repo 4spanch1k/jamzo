@@ -6,26 +6,59 @@ export const roadStart = -18;
 export const roadEnd = 160.5;
 const localMeter = (meter: number) =>
 	meter >= lapLength + roadStart ? meter - lapLength : meter;
-export const hasBakedMarking = (meter: number) =>
-	localMeter(meter) > roadStart + 1.9 && localMeter(meter) < roadEnd - 1.9;
-export const hasBakedLamp = (meter: number) =>
-	localMeter(meter) > roadStart + 4.5 && localMeter(meter) < roadEnd - 4.5;
+function insideChart(meter: number, margin: number) {
+	const m = localMeter(meter);
+	return (
+		(m > roadStart + margin && m < roadEnd - margin) ||
+		(m > roadEnd + margin && m < lapLength + roadStart - margin)
+	);
+}
+export const hasBakedMarking = (meter: number) => insideChart(meter, 1.9);
+export const hasBakedLamp = (meter: number) => insideChart(meter, 4.5);
 
-function heroRoad(
+// Separate atlas charts share positions and UV phase, but Three's per-mesh
+// normal accumulation cannot see the adjoining triangles. Weld only normals;
+// keep independent UV charts, disjoint draw ranges and both depth receivers.
+export function stitchRoadNormals(
+	first: T.BufferGeometry,
+	second: T.BufferGeometry,
+) {
+	const a = first.getAttribute("normal"),
+		b = second.getAttribute("normal");
+	const n = new T.Vector3(),
+		other = new T.Vector3();
+	for (let side = 0; side < 2; side++) {
+		for (const [i, j] of [
+			[a.count - 2 + side, side],
+			[side, b.count - 2 + side],
+		]) {
+			n.fromBufferAttribute(a, i)
+				.add(other.fromBufferAttribute(b, j))
+				.normalize();
+			a.setXYZ(i, n.x, n.y, n.z);
+			b.setXYZ(j, n.x, n.y, n.z);
+		}
+	}
+}
+
+function bakedRoad(
 	loader: T.TextureLoader,
 	normal: T.Texture,
+	prefix: string,
+	start: number,
+	end: number,
 	redraw: () => void,
 ) {
 	const atlas = (file: string) => {
 		const texture = loader.load(`/rush-art/${file}.webp`, redraw);
-		texture.repeat.set(5 / 14.4, 5 / (roadEnd - roadStart));
-		texture.offset.y = -roadStart / (roadEnd - roadStart);
+		texture.repeat.set(5 / 14.4, 5 / (end - start));
+		texture.offset.y = -start / (end - start);
 		texture.anisotropy = 4;
 		return texture;
 	};
-	const surface = atlas("hero-tarmac");
+	const surface = atlas(prefix);
 	surface.colorSpace = T.SRGBColorSpace;
-	const lighting = atlas("hero-tarmac-light");
+	const lighting = atlas(prefix + "-light");
 	lighting.channel = 0;
 	const road = new T.MeshStandardMaterial({
 		name: "Almaty / sun-worn asphalt",
@@ -66,7 +99,11 @@ function heroRoad(
 
 // Only swap materials. Both ribbons still submit the same positions, triangles,
 // depth writes and shadow receivers; the diagnostic never cuts a hole in the road.
-export function rushRoadMaterials(loader: T.TextureLoader, redraw: () => void, detailed: boolean) {
+export function rushRoadMaterials(
+	loader: T.TextureLoader,
+	redraw: () => void,
+	detailed: boolean,
+) {
 	if (!detailed) {
 		const flat = new T.MeshLambertMaterial({ color: 0x56515a });
 		// r187 supplies scene.environment to plain Lambert too. Do not add a cube
@@ -77,26 +114,18 @@ export function rushRoadMaterials(loader: T.TextureLoader, redraw: () => void, d
 		};
 		return [flat, flat] as const;
 	}
-	const roadMap = (url: string, colorSpace: T.ColorSpace = T.NoColorSpace) => {
-		const map = loader.load(url, redraw);
-		map.colorSpace = colorSpace;
-		map.wrapS = map.wrapT = T.RepeatWrapping;
-		map.anisotropy = 4;
-		return map;
-	};
-	// Road normals retain the low sunset highlights, without sampling the expensive
-	// prefiltered reflection environment across the entire pavement at every pixel.
-	const roadNormal = roadMap("/rush-art/road-normal.webp");
-	const asphalt = new T.MeshPhongMaterial({
-		color: 0xc7b8c6,
-		emissive: 0x392d3d,
-		emissiveIntensity: 0.27,
-		map: roadMap("/rush-art/evening-tarmac.webp", T.SRGBColorSpace),
-		normalMap: roadNormal,
-		normalScale: new T.Vector2(0.68, 0.68),
-		shininess: 13,
-		specular: 0x242031,
-	});
-	const districtRoad = heroRoad(loader, roadNormal, redraw);
-	return [districtRoad, asphalt] as const;
+	const normal = loader.load("/rush-art/road-normal.webp", redraw);
+	normal.wrapS = normal.wrapT = T.RepeatWrapping;
+	normal.anisotropy = 4;
+	return [
+		bakedRoad(loader, normal, "hero-tarmac", roadStart, roadEnd, redraw),
+		bakedRoad(
+			loader,
+			normal,
+			"return-tarmac",
+			roadEnd,
+			lapLength + roadStart,
+			redraw,
+		),
+	] as const;
 }
