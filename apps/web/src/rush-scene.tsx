@@ -1,3 +1,4 @@
+import { installDistrictLight } from "./rush-district-light";
 import { circuit } from "./rush-circuit";
 import { heroRoad, hasBakedMarking, hasBakedLamp, roadEnd, roadStart } from "./rush-hero-road";
 import { cameraFov, createRaceCamera } from "./rush-camera";
@@ -5,7 +6,10 @@ import { renderQuality } from "./rush-render-quality";
 import { useEffect, useRef } from "react";
 import * as T from "three";
 import { DDSLoader } from "three/addons/loaders/DDSLoader.js";
+import { coupeInputs } from "./rush-coupe-optics";
+import { createSuspension } from "./rush-suspension";
 import { installRushCarModels } from "./rush-cars";
+import { addRushPromenade } from "./rush-promenade";
 import { addRushHeroCity } from "./rush-hero-city";
 import { addRushWayfinding } from "./rush-wayfinding";
 import {
@@ -85,6 +89,7 @@ function bodyHull(rows: number[][]) {
 
 function sportsCar(color: number) {
 	const car = new T.Group(),
+		wheels = new T.Group(),
 		paint = new T.MeshPhysicalMaterial({
 			color,
 			metalness: 0.42,
@@ -105,7 +110,7 @@ function sportsCar(color: number) {
 	]);
 	paint.side = T.DoubleSide;
 	glass.side = T.DoubleSide;
-	part(car, shell, paint).castShadow = true;
+	part(car, shell, paint).receiveShadow = true;
 	part(
 		car,
 		bodyHull([
@@ -129,8 +134,8 @@ function sportsCar(color: number) {
 		alloy = solid(0xced1da, 0.5, 0.32);
 	for (const x of [-0.93, 0.93])
 		for (const z of [-1.22, 1.17]) {
-			part(car, wheel, black, x, 0.36, z).rotation.z = Math.PI / 2;
-			part(car, rim, alloy, x, 0.36, z).rotation.z = Math.PI / 2;
+			part(wheels, wheel, black, x, 0.36, z).rotation.z = Math.PI / 2;
+			part(wheels, rim, alloy, x, 0.36, z).rotation.z = Math.PI / 2;
 		}
 	for (const x of [-0.71, 0.71]) {
 		part(car, box, glow(0xff334c), x, 0.58, 1.93).scale.set(0.43, 0.085, 0.06);
@@ -149,9 +154,11 @@ function sportsCar(color: number) {
 		cyan = glow(0x64eeff);
 	for (const x of [-0.57, 0.57])
 		part(flame, plume, cyan, x, 0.33, 2.43).rotation.x = Math.PI / 2;
-	car.add(flame);
 	flame.visible = false;
-	return { car, flame };
+	const roadFrame = new T.Group();
+	roadFrame.rotation.order = "YXZ";
+	roadFrame.add(car, wheels, flame);
+	return { car: roadFrame, chassis: car, wheels, flame, inputs: coupeInputs(), solve: createSuspension() };
 }
 
 function ribbon(
@@ -757,18 +764,27 @@ export function Circuit({
 			scene.environmentIntensity = 0.5;
 			needsDraw = true;
 		});
-		scene.add(new T.HemisphereLight(0xfbdce7, 0x68709c, 1.82));
-		const sun = new T.DirectionalLight(0xffbd91, 2.9);
-		sun.position.set(41, 25, -55);
-		scene.add(sun);
+		const districtLight = installDistrictLight(scene, gl);
+		const updatePromenade = addRushPromenade(scene, place);
 		const stopHeroCity = addRushHeroCity(scene, place, () => {
-			if (!disposed) needsDraw = true;
+			if (!disposed) {
+				districtLight.assetsChanged();
+				needsDraw = true;
+			}
 		});
 		const { items, boostPads } = buildScenery(scene, () => {
 			if (!disposed) needsDraw = true;
 		});
 		const cars = [0x167eff, 0xd62a45, 0xf3b839, 0x12a973].map(sportsCar);
 		for (const { car } of cars) scene.add(car);
+		const poles: { m: number; left: T.Vector3; right: T.Vector3 }[] = [];
+		const lamp = new T.Object3D();
+		for (let m = 7; m < lapLength; m += 21) {
+			place(lamp, m, -6.89, 5.83);
+			const left = lamp.position.clone();
+			place(lamp, m, 6.89, 5.83);
+			poles.push({ m, left, right: lamp.position.clone() });
+		}
 		// A screen-space marker is anchored to each live vehicle. It adds no WebGL
 		// draw calls and remains legible when the 3D framebuffer scales down.
 		const anchorPoint = new T.Vector3();
@@ -796,6 +812,19 @@ export function Circuit({
 			gradient.addColorStop(1, "rgba(8,9,20,0)");
 			ctx.fillStyle = gradient;
 			ctx.fillRect(0, 0, 64, 64);
+			// A narrower dark umbra at each contact anchors all four tires; the broad
+			// body occlusion remains soft. One tiny map and the existing ground draw.
+			for (const x of [16, 48]) for (const y of [15, 49]) {
+				ctx.save();
+				ctx.translate(x, y);
+				ctx.scale(.78, 1.12);
+				const contact = ctx.createRadialGradient(0, 0, 1.6, 0, 0, 6.8);
+				contact.addColorStop(0, "rgba(9,7,15,.76)");
+				contact.addColorStop(1, "rgba(9,7,15,0)");
+				ctx.fillStyle = contact;
+				ctx.fillRect(-7, -7, 14, 14);
+				ctx.restore();
+			}
 		}
 		const shadowMap = new T.CanvasTexture(shadowCanvas),
 			shadowMat = new T.MeshBasicMaterial({
@@ -832,6 +861,8 @@ export function Circuit({
 		const watcher = new ResizeObserver(resize);
 		watcher.observe(node);
 		resize();
+		const motionPreference = matchMedia("(prefers-reduced-motion: reduce)");
+		let cameraSettling = false;
 		const frameCamera = createRaceCamera(place),
 			padIdle = new T.Color(0xcdedff),
 			padActive = new T.Color(0xe9ffff);
@@ -845,6 +876,7 @@ export function Circuit({
 				);
 				if (ratio !== undefined) {
 					gl.setPixelRatio(ratio);
+					districtLight.quality(ratio / baseRatio);
 					needsDraw = true;
 				}
 			}
@@ -871,23 +903,31 @@ export function Circuit({
 				car.visible = visible;
 				flame.visible = nitro;
 			}
-			if (r !== last || needsDraw || effectsChanged) {
+			if (r !== last || needsDraw || effectsChanged || cameraSettling) {
 				last = r;
 				needsDraw = false;
-				place(cars[0].car, r.distance, r.x * 4.3, 0.03);
-				cars[0].car.rotation.z = -T.MathUtils.clamp(
-					r.sideSpeed * 0.038,
-					-0.11,
-					0.11,
-				);
-				r.rivals.forEach((bot, i) => {
-					place(cars[i + 1].car, bot.distance, bot.x * 4.3, 0.03);
-					cars[i + 1].car.rotation.z = -T.MathUtils.clamp(
-						bot.sideSpeed * 0.034,
-						-0.095,
-						0.095,
-					);
-				});
+				for (let i = 0; i < cars.length; i++) {
+					const driver = i === 0 ? r : r.rivals[i - 1], v = cars[i];
+					if (!driver || !v.car.visible) continue;
+					place(v.car, driver.distance, driver.x * 4.3, .023);
+					v.car.rotation.x = Math.asin(T.MathUtils.clamp(tangent.y, -1, 1));
+					const p = v.solve(driver, now * .001, v.car.rotation.y);
+					v.chassis.position.y = p.heave;
+					v.chassis.rotation.set(p.pitch, 0, p.roll, "YXZ");
+					v.chassis.updateMatrix();
+					v.inputs.chassis.setFromMatrix4(v.chassis.matrix);
+					v.inputs.wheelAngle.set(p.spin, p.steer);
+					v.inputs.contacts.set(p.fl, p.fr, p.rl, p.rr);
+					v.inputs.attitude.set(p.pitch, p.roll, p.heave, r.seconds * 17 % (Math.PI * 2));
+					const m = phase(driver.distance) * lapLength;
+					let delta = Infinity, closest = poles[0];
+					for (const station of poles) {
+						const d = Math.abs(station.m - m), length = Math.min(d, lapLength - d);
+						if (length < delta) { closest = station; delta = length; }
+					}
+					v.inputs.lamps[0].copy(closest.left);
+					v.inputs.lamps[1].copy(closest.right);
+				}
 				for (const pad of boostPads) {
 					let pulse = 0;
 					for (const [index, { flame }] of cars.entries()) {
@@ -912,6 +952,7 @@ export function Circuit({
 					pad.panel.color.lerpColors(padIdle, padActive, pulse);
 				}
 				const subject = r.rivals[liveFocus.current - 1] ?? r;
+				districtLight.update(subject.distance);
 				const taken = livePickups.current ?? r.collected;
 				for (const [index, item] of items.entries()) {
 					const currentLap = T.MathUtils.clamp(
@@ -929,7 +970,12 @@ export function Circuit({
 					item.ornament.rotation.y = r.seconds * 1.75 + index;
 					item.ornament.position.y = Math.sin(r.seconds * 3 + index) * 0.12;
 				}
-				frameCamera(camera, r, liveFocus.current, active);
+				cameraSettling = frameCamera(
+					camera, r, liveFocus.current, active, now,
+					cars[liveFocus.current]?.flame.visible === true,
+					motionPreference.matches,
+				);
+				updatePromenade(camera.position, r.seconds);
 				gl.render(scene, camera);
 				for (let i = 0; i < cars.length; i++) {
 					const mark = markers[i],
@@ -964,6 +1010,7 @@ export function Circuit({
 			node.removeChild(gl.domElement);
 			node.removeChild(markerLayer);
 			stopHeroCity();
+			districtLight.dispose();
 			stopCarModels();
 			const geometries = new Set<T.BufferGeometry>(),
 				materials = new Set<T.Material>();

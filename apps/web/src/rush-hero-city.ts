@@ -26,6 +26,14 @@ export const heroCitySites: readonly Site[] = [
 	["BalconyHouse", 115, -27, -11.6, 1.83, 1.08],
 	["BronzeTerraces", 145, -22, -12, 1.29, 0.79],
 	["BalconyHouse", 156, 22.4, -11.5, -1.34, 0.65],
+	// Set-back court blocks fill the low gap between the promenade and foothills.
+	["EsentaiCourt", 56, -35, -11.7, 0.53, 0.95],
+	["EsentaiCourt", 68, 33, -11.9, -1.03, 0.81],
+	["EsentaiCourt", 80, -44, -11.85, 0.25, 0.98],
+	["EsentaiCourt", 94, -44, -11.8, -0.42, 0.89],
+	["SteppeElm", 12, 13.6, -2.7, 2.32, 0.83],
+	["SteppeElm", 68, 15.4, -2.5, 0.65, 1.04],
+	["SteppeElm", 98, 14.2, -2.9, 1.80, 0.91],
 	["SteppeElm", 9, -13.8, -2.8, 0.9, 1.13],
 	["SteppeElm", 43, -12.5, -3.1, 1.8, 1.12],
 	["SteppeElm", 51, 14.4, -3.0, 3.0, 0.97],
@@ -58,11 +66,10 @@ export function addRushHeroCity(
 				texture.anisotropy = 4;
 				return texture;
 			};
-			const foliage = cancelled ? null : loadMap("/rush-art/hero-elm.webp");
-			const reflections = cancelled
-				? null
-				: loadMap("/rush-art/dusk-glass.webp");
-			if (reflections) reflections.wrapS = reflections.wrapT = T.RepeatWrapping;
+			const foliage = cancelled ? null : loadMap("/rush-art/hero-elm-sprays.webp");
+			// Existing original retail photograph is used *inside* selected
+			// rooms, behind GLB stock, handrails, mullions and clear glass.
+			const retail = cancelled ? null : loadMap("/rush-art/dusk-glass.webp");
 			source.updateMatrixWorld(true);
 			for (const model of source.children) {
 				const sites = heroCitySites.filter(([name]) => name === model.name);
@@ -76,34 +83,61 @@ export function addRushHeroCity(
 					const original = part.material;
 					// Glass retains physical speculars. Opaque facades use the offline
 					// vertex tones and sun/fill lights; signs need no lighting shader.
-					const material =
-						original.name === "Architectural light"
-							? new T.MeshBasicMaterial({
-									vertexColors: true,
-									toneMapped: false,
+					const shopGlass = original.name === "Low iron shopfront";
+					const display = original.name === "Lit retail interior";
+					const material = display
+						? new T.MeshBasicMaterial({
+								map: retail,
+								vertexColors: true,
+								color: 0xfff0d8,
+							})
+						: shopGlass
+							? new T.MeshStandardMaterial({
+									color: 0xa6c5d3,
+									metalness: 0.52,
+									roughness: 0.13,
+									transparent: true,
+									opacity: 0.23,
+									depthWrite: false,
+									envMapIntensity: 1.1,
 								})
-							: original.name === "Mineral and oak"
-								? new T.MeshLambertMaterial({ vertexColors: true })
-								: original.name === "Elm leaf sprays"
-									? new T.MeshLambertMaterial({
-											map: foliage,
-											vertexColors: true,
-											alphaTest: 0.35,
-											side: T.DoubleSide,
-										})
-									: new T.MeshStandardMaterial({
-											map: reflections,
-											color: 0xe7d1c5,
-											metalness: 0.14,
-											roughness: 0.27,
-											envMapIntensity: 0.7,
-										});
+							: original.name === "Architectural light"
+								? new T.MeshBasicMaterial({
+										vertexColors: true,
+										toneMapped: false,
+									})
+								: original.name === "Mineral and oak"
+									? new T.MeshLambertMaterial({ vertexColors: true })
+									: original.name === "Elm leaf sprays"
+										? new T.MeshLambertMaterial({
+												map: foliage,
+												vertexColors: true,
+												alphaTest: 0.35,
+												side: T.DoubleSide,
+											})
+										: new T.MeshStandardMaterial({
+												vertexColors: true,
+												metalness: 0.46,
+												roughness: 0.21,
+												envMapIntensity: 1.05,
+											});
 					const batch = new T.InstancedMesh(
 						part.geometry,
 						material,
 						sites.length,
 					);
 					batch.name = `${model.name}:${original.name}`;
+					// The one cached district sun can be refreshed as district assets
+					// stream in. Single-surface glass and emissive fixtures don't occlude it.
+					if (
+						!shopGlass &&
+						!display &&
+						original.name !== "Architectural light"
+					) {
+						batch.userData.rushSunCaster = true;
+						batch.castShadow = true;
+						batch.receiveShadow = true;
+					}
 					for (const [
 						index,
 						[, meter, offset, base, yaw, scale],

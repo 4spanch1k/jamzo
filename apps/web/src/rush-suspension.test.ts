@@ -1,0 +1,43 @@
+import { describe, expect, it } from "vitest";
+import { createSuspension, roadContact } from "./rush-suspension";
+
+const driver = { distance: 190, x: 0, sideSpeed: 0, velocity: 16 };
+describe("presentation suspension", () => {
+	it("continues to take load on a slow renderer instead of resetting normal driving", () => {
+		const solve = createSuspension();
+		solve(driver, 0, 0);
+		const p = solve({ ...driver, distance: 197, velocity: 20 }, 0.32, 0);
+		expect(p.pitch).toBeGreaterThan(0.025);
+	});
+	it("lifts the nose on acceleration, dives on braking and settles when the load is removed", () => {
+		const solve = createSuspension();
+		let p = solve(driver, 0, 0);
+		for (let i = 1; i <= 60; i++)
+			p = solve({ ...driver, velocity: 16 + i / 3 }, i / 60, 0);
+		expect(p.pitch).toBeGreaterThan(0.04);
+		for (let i = 61; i <= 120; i++)
+			p = solve({ ...driver, velocity: 36 - (i - 60) / 3 }, i / 60, 0);
+		expect(p.pitch).toBeLessThan(-0.04);
+		for (let i = 121; i <= 240; i++) p = solve(driver, i / 60, 0);
+		expect(Math.abs(p.pitch)).toBeLessThan(0.0001);
+	});
+	it("leans outward under lateral load but never rotates the tire contact patch with the body", () => {
+		const solve = createSuspension();
+		solve(driver, 0, 0);
+		let p = solve(driver, 0, 0);
+		for (let i = 1; i <= 15; i++)
+			p = solve({ ...driver, x: 0.5 * (i / 15) ** 2 }, i / 60, 0);
+		expect(p.roll).toBeGreaterThan(0.03);
+		expect(p.fl).toBeCloseTo(0, 10);
+		expect(p.rr).toBeCloseTo(0, 10);
+	});
+	it("loads the front and rear axle at different times on the same joint and safely resets on teleport", () => {
+		const s = createSuspension();
+		const p = s({ ...driver, distance: 17.1 }, 0, 0);
+		expect(p.fl + p.fr).toBeGreaterThan(p.rl + p.rr + 0.02);
+		expect(roadContact(18.5 + 240, 0)).toBeCloseTo(roadContact(18.5, 0), 10);
+		const reset = s({ ...driver, distance: 196 }, 8, 1.2);
+		expect(reset.pitch).toBeCloseTo(0, 10);
+		expect(reset.roll).toBeCloseTo(0, 10);
+	});
+});

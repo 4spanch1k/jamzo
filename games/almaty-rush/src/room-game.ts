@@ -2,6 +2,7 @@ import type { Game, Participant } from "../../../packages/game-sdk/src/index";
 import {
 	boost,
 	finish,
+	gridRowSpacing,
 	lap,
 	lapCount,
 	lapLength,
@@ -89,7 +90,7 @@ function makeCar(team: AlmatyTeam, slot: number): Car {
 	race.rivals = [];
 	// All four teams leave on the same server tick. The second row is behind
 	// the start line and must cross it before it starts counting completed laps.
-	race.distance = slot < 2 ? 0 : -7.5;
+	race.distance = slot < 2 ? 0 : -gridRowSpacing;
 	race.lane = race.x = slot % 2 === 0 ? -1 : 1;
 	return { team, race, crew: 0, steering: new Map(), nitro: new Map() };
 }

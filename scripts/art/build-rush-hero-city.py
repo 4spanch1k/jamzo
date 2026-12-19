@@ -8,6 +8,7 @@ from pathlib import Path
 
 import bpy
 from mathutils import Vector
+from mathutils.bvhtree import BVHTree
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 RNG = random.Random(523)
@@ -34,7 +35,8 @@ def mat(name, metal, rough):
 
 
 MATS = [mat("Mineral and oak", 0, .81), mat("Glazed ceramic and spandrel", .34, .23),
-        mat("Architectural light", 0, .56), mat("Elm leaf sprays",0,.9)]
+        mat("Architectural light", 0, .56), mat("Elm leaf sprays",0,.9),
+        mat("Low iron shopfront", .14, .14), mat("Lit retail interior",0,.72)]
 STONE = "cba693"
 SAND = "e8c6a1"
 BRONZE = "956a47"
@@ -48,6 +50,7 @@ class Building:
     def __init__(self, name):
         self.name, self.verts, self.faces, self.slots, self.colors = name, [], [], [], []
         self.uvs=[]
+        self.practicals=[]
 
     def face(self, verts, color, slot=0, gradients=None, uv=None):
         first = len(self.verts)
@@ -58,6 +61,8 @@ class Building:
         normal=edge1.cross(Vector(verts[2])-Vector(verts[0]))
         self.uvs.extend(uv or [((x if abs(normal.z)>=abs(normal.x) else z)/16+.53,y/14+.07) for x,y,z in verts])
         rgb = col(color)
+        if slot == 1:  # enamelled backing behind opaque spandrel glazing
+            rgb = tuple(.095 + .78*v for v in rgb)
         self.colors.extend(tuple(min(1., v * k) for v in rgb) + (1.,)
                            for k in (gradients or [1.] * len(verts)))
 
@@ -81,14 +86,59 @@ class Building:
             self.face([a+n*radius,a+k*radius,b+k*(r2 or radius),b+n*(r2 or radius)],
                       color,slot,[.91,.91,1,1])
 
+    def pane(self, x, y, z, w, h):
+        # Single outward sheet; no rear face or doubled blending.
+        self.face([(x-w/2,y-h/2,z),(x+w/2,y-h/2,z),
+                   (x+w/2,y+h/2,z),(x-w/2,y+h/2,z)],"cadae2",4)
+
+    def shop_display(self, x, y, z, w, h, ix):
+        # Set the project-owned retail art into individual window recesses. Use
+        # disjoint details rather than repeating an image of the whole facade.
+        uv_bounds=[(.05,.04,.41,.37),(.34,.32,.71,.64),(.54,.05,.96,.36),
+                   (.04,.34,.35,.67),(.60,.36,.99,.65),(.23,.09,.55,.39)]
+        u0,v0,u1,v1=uv_bounds[ix%len(uv_bounds)]
+        self.face([(x-w/2,y-h/2,z),(x+w/2,y-h/2,z),(x+w/2,y+h/2,z),(x-w/2,y+h/2,z)],
+                  "fbdebf",5,[.81,.91,1,.96],[(u0,v0),(u1,v0),(u1,v1),(u0,v1)])
+
+    def portal(self,x,z,w,h):
+        # Two inset shop doors; the side panel and foreground reveal give parallax.
+        post="47525a"
+        for q in (-.45,0,.45):
+            self.box(x+w*q,h*.49,z+.03,.042,h*.96,.09,post)
+        self.box(x,h*.97,z+.03,.94*w,.065,.11,post)
+        for q in (-1,1):
+            self.pane(x+q*w*.222,h*.48,z,.43*w,h*.94)
+            self.box(x+q*.13,h*.44,z+.075,.032,.38,.062,"d6ba9e")
+        self.box(x,.18,z+.12,.96*w,.055,.33,"b2a398")
+
+    def foundation(self, w, d, z=0):
+        # Buildings flank an elevated road: model their lower occupied floors
+        # down to the city datum instead of leaving a floating retail plinth.
+        self.box(0,-4.46,z,w,8.9,d,"695e60")
+        self.box(0,-.23,z,w+.22,.47,d+.25,"a7988a")
+        for side in (-1,1):
+            for j in range(5):
+                x=(j-2)*w/5
+                self.face([(x-w*.079,-5.65,z+side*(d/2+.02)),
+                           (x+w*.079,-5.65,z+side*(d/2+.02)),
+                           (x+w*.079,-1.12,z+side*(d/2+.02)),
+                           (x-w*.079,-1.12,z+side*(d/2+.02))][::side],"5c737d",1)
+
     def shop(self,x,z,w,h,accent):
         """Open, physically recessed shop; display shelves, lit niches and mannequins."""
         self.box(x,h/2,z-1.35,w,h,.13,accent)
-        self.box(x,h-.2,z-.55,w,.22,1.8,"ffc98b",2)
+        self.box(x,h-.19,z-.55,w,.20,1.8,"69564d")
+        # Recessed tungsten strips, not a solid slab of luminous ceiling.
+        self.box(x,h-.302,z-.78,w*.82,.021,.087,"ffdb9e",2)
+        self.box(x,h-.302,z-.07,w*.55,.021,.048,"fff0c5",2)
+        self.practicals.append(Vector((x,-(z-.62),h-.53)))
         self.box(x,.16,z-.42,w,.28,2.22,STONE)
         for side in (-1,1):
             self.box(x+side*(w/2-.1),h*.5,z-.48,.18,h,1.84,"b7927b")
         design = round(x/(3.18 if w<3.3 else 3.8)+3.53) % 4
+        # Small lit display walls sit behind real shop stock and internal frames.
+        if design in (0,2):
+            self.shop_display(x+.22*w,h*.51,z-1.25,.37*w,h*.79,round(x*1.9))
         if design==0:
             self.box(x-.16*w,h*.51,z-.98,.52*w,h*.7,.16,"634a40")
             for j in range(3):
@@ -129,8 +179,12 @@ class Building:
                 self.rod((xx,h-.32,z-.33),(xx,h*.67,z-.33),.025,DARK)
                 self.rod((xx,h*.62,z-.33),(xx,h*.70,z-.33),.22,"edc290",r2=.088)
         # High ribbon in alternating shop bays catches actual street reflections.
-        if design in (1,2):
-            self.box(x,h*.81,z+.31,w*.90,h*.24,.08,"c2bcbc",1)
+        if design == 3:
+            self.portal(x,z+.27,w,h-.29)
+        else:
+            self.pane(x,h*.50,z+.25,w*.90,h-.42)
+            self.box(x,h*.76,z+.28,w*.92,.044,.063,"697781")
+            self.box(x+w*.19,h*.49,z+.28,.046,h*.88,.074,"57636b")
 
     def text(self,s,x,y,z,height):
         # Original monoline geometric sign, not an embedded/commercial font.
@@ -148,7 +202,47 @@ class Building:
                              (x+(b[0]+1.3*i)*height,y+b[1]*height,z),
                              .054*height,WHITE,2,sides=5)
 
+    def bake_ambient(self):
+        # Vertex AO in local model space: reusable on every rotated instance.
+        # Directions weighted towards the face normal; no expensive runtime SSAO.
+        opaque=[f for f,slot in zip(self.faces,self.slots) if slot in (0,1)]
+        if not opaque: return
+        bvh=BVHTree.FromPolygons(self.verts, opaque)
+        probes=[]
+        for i in range(12):
+            z=(i+.5)/12
+            angle=i*2.399963
+            r=math.sqrt(1-z*z)
+            probes.append((r*math.cos(angle),r*math.sin(angle),z))
+        v=[Vector(p) for p in self.verts]
+        for face,slot in zip(self.faces,self.slots):
+            if slot != 0: continue
+            edge=v[face[1]]-v[face[0]]
+            n=edge.cross(v[face[2]]-v[face[0]]).normalized()
+            tangent=edge.normalized(); bitangent=n.cross(tangent)
+            center=sum((v[i] for i in face),Vector())/len(face)
+            dirs=[tangent*x+bitangent*y+n*z for x,y,z in probes]
+            for i in face:
+                # A small inward shift keeps neighboring coplanar faces from
+                # randomly choosing opposite sides of their seam.
+                pos=v[i].lerp(center,.032)+n*.018
+                hits=0
+                for d in dirs:
+                    _,_,_,distance=bvh.ray_cast(pos,d,2.6)
+                    if distance is not None: hits+=(1-distance/2.6)
+                ao=1-.48*(hits/len(dirs))
+                warmth=0.
+                for lamp in self.practicals:
+                    delta=lamp-pos; rr=delta.length_squared
+                    if rr<12:
+                        warmth+=max(0.,n.dot(delta.normalized()))*(1-rr/12)**2
+                r,g,b,a=self.colors[i]
+                self.colors[i]=(min(1,r*(ao+.73*warmth)),
+                                min(1,g*(ao+.38*warmth)),
+                                min(1,b*(ao+.10*warmth)),a)
+
     def save(self):
+        if self.name!="SteppeElm": self.bake_ambient()
         mesh=bpy.data.meshes.new(self.name)
         mesh.from_pydata(self.verts,[],self.faces)
         layer=mesh.uv_layers.new(name="facade")
@@ -163,6 +257,7 @@ class Building:
 
 def mall():
     m=Building("ArqaAtrium")
+    m.foundation(25.8,11.35,-.12)
     # Full side/back volume; curved front has real depth, no billboard glazing.
     m.box(0,4.35,-2.45,25,8.7,6.7,"736c70")
     m.box(0,.48,0,26.25,.96,11.65,"a48c82")
@@ -171,24 +266,51 @@ def mall():
         mid=3.45+1.38*(1-(x/13)**2)
         m.shop(x,mid,3.12,3.68,["b46f50","e3bc87","957574","b27259"][i%4])
         m.box(x,4.04,mid-.16,3.20,.39,1.56,BRONZE)
-        m.box(x,4.27,mid-.19,3.21,.12,1.61,"ffddae",2)
-        if i in (1,5,6):
+        m.box(x,4.24,mid+.51,3.18,.042,.10,"f3c193",2)
+        if i in (0,1,4,5,6,7):
             # A second-floor gallery, visible from the elevated road, sits behind the mullions.
             m.box(x,6.0,mid-2.6,3.14,3.6,.21,["c4a081","ab7c69","bb9876"][i%3])
             m.box(x,4.55,mid-1.42,3.18,.23,2.71,STONE)
-            m.box(x,7.57,mid-1.48,2.83,.11,2.31,"ffcf89",2)
+            m.box(x,7.57,mid-1.46,2.93,.09,2.28,"7b685e")
+            m.box(x,7.51,mid-1.86,2.80,.04,.06,"ffcf89",2)
+            m.practicals.append(Vector((x,-(mid-1.67),7.36)))
+            # Double-height internal arcade: warm leases behind the glazed
+            # gallery rather than a single dark texture at the exterior.
+            m.shop_display(x,6.13,mid-2.456,2.91,2.98,i)
+            if i in (0,6,7):
+                for n in range(4):
+                    xx=x-.91+n*.59
+                    m.box(xx,6.66,mid-1.98,.054,1.71,.17,"835d48")
+            if i in (1,5):
+                # The diagonal escalator and handrail share the gallery floor;
+                # viewers can see between both rails when approaching the bend.
+                for dz in (-.22,.22):
+                    m.rod((x-1.26,4.76,mid-1.02+dz),(x+1.28,6.31,mid-1.48+dz),.085,
+                          "5c6160",sides=4)
+                    m.rod((x-1.26,5.20,mid-1.02+dz),(x+1.28,6.75,mid-1.48+dz),.039,
+                          "c29a6b",sides=5)
+                for n in range(7):
+                    k=n/7
+                    m.box(x-1.16+k*2.52,4.75+k*1.55,mid-1.02-k*.46,.34,.10,.54,"a69f8e")
+            m.pane(x,6.14,mid-.19,3.05,3.52)
+            m.box(x,5.40,mid-.14,3.09,.045,.072,"536471")
             for j in range(2):
                 xx=x+(j-.5)*1.51
                 m.rod((xx,4.70,mid-1.25),(xx,5.42,mid-1.25),.065,DARK)
                 m.box(xx,5.42,mid-1.25,.76,.09,.56,BRONZE)
                 m.rod((xx,7.56,mid-1.15),(xx,7.1,mid-1.15),.024,DARK)
                 m.box(xx,7.02,mid-1.15,.39,.15,.33,"ffbc6e",2)
-            m.box(x,5.0,mid-.44,3.13,.75,.09,"9db2af",1)
+            m.box(x,4.87,mid-.55,3.13,.10,.09,"a7a49b")
+            m.box(x,5.20,mid-.55,3.13,.045,.09,"858d92")
         else:
           for j in range(2):
             m.box(x+(j-.5)*1.56,6.09,mid-.86,1.46,3.46,.15,
                   ["597983","809498","456875","92766f"][(i+j)%4],1)
-        m.box(x-1.58,4.23,mid+.13,.135,7.96,.25,DARK)
+        m.box(x-1.58,4.23,mid+.13,.105,7.96,.23,DARK)
+        # Angled bronze sun fins on alternate bays mark the curved footprint.
+        if i%2==0:
+            m.rod((x-1.39,4.42,mid+.41),(x-.62,7.88,mid+.22),.068,"918777",sides=4)
+        m.box(x,7.72,mid+.25,3.18,.055,.25,"cdaf97")
         m.box(x,7.97,mid-.07,3.22,.33,.74,"c29c86")
         # Sloping folded roof with cut silhouette and brass soffit.
         h=8.22+1.75*math.cos((i-3.5)*.45)
@@ -197,7 +319,9 @@ def mall():
         m.face([(x-1.60,h,-.25),(x+1.60,h,-.25),
                 (x+1.60,8.45,-6),(x-1.60,8.45,-6)],"837d83")
     # Prominent tenant name and mountain skyline emblem above independent shops.
-    m.box(1.9,6.52,4.40,10,2.19,.22,"354650")
+    m.box(1.6,6.49,4.405,8.28,1.68,.22,"354650")
+    m.box(1.6,7.32,4.54,8.3,.046,.071,"bc9e73")
+    m.box(1.6,5.67,4.54,8.3,.046,.071,"8b7563")
     m.text("ARQA",-1.45,5.91,4.59,1.23)
     for a,b in zip([(-2.55,6.0),(-2.12,6.78),(-1.8,6.30)],[(-2.12,6.78),(-1.8,6.30),(-1.61,6.48)]):
         m.rod((*a,4.57),(*b,4.57),.05,"ffbe79",2)
@@ -213,12 +337,21 @@ def mall():
 
 def arcade():
     m=Building("ArbatArcade")
+    m.foundation(19.5,7.1,0)
     m.box(0,3.2,-1.57,19.5,6.4,4.3,"a06e61")
     for i in range(5):
         x=(i-2)*3.8
         m.shop(x,3.1,3.51,4.55,["e1a761","ca7a52","c7a578","b47460","cea577"][i])
         m.box(x,5.44,2.70,3.81,1.18,.84,STONE)
-        m.box(x,5.03,3.14,3.81,.12,.22,"ffe2b0",2)
+        m.box(x,5.03,3.14,3.81,.043,.11,"ffd0a5",2)
+        # Fabric marquees descend towards the pavement; alternating cloth not
+        # random architecture. Stripes have separate sloping faces and valances.
+        if i in (0,1,4):
+            for j in range(7):
+                x0=x-1.60+j*.455; x1=x0+.455
+                color=("aa614e" if j%2==0 else "d3b698") if i!=1 else ("566f70" if j%2==0 else "abb8a8")
+                m.face([(x0,3.72,4.68),(x1,3.72,4.68),(x1,4.11,3.32),(x0,4.11,3.32)],color)
+                m.face([(x0,3.53,4.68),(x1,3.53,4.68),(x1,3.72,4.68),(x0,3.72,4.68)],color)
         for j in range(7):
             xx=x+(j-3)*.49
             m.box(xx,6.35,2.92,.21,.90,.41,"c89b7a")
@@ -263,6 +396,38 @@ def skyline(name, residence):
     m.save()
 
 
+def courtyard():
+    """Offset six-storey office, four-storey residential wing and stone podium.
+    Midground glass/railings are single exterior faces rather than closed boxes."""
+    b=Building("EsentaiCourt")
+    b.box(0,.42,0,14.8,.84,9.25,"96877c")
+    for x,z,w,d,n,stone in [(-2.05,-.4,8.5,7.8,6,"afa79c"),(4.04,1.05,4.5,6.5,4,"a3978b")]:
+        b.box(x,n*1.36+.7,z,w,n*2.72,d,stone)
+        for f in range(n):
+            y=.75+f*2.72
+            for side in (-1,1):
+                front=z+side*(d/2+.025)
+                # Two contrasting glazed bays, one warm occupied apartment per floor.
+                for bay in range(3):
+                    a=x-w*.43+bay*w*.29; width=w*.262
+                    occupied=(bay+f+(1 if x>0 else 0))%5==0
+                    c="b99064" if occupied else ("526874" if (f+bay)%3==0 else "73878e")
+                    b.face([(a,y+.37,front),(a+width,y+.37,front),
+                            (a+width,y+2.31,front),(a,y+2.31,front)][::side],c,1)
+                b.box(x,y+.17,front+side*.23,w+.17,.19,.60,"95897f")
+                if x>0 and f%2==0:
+                    b.box(x,y+.72,front+side*.48,w*.77,.72,.12,"a89d8f")
+            for side in (-1,1):
+                xx=x+side*(w/2+.025)
+                # The side faces read around the opening bend rather than blank boxes.
+                q=[(xx,y+.47,z-d*.38),(xx,y+.47,z+d*.38),(xx,y+2.25,z+d*.38),(xx,y+2.25,z-d*.38)]
+                b.face(q[::-side],"637983",1)
+        top=.75+n*2.72
+        b.box(x,top+.09,z,w+.36,.26,d+.31,"8c837f")
+        b.box(x,top+.69,z-.6,w*.54,1.17,d*.56,"8b817a")
+    b.save()
+
+
 def elm():
     e=Building("SteppeElm")
     e.rod((0,0,0),(.12,2.9,-.10),.21,"705e49",r2=.125)
@@ -295,6 +460,7 @@ mall()
 arcade()
 skyline("BronzeTerraces",False)
 skyline("BalconyHouse",True)
+courtyard()
 elm()
 bpy.ops.export_scene.gltf(filepath=str(OUT),export_format='GLB',export_yup=True,
                           export_texcoords=True,export_normals=True,export_vertex_color="ACTIVE",

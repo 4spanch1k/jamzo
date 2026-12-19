@@ -41,21 +41,23 @@ export function heroRoad(
 				"#include <roughnessmap_fragment>",
 				"float roughnessFactor = diffuseColor.a; diffuseColor.a = 1.0;",
 			)
-			// The three channels are direct-sun visibility, lantern spill and violet rail spill.
-			// A low-frequency sky fill complements the moving GGX sun highlight; the glossy
-			// car bodies keep their own full cubemap. No per-pixel cubemap on the asphalt.
+			// The RGB bake contains cosine-weighted sky, one diffuse bounce and local
+			// lamp/neon pools. Alpha stores sun visibility from real world geometry.
 			.replace(
 				"#include <lights_fragment_maps>",
 				`
-				vec3 bake = texture2D(lightMap, vLightMapUv).rgb;
-				reflectedLight.directDiffuse *= bake.r;
-				reflectedLight.directSpecular *= bake.r;
-				radiance += vec3(0.18, 0.205, 0.29);
-				vec3 street = bake.g * vec3(0.46, 0.20, 0.075) + bake.b * vec3(0.32, 0.105, 0.70);
-				radiance += street * 3.0;
+				vec4 bake = texture2D(lightMap, vLightMapUv);
+				reflectedLight.directDiffuse *= bake.a;
+				reflectedLight.directSpecular *= bake.a;
+				vec3 districtBounce = 2.0 * bake.rgb * bake.rgb;
+				// Keep part of the scene hemisphere at grazing angles. Direct-sun
+				// occlusion must not extinguish the reflected sunset horizon.
+				irradiance = irradiance * 0.44 + districtBounce;
+				radiance += irradiance * 0.7;
 				float grazing = 1.0 - saturate(dot(geometryViewDir, geometryNormal));
-				reflectedLight.directSpecular += street * (0.04 + 0.36 * grazing * grazing) * (1.1 - roughnessFactor);
-				irradiance += street;
+				radiance += vec3(0.48, 0.28, 0.19) * grazing * grazing * (1.0 - 0.5 * roughnessFactor);
+				vec3 pools = max(districtBounce - vec3(0.42, 0.53, 0.74), 0.0);
+				reflectedLight.directSpecular += pools * (0.035 + 0.38 * grazing * grazing) * (1.1 - roughnessFactor);
 			`,
 			);
 	};

@@ -55,7 +55,25 @@ describe("Almaty chase camera", () => {
 					car.distance = i < 2 ? 0 : -7.5;
 					car.x = i % 2 === 0 ? -1 : 1;
 				}
-				const { project, drivers } = snapshot(race, slot, aspect);
+				const { camera, drivers, project } = snapshot(race, slot, aspect, [
+					true,
+					true,
+					true,
+					true,
+				]);
+				for (const d of drivers) {
+					for (const x of [-1.14, 1.14])
+						for (const z of [-2.3, 2.3]) {
+							const corner = new Vector3(
+								d.x * 4.3 + x,
+								0.05,
+								-d.distance + z,
+							).project(camera);
+							expect(
+								Math.max(Math.abs(corner.x), Math.abs(corner.y)),
+							).toBeLessThan(0.95);
+						}
+				}
 				for (const car of drivers) {
 					for (const h of [0.18, 1.98]) {
 						const v = project(car, h);
@@ -126,5 +144,93 @@ describe("Almaty chase camera", () => {
 				new Vector3(0, 1, 0).transformDirection(camera.matrixWorldInverse).x,
 			),
 		).toBeLessThan(0.001);
+	});
+});
+
+describe("cinematic camera rig", () => {
+	it("follows a moving line equally at 30 and 120 Hz without locking the car to the lens", () => {
+		function drive(hz: number) {
+			const race = startRace();
+			const rig = createRaceCamera(straight);
+			const cam = new PerspectiveCamera(45, 16 / 9, 0.1, 260);
+			for (let t = 0; t <= hz; t++) {
+				race.distance = (26 * t) / hz;
+				race.x = t / hz;
+				race.seconds = t / hz;
+				for (const bot of race.rivals) bot.distance = race.distance + 35;
+				rig(cam, race, 0, undefined, (1000 * t) / hz);
+			}
+			return cam.position;
+		}
+		const slow = drive(30),
+			fast = drive(120);
+		expect(slow.distanceTo(fast)).toBeLessThan(1e-7);
+		expect(fast.x).toBeGreaterThan(3.5);
+		expect(fast.x).toBeLessThan(4.25); // The chassis leads its chase camera.
+	});
+
+	it("preserves hero screen size when a sparse snapshot advances the whole pack", () => {
+		const race = startRace(), rig = createRaceCamera(straight);
+		const cam = new PerspectiveCamera(45, 16 / 9, 0.1, 260);
+		const imageWidth = () => {
+			cam.updateMatrixWorld();
+			const left = new Vector3(-1.14, 0.75, -race.distance).project(cam);
+			const right = new Vector3(1.14, 0.75, -race.distance).project(cam);
+			return right.x - left.x;
+		};
+		rig(cam, race, 0, undefined, 0);
+		const original = imageWidth();
+		rig(cam, race, 0, undefined, 360);
+		for (const car of [race, ...race.rivals]) car.distance += 7.624;
+		race.seconds = 0.367;
+		rig(cam, race, 0, undefined, 376);
+		expect(imageWidth() / original).toBeGreaterThan(0.94);
+		expect(new Vector3(0, 0.75, -race.distance).project(cam).y).toBeLessThan(-0.4);
+	});
+
+	it("widens on the selected crew's real nitro and eases back without a cut", () => {
+		const race = startRace(),
+			rig = createRaceCamera(straight);
+		const cam = new PerspectiveCamera(45, 16 / 9, 0.1, 260);
+		rig(cam, race, 2, undefined, 0, false);
+		rig(cam, race, 2, undefined, 16, true);
+		expect(cam.fov).toBeGreaterThan(45);
+		expect(cam.fov).toBeLessThan(46);
+		rig(cam, race, 2, undefined, 416, true);
+		const wide = cam.fov;
+		expect(wide).toBeGreaterThan(50);
+		rig(cam, race, 2, undefined, 432, false);
+		expect(cam.fov).toBeLessThan(wide);
+		expect(cam.fov).toBeGreaterThan(49.5);
+		rig(cam, race, 2, undefined, 932, false);
+		expect(cam.fov).toBeLessThan(46.2);
+		rig(cam, race, 2, undefined, 948, true, true);
+		expect(cam.fov).toBe(45);
+	});
+
+	it("eases inward rather than jumping when the rear crew leaves", () => {
+		const race = startRace(), rig = createRaceCamera(straight);
+		const cam = new PerspectiveCamera(45, 16 / 9, 0.1, 260);
+		race.rivals[2].distance = -7.5;
+		rig(cam, race, 0, [true, true, true, true], 0);
+		const from = cam.position.clone();
+		rig(cam, race, 0, [true, true, true, false], 16);
+		expect(cam.position.distanceTo(from)).toBeLessThan(1);
+		rig(cam, race, 0, [true, true, true, false], 1000);
+		expect(cam.position.distanceTo(from)).toBeGreaterThan(4);
+	});
+
+	it("does not drag a previous car or turbo lens through a reset or rejoin", () => {
+		const r = startRace(),
+			cam = new PerspectiveCamera(45, 16 / 9, 0.1, 260);
+		const rig = createRaceCamera(straight);
+		r.distance = 120;
+		r.seconds = 4;
+		rig(cam, r, 0, undefined, 4040, true);
+		const restarted = startRace();
+		rig(cam, restarted, 0, undefined, 4080, false);
+		const fresh = snapshot(restarted);
+		expect(cam.position.distanceTo(fresh.position)).toBeLessThan(1e-8);
+		expect(cam.fov).toBe(fresh.camera.fov);
 	});
 });
