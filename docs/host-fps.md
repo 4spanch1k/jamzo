@@ -36,3 +36,19 @@ Per-trial `profile` contains draw calls and **submitted** triangles per rendered
 
 Use p50/p95/p99 together with worst frame gap. Review raw
 backbuffer transitions and validity before interpreting samples; a software-only, too-short or hidden run cannot establish hardware 60 FPS. Compare an uninstrumented/default benchmark too: per-draw hooks and occasional timer queries add overhead. GPU texture memory, exact shader compile time and GC attribution are not inferred from frame gaps.
+
+### Recorded before the rebuild (cloud, not a hardware benchmark)
+
+[Raw sample](qa/almaty-profile/baseline.json) · [Actual 1920×1080 host screenshot taken after timing](qa/almaty-profile/almaty-rush-1.jpg). Production scene `291658f`, profile tree `0f7236e` (local harness `b0c8756`, published equivalent `25bc9a8`). One short 7,009 ms active-race window, 1,000 ms warmup, 4 network controllers, 67 accepted input acknowledgements and 77 game updates; no page errors. Chromium 158.0.8127.0 headless using SwiftShader, not a Mac GPU. At native fullscreen CSS 1920×1080 the framebuffer went **1920×1080 → 1286×723**.
+
+| Measurement | Observation |
+|---|---|
+| Actual draw-submitting frames | 6 (0.86 FPS) |
+| Frame intervals p50 / p95 / p99 / worst gap | 735.0 / 4172.1 / 4172.1 / 4172.1 ms |
+| Calls per submitted frame, p50 / max | 72 / 77 |
+| Submitted triangles per frame, p50 / max | 44,826 / 44,840 |
+| Rendering-callback wall time, p50 / max | 2.1 / 3880.2 ms |
+| Main-thread long tasks overlapping capture | 1 (3882 ms) |
+| Asynchronous GPU timer | Extension present; no completed sample available during readout |
+
+Only **five frame intervals** contributed percentiles; these are observations, not a stable percentile estimate. The long callback coincided with the change in backing-buffer size; correlation does not establish why it blocked. Never use this result to infer physical hardware FPS, GPU time or a GPU-versus-CPU split. Repeat on target hardware and capture a separate browser trace before modifying the adaptive-resolution policy.
