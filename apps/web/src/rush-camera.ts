@@ -10,7 +10,7 @@ type Place = (
 
 export function cameraFov(aspect: number) {
 	return Math.max(
-		48,
+		45,
 		MathUtils.radToDeg(
 			2 * Math.atan(Math.tan(MathUtils.degToRad(36)) / aspect),
 		),
@@ -54,10 +54,10 @@ export function createRaceCamera(place: Place) {
 		forward.lerp(look, 0.35).normalize();
 		camera.position
 			.copy(foot.position)
-			.addScaledVector(forward, -(12.8 + pullback));
-		camera.position.y += 6.6 + pullback * 0.15;
+			.addScaledVector(forward, -(13.7 + pullback));
+		camera.position.y += 5.2 + pullback * 0.25;
 		look.copy(foot.position).addScaledVector(forward, 15);
-		look.y += 0.8 + next.position.y - line.position.y;
+		look.y += 2.35 + next.position.y - line.position.y;
 		camera.lookAt(look);
 	};
 }

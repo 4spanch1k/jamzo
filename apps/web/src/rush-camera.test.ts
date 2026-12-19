@@ -1,6 +1,6 @@
 import { MathUtils, type Object3D, PerspectiveCamera, Vector3 } from "three";
 import { describe, expect, it } from "vitest";
-import { startRace } from "../../../games/almaty-rush/src/race";
+import { startRace, tick } from "../../../games/almaty-rush/src/race";
 import { cameraFov, createRaceCamera } from "./rush-camera";
 
 function straight(
@@ -36,6 +36,16 @@ describe("Almaty chase camera", () => {
 		expect(Math.abs(project(race, 1).x)).toBeLessThan(0.01);
 		expect(project(race, 0.75).y).toBeLessThan(-0.33);
 		expect(project(race, 0.75).y).toBeGreaterThan(-0.76);
+	});
+	it("separates real rivals from the skyline without lifting the hero out of the foreground", () => {
+		const race = startRace();
+		for (let i = 0; i < 23; i++) tick(race);
+		const { project } = snapshot(race);
+		const screenY = (v: Vector3) => (1 - v.y) / 2;
+		expect(screenY(project(race, 1.95))).toBeGreaterThan(0.63);
+		expect(screenY(project(race, 1.95))).toBeLessThan(0.7);
+		for (const car of race.rivals)
+			expect(screenY(project(car, 1.95))).toBeGreaterThan(0.42);
 	});
 	for (const aspect of [16 / 9, 9 / 16]) {
 		for (const slot of [0, 1, 2, 3]) {
