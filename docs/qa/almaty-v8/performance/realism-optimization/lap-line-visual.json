@@ -1,0 +1,17 @@
+{
+  "all": {
+    "meanChannelDiff_0_to_255": 0.45924447016460906,
+    "fractionWithPixelMaxAbove12": 0.003707079475308642,
+    "p95": 2.0
+  },
+  "mountain_background_pixels_x770_1330_y135_265": {
+    "meanChannelDiff_0_to_255": 0.0,
+    "fractionWithPixelMaxAbove12": 0.0,
+    "p95": 0.0
+  },
+  "car_chassis_BB_x850_1067_y796_983": {
+    "meanChannelDiff_0_to_255": 0.37291045450438237,
+    "fractionWithPixelMaxAbove12": 0.0,
+    "p95": 1.0
+  }
+}
