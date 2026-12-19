@@ -17,3 +17,22 @@ The lighting pass uses [Three.js color-management conventions](https://threejs.o
 The host loads `paint-reflection.dds`, a prefiltered six-face cube derived from the street probe above. Each face contains GGX roughness levels at 64, 32, 16 and 8 pixels. This is uncompressed RGBA8 in a DDS container, not a GPU-specific compression format. It uses regular WebGL2 texture filtering; the level lookup still follows each car material's roughness. The sky image seen by players is unchanged.
 
 After changing `paint-reflection.webp`, run `node docs/art-pipeline/bake-rush-probe.mjs` from an installed checkout (set `CHROMIUM` for a non-default Chromium executable), then commit the regenerated DDS. The bake uses the lockfile's [Three.js PMREM generator](https://threejs.org/docs/pages/PMREMGenerator.html) rather than a hand-tuned blur; each output level samples the matching fraction of its prefiltered mip range. Static matte infrastructure uses the existing hemisphere/directional lights with [Lambert diffuse](https://threejs.org/docs/pages/MeshLambertMaterial.html); the road normal map, glass and clear-coated cars keep their separate materials.
+
+### Almaty opening district: pavement at dusk
+
+The hero section is the continuous ribbon from −18 to 160.5 race metres (across the start grid). The rest keeps its previous material. Both remain actual road surfaces. The original CC0 [Asphalt Track, Poly Haven](https://polyhaven.com/a/asphalt_track) supplies the existing micro-normal and photographed aggregate; no new third-party assets were added.
+
+- `hero-tarmac.webp`: sRGB aggregate, worn dash paint, repair seams and tire wear; linear roughness in alpha. The sun highlight follows the view using Three.js' standard GGX lighting, with a low-frequency sky term instead of sampling the car cubemap.
+- `hero-tarmac-light.webp`: linear data, not artwork. Red stores a softened direct-sun visibility mask ray-cast offline against both rails, the actual lamp shafts and arms using the runtime Three.js spline. Green and blue store local warm and violet spill aligned with existing lamps and chevron panels. Blender traces the same sun vector against the 17 real district mesh instances, including the exterior atrium, arcade, terraces and elm branches. Leaf sprays use their 0.35 cutout, so invisible parts of the sheets do not cast rectangle shadows. No runtime shadow maps, extra point lights, bloom or new fullscreen pass. The lightmap uses existing UVs; opening and closing ribbons share the same track placement as the cars.
+- Rebuild: install the locked JS workspace, then run `python docs/art-pipeline/bake-hero-road.py` (Node 24, Blender 4.3+, NumPy, SciPy, Pillow+WebP). When testing the road by itself, point `--city-root` at the matching city checkout; `--fixtures-only` deliberately omits its shadows. The mesh bake uses 245,760 sun samples. Fixed seed. Re-bake if the course, key-light vector, city placements or roadside fixtures move.
+
+### Almaty GT coachwork
+
+The original [Sports Coupe by WillItBlender](https://willitblender.dev/assets/fdfb85f7-0b50-43f7-a1a4-4e38ffccedce) is CC0. The fastback roof with continuous pillars, smoked glazing, bucket-seat crowns, interior tub, rolled exhaust outlets, diffuser vanes and front LED/light channels are authored for this game. No new third-party material or texture. To reproduce the edited asset using Blender 4.3:
+
+```sh
+git show 291658f:apps/web/public/rush-art/coupe.glb > /tmp/jamzo-base-coupe.glb
+blender -b -t 1 -P docs/art-pipeline/style-almaty-coupe.py -- /tmp/jamzo-base-coupe.glb apps/web/public/rush-art/coupe.glb
+```
+
+Runtime groups the authored geometry by the existing materials so details need no per-component draw calls. Real seat geometry sits behind the one-sided alpha glazing; no transmission target. A narrow ground streak on each side boots and stops with the real turbo state in the same single-pass additive draw as the jets; it is simulated light spill, not a dynamic reflection.

@@ -80,30 +80,31 @@ function coupeBatches(scene: T.Object3D) {
 	const matrix = new T.Matrix4();
 	scene.traverse((object) => {
 		if (!(object instanceof T.Mesh) || Array.isArray(object.material)) return;
-		// A flush deck is closer to the reference than the oversized racing wing.
-		// Dark tinted glazing makes the model's unseen seats and cockpit redundant.
-		if (
-			/^(spoiler_|seat_|dashboard|steering_wheel|taillight_bar)/.test(
-				object.name,
-			)
-		)
-			return;
 		const source = object.material.name;
 		let batch = parts.get(source);
 		if (!batch) {
-			let material = object.material.clone();
+			let material: T.Material;
 			if (source === "Glass")
+				// Opaque bodywork already closes the lower cabin. Only the single
+				// canopy pass needs alpha to expose the actual headrests and shelf.
 				material = new T.MeshStandardMaterial({
-					color: 0x26344a,
-					metalness: 0.34,
-					roughness: 0.12,
+					color: 0x35465a,
+					metalness: 0.26,
+					roughness: 0.15,
+					envMapIntensity: 0.85,
+					transparent: true,
+					opacity: 0.76,
+					depthWrite: false,
 				});
 			else if (source === "Headlight")
 				material = new T.MeshBasicMaterial({
-					color: 0xffeee1,
+					color: 0xfff6e6,
 					toneMapped: false,
 				});
-			else material.side = T.FrontSide;
+			else {
+				material = object.material.clone();
+				material.side = T.FrontSide;
+			}
 			batch = { geometry: [], material };
 			parts.set(source, batch);
 		}
@@ -186,34 +187,39 @@ function boostTexture() {
 function plumeGeometry() {
 	const positions: number[] = [];
 	const uv: number[] = [];
+	const intensity: number[] = [];
 	const indices: number[] = [];
 	for (const x of [-0.38, 0.38]) {
 		// Two intersecting fins per jet remain visible near the road or in chase cam.
-		for (const [dx, dy] of [
-			[0.21, 0],
-			[0, 0.155],
+		for (const [dx, dy, height, start, end, width, brightness] of [
+			[0.21, 0, 0.338, 2.31, 5.62, 0.38, 1],
+			[0, 0.155, 0.338, 2.31, 5.62, 0.38, 1],
+			// A wider dim streak on the asphalt, in the same draw as the two jets.
+			[0.55, 0, 0.015, 2.14, 5.2, 0.7, 0.18],
 		]) {
 			const base = positions.length / 3;
 			positions.push(
-				x - dx * 0.55,
-				0.34 - dy * 0.55,
-				2.36,
-				x + dx * 0.55,
-				0.34 + dy * 0.55,
-				2.36,
+				x - dx * width,
+				height - dy * width,
+				start,
+				x + dx * width,
+				height + dy * width,
+				start,
 				x - dx,
-				0.28 - dy,
-				5.62,
+				height * 0.88 - dy,
+				end,
 				x + dx,
-				0.28 + dy,
-				5.62,
+				height * 0.88 + dy,
+				end,
 			);
+			for (let i = 0; i < 4; i++) intensity.push(brightness, brightness, brightness);
 			uv.push(0, 0, 1, 0, 0, 1, 1, 1);
 			indices.push(base, base + 1, base + 2, base + 1, base + 3, base + 2);
 		}
 	}
 	const geometry = new T.BufferGeometry();
 	geometry.setAttribute("position", new T.Float32BufferAttribute(positions, 3));
+	geometry.setAttribute("color", new T.Float32BufferAttribute(intensity, 3));
 	geometry.setAttribute("uv", new T.Float32BufferAttribute(uv, 2));
 	geometry.setIndex(indices);
 	return geometry;
@@ -328,6 +334,8 @@ export function installRushCarModels(
 					const nitro = new T.MeshBasicMaterial({
 						color: plumeColors[i % plumeColors.length],
 						map: jetMap,
+						vertexColors: true,
+						forceSinglePass: true,
 						side: T.DoubleSide,
 						transparent: true,
 						blending: T.AdditiveBlending,

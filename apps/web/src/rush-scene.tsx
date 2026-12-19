@@ -1,8 +1,12 @@
+import { circuit } from "./rush-circuit";
+import { heroRoad, hasBakedMarking, hasBakedLamp, roadEnd, roadStart } from "./rush-hero-road";
+import { cameraFov, createRaceCamera } from "./rush-camera";
 import { renderQuality } from "./rush-render-quality";
 import { useEffect, useRef } from "react";
 import * as T from "three";
 import { DDSLoader } from "three/addons/loaders/DDSLoader.js";
 import { installRushCarModels } from "./rush-cars";
+import { addRushHeroCity } from "./rush-hero-city";
 import { addRushWayfinding } from "./rush-wayfinding";
 import {
 	gates,
@@ -13,26 +17,6 @@ import {
 	type Race,
 } from "../../../games/almaty-rush/src/race";
 
-// Follow the same closed center line for the level mesh, cars and camera. The
-// wide approach gives the opening frame a long S bend rather than a hairpin.
-const circuit = new T.CatmullRomCurve3(
-	[
-		[0, 0, 13],
-		[-2, 0.2, -11],
-		[-5, 0.8, -32],
-		[1, 1.6, -54],
-		[16, 2.6, -67],
-		[37, 2.9, -62],
-		[50, 1.9, -40],
-		[53, 0.9, -15],
-		[52, -0.2, 12],
-		[43, -0.6, 31],
-		[23, -0.5, 37],
-		[6, -0.25, 29],
-	].map(([x, y, z]) => new T.Vector3(x, y, z)),
-	true,
-);
-circuit.arcLengthDivisions = 768;
 const centerPoint = new T.Vector3();
 const tangent = new T.Vector3();
 const phase = (meter: number) =>
@@ -189,7 +173,7 @@ function ribbon(
 		for (const side of [left, right]) {
 			place(cursor, m, side, height);
 			points.push(cursor.position.x, cursor.position.y, cursor.position.z);
-			uv.push((side - left) / 5, (m - start) / 5);
+			uv.push((side - left) / 5, m / 5);
 		}
 		if (i < segments)
 			index.push(2 * i, 2 * i + 1, 2 * i + 2, 2 * i + 1, 2 * i + 3, 2 * i + 2);
@@ -252,17 +236,20 @@ function buildScenery(scene: T.Scene, redraw: () => void) {
 	};
 	// Road normals retain the low sunset highlights, without sampling the expensive
 	// prefiltered reflection environment across the entire pavement at every pixel.
+	const roadNormal = roadMap("/rush-art/road-normal.webp");
 	const asphalt = new T.MeshPhongMaterial({
 		color: 0xc7b8c6,
 		emissive: 0x392d3d,
 		emissiveIntensity: 0.27,
 		map: roadMap("/rush-art/evening-tarmac.webp", T.SRGBColorSpace),
-		normalMap: roadMap("/rush-art/road-normal.webp"),
+		normalMap: roadNormal,
 		normalScale: new T.Vector2(0.68, 0.68),
 		shininess: 13,
 		specular: 0x242031,
 	});
-	ribbon(scene, 0, lapLength, -7.2, 7.2, 0, asphalt);
+	const districtRoad = heroRoad(loader, roadNormal, redraw);
+	ribbon(scene, roadStart, roadEnd, -7.2, 7.2, 0, districtRoad);
+	ribbon(scene, roadEnd, lapLength + roadStart, -7.2, 7.2, 0, asphalt);
 
 	const edgePaint = matte(0xd8c4be);
 	const concrete = matte(0x555268);
@@ -301,7 +288,7 @@ function buildScenery(scene: T.Scene, redraw: () => void) {
 		decks.push(matrix(m, 0, -0.62, 15.5, 1.1, 2.85));
 		for (const side of [-1, 1]) {
 			bars.push(matrix(m, side * 7.42, 0.41, 0.15, 0.78, 2.65));
-			if (m % 8 === 0)
+			if (m % 8 === 0 && !hasBakedMarking(m))
 				marks.push(matrix(m, side * 2.15, 0.025, 0.095, 0.035, 3.5));
 			if (m % 6 === 0)
 				reflectors.push(matrix(m, side * 7.31, 0.62, 0.05, 0.14, 0.32));
@@ -370,6 +357,12 @@ function buildScenery(scene: T.Scene, redraw: () => void) {
 		points.every(
 			(point) => (x - point.x) ** 2 + (z - point.z) ** 2 > clearance ** 2,
 		);
+	// The return leg crosses behind the opening district. Clear old blocks only
+	// where their footprint overlaps the authored promenade even if m > 160.
+	const promenade = [0, 7, 14, 21, 28, 35, 42].map((meter) => {
+		place(cursor, meter, 18);
+		return cursor.position.clone();
+	});
 	function building(
 		m: number,
 		side: number,
@@ -379,9 +372,15 @@ function buildScenery(scene: T.Scene, redraw: () => void) {
 		h: number,
 		glass: boolean,
 	) {
+		if (m <= 160) return;
 		place(cursor, m, side * offset);
 		const { x, z } = cursor.position;
-		if (!offRoad(x, z, 8.6 + Math.hypot(w, d) / 2)) return;
+		const radius = Math.hypot(w, d) / 2;
+		if (!offRoad(x, z, 8.6 + radius)) return;
+		if (
+			promenade.some((p) => (p.x - x) ** 2 + (p.z - z) ** 2 < (6 + radius) ** 2)
+		)
+			return;
 		const yaw = cursor.rotation.y * 0.58;
 		const base = -11.9;
 		(glass ? towers : offices).push(compose(x, base + h / 2, z, w, h, d, yaw));
@@ -393,10 +392,7 @@ function buildScenery(scene: T.Scene, redraw: () => void) {
 				roofs.push(compose(x, base + h + 1.4, z, w * 0.29, 0.7, d * 0.38, yaw));
 		}
 	}
-	// A low, warm commercial facade beside the opening bend, and a taller glass volume behind it.
-	building(12, 1, 16.5, 8.6, 9.4, 15.4, true);
-	building(29, 1, 20, 13, 9, 17.7, true);
-	building(37, -1, 16.8, 9, 8, 10, false);
+	// The first district is authored; procedural blocks continue on the remaining lap.
 	for (let m = 5; m < lapLength; m += 12)
 		for (const side of [-1, 1]) {
 			building(
@@ -471,6 +467,7 @@ function buildScenery(scene: T.Scene, redraw: () => void) {
 			const canopyHeight = 8.5 + rnd() * 6.6;
 			const width =
 				canopyHeight * [0.36, 0.74, 0.42][variant] * (0.9 + rnd() * 0.19);
+			if (m <= 160) continue;
 			treeGroups[variant].push(
 				compose(
 					x,
@@ -527,7 +524,7 @@ function buildScenery(scene: T.Scene, redraw: () => void) {
 				matrix(m, side * 7.34, 5.95, 1.18, 0.12, 0.14),
 			);
 			bulbs.push(matrix(m, side * 6.89, 5.83, 0.48, 0.11, 0.3));
-			pools.push(matrix(m, side * 5.12, 0.048, 4.8, 1, 8.8));
+			if (!hasBakedLamp(m)) pools.push(matrix(m, side * 5.12, 0.048, 4.8, 1, 8.8));
 		}
 	}
 	instances(scene, box, matte(0x635466), poles);
@@ -764,6 +761,9 @@ export function Circuit({
 		const sun = new T.DirectionalLight(0xffbd91, 2.9);
 		sun.position.set(41, 25, -55);
 		scene.add(sun);
+		const stopHeroCity = addRushHeroCity(scene, place, () => {
+			if (!disposed) needsDraw = true;
+		});
 		const { items, boostPads } = buildScenery(scene, () => {
 			if (!disposed) needsDraw = true;
 		});
@@ -825,21 +825,14 @@ export function Circuit({
 			viewportHeight = rect.height;
 			gl.setSize(rect.width, rect.height, false);
 			camera.aspect = rect.width / rect.height;
-			// Portrait needs a wider horizontal field so the outer lanes remain in view.
-			camera.fov = Math.max(
-				49,
-				T.MathUtils.radToDeg(
-					2 * Math.atan(Math.tan(T.MathUtils.degToRad(27.5)) / camera.aspect),
-				),
-			);
+			camera.fov = cameraFov(camera.aspect);
 			camera.updateProjectionMatrix();
 			needsDraw = true;
 		};
 		const watcher = new ResizeObserver(resize);
 		watcher.observe(node);
 		resize();
-		const pos = new T.Object3D(),
-			aim = new T.Object3D(),
+		const frameCamera = createRaceCamera(place),
 			padIdle = new T.Color(0xcdedff),
 			padActive = new T.Color(0xe9ffff);
 		let previousMovingFrame: number | undefined;
@@ -936,11 +929,7 @@ export function Circuit({
 					item.ornament.rotation.y = r.seconds * 1.75 + index;
 					item.ornament.position.y = Math.sin(r.seconds * 3 + index) * 0.12;
 				}
-				place(pos, subject.distance, subject.x * 2.55 - 0.32, 5.52);
-				pos.translateZ(13.3);
-				place(aim, subject.distance + 24, subject.x * 0.62 - 0.42, 0.52);
-				camera.position.copy(pos.position);
-				camera.lookAt(aim.position);
+				frameCamera(camera, r, liveFocus.current, active);
 				gl.render(scene, camera);
 				for (let i = 0; i < cars.length; i++) {
 					const mark = markers[i],
@@ -974,6 +963,7 @@ export function Circuit({
 			watcher.disconnect();
 			node.removeChild(gl.domElement);
 			node.removeChild(markerLayer);
+			stopHeroCity();
 			stopCarModels();
 			const geometries = new Set<T.BufferGeometry>(),
 				materials = new Set<T.Material>();
@@ -993,6 +983,7 @@ export function Circuit({
 					m.map?.dispose();
 					m.normalMap?.dispose();
 					m.roughnessMap?.dispose();
+					m.lightMap?.dispose();
 					m.emissiveMap?.dispose();
 				} else if (m instanceof T.MeshPhongMaterial) {
 					m.map?.dispose();
