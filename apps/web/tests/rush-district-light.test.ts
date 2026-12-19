@@ -1,5 +1,6 @@
 import { expect, it } from "vitest";
-import { districtLightMix } from "../src/rush-district-light";
+import * as T from "three";
+import { districtLightMix, installDistrictLight } from "../src/rush-district-light";
 
 it("lights the start and its wrap, fading out without changing the far district", () => {
 	for (const m of [-7, 0, 30, 149 - 1, 240, 480]) expect(districtLightMix(m)).toBe(1);
@@ -9,4 +10,28 @@ it("lights the start and its wrap, fading out without changing the far district"
 		expect(districtLightMix(m)).toBeLessThan(1);
 		expect(districtLightMix(m + 240)).toBeCloseTo(districtLightMix(m));
 	}
+});
+
+it("keeps the static depth map cached across real camera motion and omits PCF at the lowest tier", () => {
+	const scene = new T.Scene();
+	const shadowMap = { enabled: false, autoUpdate: true, needsUpdate: false };
+	const light = installDistrictLight(scene, { shadowMap } as T.WebGLRenderer);
+	const sun = scene.children.find((o): o is T.DirectionalLight => o instanceof T.DirectionalLight)!;
+	expect(shadowMap.autoUpdate).toBe(false);
+	light.update(10);
+	expect(shadowMap.needsUpdate).toBe(true);
+	shadowMap.needsUpdate = false;
+	light.update(20);
+	expect(shadowMap.needsUpdate).toBe(false);
+	light.quality(0.67);
+	light.assetsChanged();
+	light.update(35);
+	expect(sun.castShadow || shadowMap.enabled || shadowMap.needsUpdate).toBe(false);
+	light.quality(0.83);
+	light.update(220);
+	expect(shadowMap.needsUpdate).toBe(false);
+	expect(sun.shadow.intensity).toBe(0);
+	light.update(8);
+	expect(shadowMap.enabled && sun.castShadow && shadowMap.needsUpdate).toBe(true);
+	light.dispose();
 });

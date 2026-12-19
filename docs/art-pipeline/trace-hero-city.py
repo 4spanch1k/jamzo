@@ -6,7 +6,7 @@ from pathlib import Path
 
 import bpy
 import numpy as np
-from math import cos, pi, sin, sqrt
+from math import cos, sin, sqrt
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 from mathutils.geometry import barycentric_transform
@@ -34,7 +34,7 @@ for name, px, py, pz, yaw, scale in locations:
             vertices.append((px + co * x + si * z, py + y, pz - si * x + co * z))
         for tri in mesh.loop_triangles:
             material = mesh.materials[tri.material_index].name
-            if material == "Low iron shopfront":
+            if material in {"Low iron shopfront", "Lit retail interior", "Architectural light"}:
                 continue  # optically thin clear glazing is not a solid wall
             ids = tuple(base + i for i in tri.vertices)
             colors = mesh.color_attributes.active_color
@@ -61,7 +61,10 @@ def first_hit(point, direction, reach=200):
     origin = Vector(point)
     limit = origin + direction * reach
     while True:
-        hit, normal, index, _ = tree.ray_cast(origin, direction, (limit - origin).length)
+        remaining = (limit - origin).dot(direction)
+        if remaining <= 0:
+            return None
+        hit, normal, index, _ = tree.ray_cast(origin, direction, remaining)
         if hit is None:
             return None
         if index not in leaf_uv:

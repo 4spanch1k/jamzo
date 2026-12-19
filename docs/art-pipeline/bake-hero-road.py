@@ -6,6 +6,7 @@ Works in linear track metres; it never uses camera-space or baked game frames.
 
 import argparse
 import json
+import re
 import tempfile
 import subprocess
 from pathlib import Path
@@ -208,7 +209,11 @@ if not args.fixtures_only:
     with tempfile.TemporaryDirectory() as tmp:
         stage = Path(tmp)
         (stage / "locations.json").write_text(json.dumps(locations))
-        leaf_file = city_root / "apps/web/public/rush-art/hero-elm.webp"
+        # Match the atlas used by the GLB runtime in the selected checkout.
+        leaf_ref = re.search(r'loadMap\("(/rush-art/hero-elm[^"]*\.webp)"\)', city_module.read_text())
+        if not leaf_ref:
+            parser.error("Cannot determine the runtime elm cutout atlas from the district source.")
+        leaf_file = city_root / "apps/web/public" / leaf_ref[1].lstrip("/")
         if leaf_file.exists():
             np.save(
                 stage / "foliage.npy",

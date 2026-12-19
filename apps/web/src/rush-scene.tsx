@@ -846,6 +846,7 @@ export function Circuit({
 				);
 				if (ratio !== undefined) {
 					gl.setPixelRatio(ratio);
+					districtLight.quality(ratio / baseRatio);
 					needsDraw = true;
 				}
 			}

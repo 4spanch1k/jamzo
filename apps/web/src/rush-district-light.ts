@@ -12,8 +12,8 @@ export function districtLightMix(metres: number) {
 export function installDistrictLight(scene: T.Scene, gl: T.WebGLRenderer) {
 	const fill = new T.HemisphereLight();
 	const sun = new T.DirectionalLight();
-	const sky = new T.Color(0xfbdce7), duskSky = new T.Color(0xbacbea);
-	const ground = new T.Color(0x68709c), duskGround = new T.Color(0x505979);
+	const sky = new T.Color(0xfbdce7), duskSky = new T.Color(0xcbd4e9);
+	const ground = new T.Color(0x68709c), duskGround = new T.Color(0x716378);
 	const formerSun = new T.Color(0xffbd91), amber = new T.Color(0xffc397);
 	const oldFog = new T.Color(0xae8c9b), duskFog = new T.Color(0xe5b19e);
 	// This fixed frustum fits the authored district, not the entire city panorama.
@@ -28,16 +28,26 @@ export function installDistrictLight(scene: T.Scene, gl: T.WebGLRenderer) {
 	gl.shadowMap.type = T.PCFShadowMap;
 	gl.shadowMap.autoUpdate = false;
 	scene.add(fill, sun, sun.target);
-	let last = -1, dirty = true;
+	let last = -1, dirty = true, fullShadows = true;
 	return {
 		assetsChanged() { dirty = true; },
+		quality(relativeResolution: number) {
+			// Lowest adaptive tier already preserves road light, baked sidewalk AO
+			// and the cars' contact sprites: skip the depth map and PCF samples.
+			const next = relativeResolution > 0.70;
+			if (next === fullShadows) return;
+			fullShadows = next;
+			gl.shadowMap.enabled = sun.castShadow = next;
+			gl.shadowMap.needsUpdate = false;
+			dirty = true;
+		},
 		update(metres: number) {
 			const t = districtLightMix(metres);
 			if (last !== t) {
 				last = t;
 				fill.color.lerpColors(sky, duskSky, t);
 				fill.groundColor.lerpColors(ground, duskGround, t);
-				fill.intensity = 1.82 - t * 0.74;
+				fill.intensity = 1.82 - t * 0.45;
 				sun.color.lerpColors(formerSun, amber, t);
 				sun.intensity = 2.9 + t * 1.50;
 				sun.position.set(41, 25 - 10 * t, -55).multiplyScalar(2).add(sun.target.position);
@@ -48,7 +58,7 @@ export function installDistrictLight(scene: T.Scene, gl: T.WebGLRenderer) {
 				}
 			}
 			// Only the static city casts into this map. Moving cars receive it, but never dirty it.
-			if (dirty && t === 1) {
+			if (fullShadows && dirty && t === 1) {
 				gl.shadowMap.needsUpdate = true;
 				dirty = false;
 			}

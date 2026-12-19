@@ -49,10 +49,14 @@ export function heroRoad(
 				vec4 bake = texture2D(lightMap, vLightMapUv);
 				reflectedLight.directDiffuse *= bake.a;
 				reflectedLight.directSpecular *= bake.a;
-				irradiance = 2.0 * bake.rgb * bake.rgb;
+				vec3 districtBounce = 2.0 * bake.rgb * bake.rgb;
+				// Keep part of the scene hemisphere at grazing angles. Direct-sun
+				// occlusion must not extinguish the reflected sunset horizon.
+				irradiance = irradiance * 0.44 + districtBounce;
 				radiance += irradiance * 0.7;
 				float grazing = 1.0 - saturate(dot(geometryViewDir, geometryNormal));
-				vec3 pools = max(irradiance - vec3(0.42, 0.53, 0.74), 0.0);
+				radiance += vec3(0.48, 0.28, 0.19) * grazing * grazing * (1.0 - 0.5 * roughnessFactor);
+				vec3 pools = max(districtBounce - vec3(0.42, 0.53, 0.74), 0.0);
 				reflectedLight.directSpecular += pools * (0.035 + 0.38 * grazing * grazing) * (1.1 - roughnessFactor);
 			`,
 			);
