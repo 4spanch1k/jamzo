@@ -1,0 +1,181 @@
+{
+  "buildRevision": "22bc2c41cb95d6e97961f8377ce4534f7e87b7dc",
+  "browser": "158.0.8127.0",
+  "timing": "Controlled solo clock, not a performance benchmark",
+  "inspection": "Two alternate examination cameras; same loaded meshes, lighting and materials. HUD hidden only for inspections.",
+  "estimatedMemoryAtOpening": {
+    "estimatedTexturePayloadBytes": 24217664,
+    "countedTextures": 20,
+    "unmeasuredTextures": 0,
+    "note": "Format × dimensions for scene-referenced texture mips/faces. Includes reachable color shadow render-target texture, not depth/MSAA, buffers, swapchain, driver overhead, CSS panorama or actual device VRAM."
+  },
+  "samples": {
+    "01-grid": {
+      "view": "gameplay",
+      "drawingBuffer": [
+        1920,
+        1080
+      ],
+      "canvas": [
+        1920,
+        1080
+      ],
+      "css": [
+        1920,
+        1080
+      ],
+      "dpr": 1,
+      "metres": 0,
+      "seconds": 0,
+      "turbo": 0,
+      "fov": 45,
+      "renderedFrame": 5,
+      "calls": 109,
+      "triangles": 86926,
+      "textureCount": 21,
+      "geometryCount": 75
+    },
+    "02-opening": {
+      "view": "gameplay",
+      "drawingBuffer": [
+        1920,
+        1080
+      ],
+      "canvas": [
+        1920,
+        1080
+      ],
+      "css": [
+        1920,
+        1080
+      ],
+      "dpr": 1,
+      "metres": 7.623611111111115,
+      "seconds": 0.36666666666666664,
+      "turbo": 0,
+      "fov": 45,
+      "renderedFrame": 8,
+      "calls": 107,
+      "triangles": 86722,
+      "textureCount": 21,
+      "geometryCount": 75
+    },
+    "03-active-nitro": {
+      "view": "gameplay",
+      "drawingBuffer": [
+        1920,
+        1080
+      ],
+      "canvas": [
+        1920,
+        1080
+      ],
+      "css": [
+        1920,
+        1080
+      ],
+      "dpr": 1,
+      "metres": 34.75833333333334,
+      "seconds": 1.2500000000000004,
+      "turbo": 1.2666666666666677,
+      "fov": 50.18767263303474,
+      "renderedFrame": 14,
+      "calls": 103,
+      "triangles": 91055,
+      "textureCount": 22,
+      "geometryCount": 76
+    },
+    "04-turn": {
+      "view": "gameplay",
+      "drawingBuffer": [
+        1920,
+        1080
+      ],
+      "canvas": [
+        1920,
+        1080
+      ],
+      "css": [
+        1920,
+        1080
+      ],
+      "dpr": 1,
+      "metres": 80.1319444444445,
+      "seconds": 3.0333333333333274,
+      "turbo": 0.9833333333333346,
+      "fov": 51.5,
+      "renderedFrame": 16,
+      "calls": 97,
+      "triangles": 84532,
+      "textureCount": 22,
+      "geometryCount": 76
+    },
+    "05-car-detail": {
+      "view": "inspection-car",
+      "drawingBuffer": [
+        1920,
+        1080
+      ],
+      "canvas": [
+        1920,
+        1080
+      ],
+      "css": [
+        1920,
+        1080
+      ],
+      "dpr": 1,
+      "metres": 80.1319444444445,
+      "seconds": 3.0333333333333274,
+      "turbo": 0.9833333333333346,
+      "fov": 32,
+      "renderedFrame": 17,
+      "calls": 99,
+      "triangles": 84784,
+      "textureCount": 22,
+      "geometryCount": 76
+    },
+    "06-architecture": {
+      "view": "inspection-architecture",
+      "drawingBuffer": [
+        1920,
+        1080
+      ],
+      "canvas": [
+        1920,
+        1080
+      ],
+      "css": [
+        1920,
+        1080
+      ],
+      "dpr": 1,
+      "metres": 80.1319444444445,
+      "seconds": 3.0333333333333274,
+      "turbo": 0.9833333333333346,
+      "fov": 52,
+      "renderedFrame": 18,
+      "calls": 108,
+      "triangles": 89828,
+      "textureCount": 22,
+      "geometryCount": 76
+    }
+  },
+  "assets": [
+    "/rush-art/almaty-dusk.webp",
+    "/rush-art/coupe.glb",
+    "/rush-art/dusk-glass.webp",
+    "/rush-art/evening-tarmac.webp",
+    "/rush-art/hero-city.glb",
+    "/rush-art/hero-elm-sprays.webp",
+    "/rush-art/hero-tarmac-light.webp",
+    "/rush-art/hero-tarmac.webp",
+    "/rush-art/paint-reflection.dds",
+    "/rush-art/rear-fascia.webp",
+    "/rush-art/road-normal.webp",
+    "/rush-art/tree-0.webp",
+    "/rush-art/tree-1.webp",
+    "/rush-art/tree-2.webp"
+  ],
+  "errors": []
+}
