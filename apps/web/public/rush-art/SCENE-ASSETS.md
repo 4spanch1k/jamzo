@@ -17,3 +17,14 @@ The lighting pass uses [Three.js color-management conventions](https://threejs.o
 The host loads `paint-reflection.dds`, a prefiltered six-face cube derived from the street probe above. Each face contains GGX roughness levels at 64, 32, 16 and 8 pixels. This is uncompressed RGBA8 in a DDS container, not a GPU-specific compression format. It uses regular WebGL2 texture filtering; the level lookup still follows each car material's roughness. The sky image seen by players is unchanged.
 
 After changing `paint-reflection.webp`, run `node docs/art-pipeline/bake-rush-probe.mjs` from an installed checkout (set `CHROMIUM` for a non-default Chromium executable), then commit the regenerated DDS. The bake uses the lockfile's [Three.js PMREM generator](https://threejs.org/docs/pages/PMREMGenerator.html) rather than a hand-tuned blur; each output level samples the matching fraction of its prefiltered mip range. Static matte infrastructure uses the existing hemisphere/directional lights with [Lambert diffuse](https://threejs.org/docs/pages/MeshLambertMaterial.html); the road normal map, glass and clear-coated cars keep their separate materials.
+
+### Almaty GT coachwork
+
+The original [Sports Coupe by WillItBlender](https://willitblender.dev/assets/fdfb85f7-0b50-43f7-a1a4-4e38ffccedce) is CC0. The fastback roof with continuous pillars, smoked glazing, bucket-seat crowns, interior tub, rolled exhaust outlets, diffuser vanes and front LED/light channels are authored for this game. No new third-party material or texture. To reproduce the edited asset using Blender 4.3:
+
+```sh
+git show 291658f:apps/web/public/rush-art/coupe.glb > /tmp/jamzo-base-coupe.glb
+blender -b -t 1 -P docs/art-pipeline/style-almaty-coupe.py -- /tmp/jamzo-base-coupe.glb apps/web/public/rush-art/coupe.glb
+```
+
+Runtime groups the authored geometry by the existing materials so details need no per-component draw calls. Real seat geometry sits behind the one-sided alpha glazing; no transmission target. A narrow ground streak on each side boots and stops with the real turbo state in the same single-pass additive draw as the jets; it is simulated light spill, not a dynamic reflection.
