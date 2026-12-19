@@ -26,6 +26,9 @@ export const heroCitySites: readonly Site[] = [
 	["BalconyHouse", 115, -27, -11.6, 1.83, 1.08],
 	["BronzeTerraces", 145, -22, -12, 1.29, 0.79],
 	["BalconyHouse", 156, 22.4, -11.5, -1.34, 0.65],
+	["SteppeElm", 12, 13.6, -2.7, 2.32, 0.83],
+	["SteppeElm", 68, 15.4, -2.5, 0.65, 1.04],
+	["SteppeElm", 98, 14.2, -2.9, 1.80, 0.91],
 	["SteppeElm", 9, -13.8, -2.8, 0.9, 1.13],
 	["SteppeElm", 43, -12.5, -3.1, 1.8, 1.12],
 	["SteppeElm", 51, 14.4, -3.0, 3.0, 0.97],
@@ -58,7 +61,7 @@ export function addRushHeroCity(
 				texture.anisotropy = 4;
 				return texture;
 			};
-			const foliage = cancelled ? null : loadMap("/rush-art/hero-elm.webp");
+			const foliage = cancelled ? null : loadMap("/rush-art/hero-elm-sprays.webp");
 			const reflections = cancelled
 				? null
 				: loadMap("/rush-art/dusk-glass.webp");

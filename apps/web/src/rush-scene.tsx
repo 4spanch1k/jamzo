@@ -6,6 +6,7 @@ import { useEffect, useRef } from "react";
 import * as T from "three";
 import { DDSLoader } from "three/addons/loaders/DDSLoader.js";
 import { installRushCarModels } from "./rush-cars";
+import { addRushPromenade } from "./rush-promenade";
 import { addRushHeroCity } from "./rush-hero-city";
 import { addRushWayfinding } from "./rush-wayfinding";
 import {
@@ -761,6 +762,7 @@ export function Circuit({
 		const sun = new T.DirectionalLight(0xffbd91, 2.9);
 		sun.position.set(41, 25, -55);
 		scene.add(sun);
+		const updatePromenade = addRushPromenade(scene, place);
 		const stopHeroCity = addRushHeroCity(scene, place, () => {
 			if (!disposed) needsDraw = true;
 		});
@@ -930,6 +932,7 @@ export function Circuit({
 					item.ornament.position.y = Math.sin(r.seconds * 3 + index) * 0.12;
 				}
 				frameCamera(camera, r, liveFocus.current, active);
+				updatePromenade(camera.position, r.seconds);
 				gl.render(scene, camera);
 				for (let i = 0; i < cars.length; i++) {
 					const mark = markers[i],
