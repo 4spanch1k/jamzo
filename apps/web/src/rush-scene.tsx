@@ -1,3 +1,4 @@
+import { facadeProbe } from "./rush-facade-probe";
 import { rushDiagnosticEnabled } from "./rush-diagnostics";
 import { installDistrictLight } from "./rush-district-light";
 import { circuit } from "./rush-circuit";
@@ -419,15 +420,15 @@ function buildScenery(scene: T.Scene, redraw: () => void) {
 	// Keep seeded placements identical across diagnostic variants.
 	const buildings = rushDiagnosticEnabled("buildings");
 	instances(scene, box, new T.MeshBasicMaterial({ map: glazing, color: 0xeae4ed }), towers, buildings);
-	const apartmentBatch = instances(scene, box, new T.MeshLambertMaterial({ map: residences }), offices, buildings);
+	const apartmentBatch = instances(scene, box, facadeProbe(new T.MeshLambertMaterial({ map: residences })), offices, buildings);
 	const tint = new T.Color();
 	for (let i = 0; i < offices.length; i++) {
 		tint.setHex([0xe2c0b8, 0xbdb6cf, 0xe2cdd1, 0xd3bac7][i % 4]);
 		apartmentBatch.setColorAt(i, tint);
 	}
-	instances(scene, box, matte(0x5f5068), roofs, buildings);
-	instances(scene, box, matte(0x55465b), plinths, buildings);
-	instances(scene, box, matte(0x796779), balconies, buildings);
+	instances(scene, box, facadeProbe(matte(0x5f5068)), roofs, buildings);
+	instances(scene, box, facadeProbe(matte(0x55465b)), plinths, buildings);
+	instances(scene, box, facadeProbe(matte(0x796779)), balconies, buildings);
 	const ground = part(
 		scene,
 		new T.PlaneGeometry(420, 420),

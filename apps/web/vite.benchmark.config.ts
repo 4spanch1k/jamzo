@@ -8,6 +8,13 @@ function anchor(source: string, from: string, to: string) {
 		throw Error("Review Almaty benchmark anchor: " + from);
 	return source.replace(from, to);
 }
+const reflectionHoldout = process.env.JAMZO_RUSH_REFLECTION_HOLDOUT ?? "";
+if (
+	reflectionHoldout &&
+	!["cars", "near", "mid", "far"].includes(reflectionHoldout)
+)
+	throw Error("Expected reflection holdout cars, near, mid or far.");
+
 const instrument: Plugin = {
 	name: "local-almaty-performance-benchmark",
 	enforce: "pre",
@@ -53,6 +60,25 @@ const instrument: Plugin = {
 				"cancelAnimationFrame(id);",
 				"cancelAnimationFrame(id); replay.dispose();",
 			);
+			if (reflectionHoldout) {
+				code = anchor(
+					code,
+					"const replay = createPerfReplay(gl,camera);",
+					"let holdoutPrepared = false; const replay = createPerfReplay(gl,camera);",
+				);
+				code = anchor(
+					code,
+					"now = step.now;",
+					`now = step.now;
+				if (!holdoutPrepared) {
+					isolateReflectionCategory(scene,cars.map(x => x.car),${JSON.stringify(reflectionHoldout)});
+					holdoutPrepared = true;
+				}`,
+				);
+				code =
+					'import {isolateReflectionCategory} from "../bench/reflection-holdout";\n' +
+					code;
+			}
 			return {
 				code: 'import {createPerfReplay} from "../bench/runtime";\n' + code,
 				map: null,

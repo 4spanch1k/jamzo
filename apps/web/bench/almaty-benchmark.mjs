@@ -88,6 +88,7 @@ const report = {
 	cpu: os.cpus()[0]?.model,
 	availableCores: os.availableParallelism(),
 	flags: {
+		reflectionHoldout: process.env.JAMZO_RUSH_REFLECTION_HOLDOUT || null,
 		software: !!o.software,
 		smoke: !!o.smoke,
 		allOn: !!o["all-on"],

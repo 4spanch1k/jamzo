@@ -1,3 +1,4 @@
+import { facadeProbe } from "./rush-facade-probe";
 import { rushDiagnosticEnabled } from "./rush-diagnostics";
 import * as T from "three";
 import { cityBatches, prepareWindowLod } from "./rush-city-lod";
@@ -132,6 +133,11 @@ export function addRushHeroCity(
 												roughness: 0.21,
 												envMapIntensity: 1.05,
 											});
+					// Keep full per-fragment coatings on both hero storefronts.
+					if (model.name === "BronzeTerraces" || model.name === "BalconyHouse" || model.name === "EsentaiCourt") {
+						if (material instanceof T.MeshLambertMaterial || material instanceof T.MeshStandardMaterial)
+							facadeProbe(material, model.name === "EsentaiCourt");
+					}
 					const batch = new T.InstancedMesh(
 						part.geometry,
 						material,
