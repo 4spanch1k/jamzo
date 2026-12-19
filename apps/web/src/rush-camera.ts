@@ -1,4 +1,10 @@
-import { MathUtils, Object3D, type PerspectiveCamera, Vector3 } from "three";
+import {
+	MathUtils,
+	Matrix4,
+	Object3D,
+	type PerspectiveCamera,
+	Vector3,
+} from "three";
 import type { Race } from "../../../games/almaty-rush/src/race";
 
 type Place = (
@@ -23,7 +29,9 @@ export function createRaceCamera(place: Place) {
 		next = new Object3D(),
 		foot = new Object3D();
 	const forward = new Vector3(),
-		look = new Vector3();
+		look = new Vector3(),
+		corner = new Vector3();
+	const localToCamera = new Matrix4();
 	return (
 		camera: PerspectiveCamera,
 		race: Race,
@@ -59,5 +67,35 @@ export function createRaceCamera(place: Place) {
 		look.copy(foot.position).addScaledVector(forward, 15);
 		look.y += 2.35 + next.position.y - line.position.y;
 		camera.lookAt(look);
+		if (pullback === 0) return;
+
+		// A visible marker can sit inside the screen while its coupe's rear bumper
+		// is below it. Dolly on the optical axis until nearby bodies fit as well.
+		camera.updateMatrixWorld();
+		const halfY = Math.tan(MathUtils.degToRad(camera.fov / 2));
+		const halfX = halfY * camera.aspect;
+		let retreat = 0;
+		for (let i = 0; i <= race.rivals.length; i++) {
+			if (present && !present[i]) continue;
+			const car = i === 0 ? race : race.rivals[i - 1];
+			const gap = subject.distance - car.distance;
+			if (gap <= 0 || gap >= 32) continue;
+			place(foot, car.distance, car.x * 4.3, 0);
+			foot.updateMatrix();
+			localToCamera.multiplyMatrices(camera.matrixWorldInverse, foot.matrix);
+			const weight = 1 - MathUtils.smoothstep(gap, 18, 32);
+			// Four bumper corners at floor and roof, including modest body roll.
+			for (let j = 0; j < 8; j++) {
+				corner
+					.set(j & 1 ? 1.3 : -1.3, j & 2 ? 1.8 : 0, j & 4 ? 2.5 : -2.5)
+					.applyMatrix4(localToCamera);
+				const depth = Math.max(
+					Math.abs(corner.x) / (0.92 * halfX),
+					Math.abs(corner.y) / (0.88 * halfY),
+				);
+				retreat = Math.max(retreat, (depth + corner.z) * weight);
+			}
+		}
+		camera.translateZ(retreat);
 	};
 }
