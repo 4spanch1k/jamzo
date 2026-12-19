@@ -193,6 +193,11 @@ function ribbon(
 	g.computeVertexNormals();
 	const obj = part(scene, g, material);
 	obj.receiveShadow = true;
+	// The hero atlas already ray-traces every static city caster. Keep live
+	// shadows while it streams; once on the GPU, don't sample them twice.
+	if (start === roadStart && material instanceof T.MeshStandardMaterial && material.lightMap) {
+		material.lightMap.onUpdate = () => { obj.receiveShadow = false; };
+	}
 	return g;
 }
 
