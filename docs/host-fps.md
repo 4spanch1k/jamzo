@@ -52,3 +52,9 @@ backbuffer transitions and validity before interpreting samples; a software-only
 | Asynchronous GPU timer | Extension present; no completed sample available during readout |
 
 Only **five frame intervals** contributed percentiles; these are observations, not a stable percentile estimate. The long callback coincided with the change in backing-buffer size; correlation does not establish why it blocked. Never use this result to infer physical hardware FPS, GPU time or a GPU-versus-CPU split. Repeat on target hardware and capture a separate browser trace before modifying the adaptive-resolution policy.
+
+### Integrated candidate b1ec6e8 (same cloud, not the final hardware gate)
+
+[Raw 7-second sample](qa/almaty-profile/hero-b1ec6e8.json). Chromium 158.0.8127.0 headless SwiftShader, native fullscreen CSS 1920×1080, four controllers, 66 accepted commands and 72 game updates; no page errors. The integrated candidate was already at 1286×723 backing resolution when sampling began. It drew 17 frames in 7,014 ms (2.42 FPS), with frame intervals p50 / p95 / p99 of 360.8 / 994.3 / 994.3 ms and a maximum gap of 994.3 ms. Median / maximum were 60 / 90 draw calls and 43,694 / 69,666 triangles. The longest render callback was 487.4 ms; there was one 490 ms long task and one completed GPU timer query (152.64 ms, software). One timer sample cannot establish a GPU distribution.
+
+The previous cloud run's screenshot covers the same CSS viewport but its backing buffer changed from 1920×1080 to 1286×723 during the sampled window. These short samples use different actual resolutions for part of the run; they do not establish a native-resolution speedup. The candidate is not at 60 FPS in this environment. Use a headed, repeatable 1080p test on the actual target Mac before drawing hardware conclusions.
