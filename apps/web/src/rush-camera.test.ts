@@ -55,7 +55,25 @@ describe("Almaty chase camera", () => {
 					car.distance = i < 2 ? 0 : -7.5;
 					car.x = i % 2 === 0 ? -1 : 1;
 				}
-				const { project, drivers } = snapshot(race, slot, aspect);
+				const { camera, drivers, project } = snapshot(race, slot, aspect, [
+					true,
+					true,
+					true,
+					true,
+				]);
+				for (const d of drivers) {
+					for (const x of [-1.14, 1.14])
+						for (const z of [-2.3, 2.3]) {
+							const corner = new Vector3(
+								d.x * 4.3 + x,
+								0.05,
+								-d.distance + z,
+							).project(camera);
+							expect(
+								Math.max(Math.abs(corner.x), Math.abs(corner.y)),
+							).toBeLessThan(0.95);
+						}
+				}
 				for (const car of drivers) {
 					for (const h of [0.18, 1.98]) {
 						const v = project(car, h);

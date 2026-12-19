@@ -67,7 +67,7 @@ export function createRaceCamera(place: Place) {
 		look.copy(foot.position).addScaledVector(forward, 15);
 		look.y += 2.35 + next.position.y - line.position.y;
 		camera.lookAt(look);
-		if (pullback === 0) return;
+		if (pullback === 0 && !present) return;
 
 		// A visible marker can sit inside the screen while its coupe's rear bumper
 		// is below it. Dolly on the optical axis until nearby bodies fit as well.
@@ -79,11 +79,12 @@ export function createRaceCamera(place: Place) {
 			if (present && !present[i]) continue;
 			const car = i === 0 ? race : race.rivals[i - 1];
 			const gap = subject.distance - car.distance;
-			if (gap <= 0 || gap >= 32) continue;
+			if (car === subject || Math.abs(gap) >= 32 || (!present && gap <= 0))
+				continue;
 			place(foot, car.distance, car.x * 4.3, 0);
 			foot.updateMatrix();
 			localToCamera.multiplyMatrices(camera.matrixWorldInverse, foot.matrix);
-			const weight = 1 - MathUtils.smoothstep(gap, 18, 32);
+			const weight = 1 - MathUtils.smoothstep(Math.abs(gap), 18, 32);
 			// Four bumper corners at floor and roof, including modest body roll.
 			for (let j = 0; j < 8; j++) {
 				corner
