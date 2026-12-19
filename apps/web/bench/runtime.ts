@@ -1,0 +1,328 @@
+import {
+	DefaultLoadingManager,
+	type Object3D,
+	type PerspectiveCamera,
+	type WebGLRenderer,
+} from "three";
+import {
+	rushDiagnosticComponents,
+	rushDiagnosticEnabled,
+} from "../src/rush-diagnostics";
+import { createTape } from "./replay";
+
+const manager = DefaultLoadingManager;
+let loading = false,
+	activity = 0;
+const failures = new Set<string>();
+manager.onStart = () => {
+	loading = true;
+	activity++;
+};
+manager.onLoad = () => {
+	loading = false;
+	activity++;
+};
+manager.onError = (url) => {
+	failures.add(url);
+};
+type Options = { warmupFrames: number; sampleFrames: number };
+interface Sample {
+	frameMs: number;
+	cpuMs: number;
+	gpuMs: number | null;
+	calls: number;
+	triangles: number;
+}
+interface Result {
+	schema: 1;
+	valid: boolean;
+	errors: string[];
+	drawingBuffer: number[];
+	canvas: number[];
+	css: number[];
+	dpr: number;
+	renderer: string;
+	vendor: string;
+	replayFingerprint: string;
+	features: Record<string, boolean>;
+	samples: Sample[];
+	gpuStatus: string;
+	buffers: number[][];
+	adaptiveDisabled: true;
+	replay: string;
+	cpuDefinition: string;
+	gpuDefinition: string;
+	frameDefinition: string;
+	endingMetres: number;
+	textureCount: number;
+	geometryCount: number;
+}
+declare global {
+	interface Window {
+		__almatyBenchmark?: { run: (options: Options) => Promise<Result> };
+	}
+}
+type Timer = { TIME_ELAPSED_EXT: number; GPU_DISJOINT_EXT: number };
+const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+export function createPerfReplay(
+	renderer: WebGLRenderer,
+	camera: PerspectiveCamera,
+) {
+	const gl = renderer.getContext() as WebGL2RenderingContext;
+	// Include shadow and nested passes, not just the last visible-color pass.
+	renderer.info.autoReset = false;
+	// Extension/identity queries can synchronize the GPU. Never issue an identity
+	// query until after the last measured RAF. Allocate timer handles beforehand.
+	const ext = gl.getExtension(
+		"EXT_disjoint_timer_query_webgl2",
+	) as Timer | null;
+	const canvas = renderer.domElement,
+		errors = new Set<string>();
+	const buffers = new Set<string>();
+	const inFlight: { sync: WebGLSync; issued: number }[] = [];
+	function fail(message: string) {
+		running = false;
+		reject?.(Error(message));
+	}
+	function gpuQueueReady(drain: boolean) {
+		while (inFlight.length && (drain || inFlight.length >= 2)) {
+			const head = inFlight[0];
+			const state = gl.clientWaitSync(head.sync, 0, 0);
+			if (state === gl.WAIT_FAILED || performance.now() - head.issued > 60000) {
+				fail("GPU completion fence failed or timed out");
+				return false;
+			}
+			if (state === gl.TIMEOUT_EXPIRED) return false;
+			gl.deleteSync(head.sync);
+			inFlight.shift();
+		}
+		return true;
+	}
+	let running = false,
+		used = false,
+		disposed = false,
+		frame = 0,
+		warm = 0,
+		total = 0,
+		start = 0,
+		priorStart = 0;
+	let raceMetres = 0,
+		priorHud = -Infinity,
+		startActivity = 0;
+	let tape: ReturnType<typeof createTape>;
+	let resolve: ((result: Result) => void) | undefined,
+		reject: ((error: Error) => void) | undefined;
+	let poses: Float64Array;
+	let queryHandles: (WebGLQuery | null)[] = [];
+	let samples: Sample[] = [];
+	const changedVisibility = () => {
+		if (running && document.hidden) errors.add("Document hidden during trial");
+	};
+	const contextLost = () => {
+		errors.add("WebGL context lost");
+		if (running) reject?.(Error("WebGL context lost during trial"));
+	};
+	document.addEventListener("visibilitychange", changedVisibility);
+	canvas.addEventListener("webglcontextlost", contextLost);
+	async function finish() {
+		running = false;
+		let gpuStatus = ext ? "available" : "unsupported";
+		if (ext && !gl.isContextLost() && queryHandles.every((q) => q !== null)) {
+			// Poll asynchronously after the final interval, never gl.finish() or an
+			// unavailable QUERY_RESULT in the timed run. A disjoint invalidates ALL GPU samples.
+			const until = performance.now() + 5000;
+			const last = queryHandles.at(-1)!;
+			while (
+				!gl.getQueryParameter(last, gl.QUERY_RESULT_AVAILABLE) &&
+				performance.now() < until
+			)
+				await sleep(20);
+			if (!gl.getQueryParameter(last, gl.QUERY_RESULT_AVAILABLE))
+				gpuStatus = "unavailable-timeout";
+			else if (gl.getParameter(ext.GPU_DISJOINT_EXT)) gpuStatus = "disjoint";
+			else {
+				for (let i = 0; i < queryHandles.length; i++) {
+					const q = queryHandles[i]!;
+					const ns = gl.getQueryParameter(q, gl.QUERY_RESULT_AVAILABLE)
+						? Number(gl.getQueryParameter(q, gl.QUERY_RESULT))
+						: NaN;
+					samples[i].gpuMs = Number.isFinite(ns) && ns > 0 ? ns / 1e6 : null;
+				}
+				if (samples.some((s) => s.gpuMs === null))
+					gpuStatus = "partial-unavailable";
+			}
+		} else if (ext) gpuStatus = "unavailable";
+		for (const q of queryHandles) if (q) gl.deleteQuery(q);
+		if (gl.isContextLost()) errors.add("WebGL context lost");
+		if (loading || activity !== startActivity || failures.size)
+			errors.add("Asset loading changed/failed: " + [...failures].join(","));
+		if (buffers.size !== 1) errors.add("Drawing buffer changed during trial");
+		if (
+			samples.some((s) => s.calls <= 0 || s.triangles <= 0 || !(s.frameMs > 0))
+		)
+			errors.add("Missing actual render or frame interval");
+		let hash = 2166136261;
+		// Non-security checksum of every submitted camera pose, lens and all four
+		// car translations/orientations. Computed after timing, from preallocated storage.
+		for (const x of new Uint8Array(poses.buffer))
+			hash = Math.imul(hash ^ x, 16777619);
+		const unmasked = gl.getExtension("WEBGL_debug_renderer_info");
+		const rect = canvas.getBoundingClientRect();
+		resolve?.({
+			schema: 1,
+			valid: !errors.size,
+			errors: [...errors],
+			drawingBuffer: [gl.drawingBufferWidth, gl.drawingBufferHeight],
+			canvas: [canvas.width, canvas.height],
+			css: [rect.width, rect.height],
+			dpr: devicePixelRatio,
+			renderer: String(
+				gl.getParameter(unmasked?.UNMASKED_RENDERER_WEBGL ?? gl.RENDERER),
+			),
+			vendor: String(
+				gl.getParameter(unmasked?.UNMASKED_VENDOR_WEBGL ?? gl.VENDOR),
+			),
+			replayFingerprint: (hash >>> 0).toString(16).padStart(8, "0"),
+			features: Object.fromEntries(
+				rushDiagnosticComponents.map((k) => [k, rushDiagnosticEnabled(k)]),
+			),
+			samples,
+			gpuStatus,
+			buffers: [...buffers].map((s) => s.split("x").map(Number)),
+			adaptiveDisabled: true,
+			replay: "solo-v1-ticks-30..270",
+			frameDefinition:
+				"Completed-render throughput with at most two frames in flight; 0-timeout completion fences polled at RAF cadence. GPU drained before and after measured block. Not display presentation timestamps.",
+			cpuDefinition:
+				"Main-thread elapsed time: physics, camera, scene update, draw submission and markers; may include driver back-pressure. Not CPU busy time.",
+			gpuDefinition:
+				"EXT_disjoint_timer_query_webgl2 around WebGLRenderer.render only; null when unavailable. Not display/compositor time.",
+			endingMetres: raceMetres,
+			textureCount: renderer.info.memory.textures,
+			geometryCount: renderer.info.memory.geometries,
+		});
+	}
+	const bridge = {
+		async run({ warmupFrames, sampleFrames }: Options) {
+			if (used || disposed)
+				throw Error("Each trial requires a fresh document/context");
+			if (
+				!Number.isInteger(warmupFrames) ||
+				warmupFrames < 1 ||
+				warmupFrames > 2400 ||
+				!Number.isInteger(sampleFrames) ||
+				sampleFrames < 2 ||
+				sampleFrames > 3600
+			)
+				throw Error("Invalid warmup/sample frame count");
+			used = true;
+			const deadline = performance.now() + 30000;
+			while (loading && performance.now() < deadline) await sleep(30);
+			if (
+				loading ||
+				!activity ||
+				failures.size ||
+				document.hidden ||
+				gl.isContextLost()
+			)
+				throw Error("Assets/context/visibility not ready: " + [...failures]);
+			startActivity = activity;
+			warm = warmupFrames;
+			total = warm + sampleFrames;
+			poses = new Float64Array(sampleFrames * 36);
+			samples = Array.from({ length: sampleFrames }, () => ({
+				frameMs: 0,
+				cpuMs: 0,
+				gpuMs: null,
+				calls: 0,
+				triangles: 0,
+			}));
+			queryHandles = Array.from({ length: sampleFrames }, () =>
+				ext ? gl.createQuery() : null,
+			);
+			if (ext) gl.getParameter(ext.GPU_DISJOINT_EXT);
+			tape = createTape(warm, sampleFrames);
+			return new Promise<Result>((ok, bad) => {
+				resolve = ok;
+				reject = bad;
+				running = true;
+			});
+		},
+	};
+	window.__almatyBenchmark = bridge;
+	return {
+		begin() {
+			if (!running) return;
+			// Don't let a short SwiftShader trace masquerade as 60 FPS by queuing
+			// work and stopping the wall clock while the GPU is still rendering it.
+			if (!gpuQueueReady(frame === warm || frame === total)) return;
+			if (frame === warm) performance.mark("almaty-sample-start");
+			start = performance.now();
+			if (frame > warm) samples[frame - warm - 1].frameMs = start - priorStart;
+			if (frame === total) {
+				performance.mark("almaty-sample-end");
+				void finish().catch((e) => reject?.(e));
+				return;
+			}
+			priorStart = start;
+			const step = tape(frame);
+			raceMetres = step.race.distance;
+			if (step.now - priorHud >= 100) {
+				priorHud = step.now;
+				window.dispatchEvent(
+					new CustomEvent("almaty-benchmark-hud", { detail: step.race }),
+				);
+			}
+			return step;
+		},
+		draw(draw: () => void) {
+			renderer.info.reset();
+			const q = queryHandles[frame - warm];
+			if (ext && q) gl.beginQuery(ext.TIME_ELAPSED_EXT, q);
+			try {
+				draw();
+			} finally {
+				if (ext && q) gl.endQuery(ext.TIME_ELAPSED_EXT);
+			}
+		},
+		end(cars: Object3D[]) {
+			if (frame >= warm) {
+				const row = samples[frame - warm];
+				row.cpuMs = performance.now() - start;
+				row.calls = renderer.info.render.calls;
+				row.triangles = renderer.info.render.triangles;
+				buffers.add(gl.drawingBufferWidth + "x" + gl.drawingBufferHeight);
+				let at = (frame - warm) * 36;
+				const record = (o: Object3D) => {
+					poses[at++] = o.position.x;
+					poses[at++] = o.position.y;
+					poses[at++] = o.position.z;
+					poses[at++] = o.quaternion.x;
+					poses[at++] = o.quaternion.y;
+					poses[at++] = o.quaternion.z;
+					poses[at++] = o.quaternion.w;
+				};
+				record(camera);
+				poses[at++] = camera.fov;
+				for (const car of cars) record(car);
+			}
+			const sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+			if (!sync) {
+				fail("Missing GPU completion fence");
+				return;
+			}
+			inFlight.push({ sync, issued: performance.now() });
+			gl.flush();
+			frame++;
+		},
+		dispose() {
+			disposed = true;
+			running = false;
+			reject?.(Error("Benchmark disposed"));
+			for (const { sync } of inFlight) gl.deleteSync(sync);
+			document.removeEventListener("visibilitychange", changedVisibility);
+			canvas.removeEventListener("webglcontextlost", contextLost);
+			if (window.__almatyBenchmark === bridge) delete window.__almatyBenchmark;
+		},
+	};
+}

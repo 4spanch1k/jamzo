@@ -11,7 +11,7 @@ export const hasBakedMarking = (meter: number) =>
 export const hasBakedLamp = (meter: number) =>
 	localMeter(meter) > roadStart + 4.5 && localMeter(meter) < roadEnd - 4.5;
 
-export function heroRoad(
+function heroRoad(
 	loader: T.TextureLoader,
 	normal: T.Texture,
 	redraw: () => void,
@@ -62,4 +62,41 @@ export function heroRoad(
 			);
 	};
 	return road;
+}
+
+// Only swap materials. Both ribbons still submit the same positions, triangles,
+// depth writes and shadow receivers; the diagnostic never cuts a hole in the road.
+export function rushRoadMaterials(loader: T.TextureLoader, redraw: () => void, detailed: boolean) {
+	if (!detailed) {
+		const flat = new T.MeshLambertMaterial({ color: 0x56515a });
+		// r187 supplies scene.environment to plain Lambert too. Do not add a cube
+		// sample to the flat control which the detailed hero shader already skips.
+		flat.onBeforeCompile = (shader) => {
+			shader.vertexShader = "#undef USE_ENVMAP\n" + shader.vertexShader;
+			shader.fragmentShader = "#undef USE_ENVMAP\n" + shader.fragmentShader;
+		};
+		return [flat, flat] as const;
+	}
+	const roadMap = (url: string, colorSpace: T.ColorSpace = T.NoColorSpace) => {
+		const map = loader.load(url, redraw);
+		map.colorSpace = colorSpace;
+		map.wrapS = map.wrapT = T.RepeatWrapping;
+		map.anisotropy = 4;
+		return map;
+	};
+	// Road normals retain the low sunset highlights, without sampling the expensive
+	// prefiltered reflection environment across the entire pavement at every pixel.
+	const roadNormal = roadMap("/rush-art/road-normal.webp");
+	const asphalt = new T.MeshPhongMaterial({
+		color: 0xc7b8c6,
+		emissive: 0x392d3d,
+		emissiveIntensity: 0.27,
+		map: roadMap("/rush-art/evening-tarmac.webp", T.SRGBColorSpace),
+		normalMap: roadNormal,
+		normalScale: new T.Vector2(0.68, 0.68),
+		shininess: 13,
+		specular: 0x242031,
+	});
+	const districtRoad = heroRoad(loader, roadNormal, redraw);
+	return [districtRoad, asphalt] as const;
 }

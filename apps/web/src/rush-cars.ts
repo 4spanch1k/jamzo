@@ -1,4 +1,5 @@
 import * as T from "three";
+import { rushDiagnosticEnabled } from "./rush-diagnostics";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 
@@ -93,7 +94,7 @@ function paint(color: number, striped: boolean) {
 	return enamel;
 }
 
-export function coupeBatches(scene: T.Object3D) {
+export function coupeBatches(scene: T.Object3D, details = true) {
 	scene.updateMatrixWorld(true);
 	const parts = new Map<
 		string,
@@ -102,6 +103,7 @@ export function coupeBatches(scene: T.Object3D) {
 	const matrix = new T.Matrix4();
 	scene.traverse((object) => {
 		if (!(object instanceof T.Mesh) || Array.isArray(object.material)) return;
+		if (!details && !/^(?:car_body|mirror_[lr]|fastback_(?:BlackTrim|Paint_Red|Glass)|front_splitter|venturi_valance|wheel_[fr][lr]_(?:tire|rim_barrel))$/.test(object.name)) return;
 		const source = object.material.name;
 		const wheel = /^wheel_[fr][lr]_/.test(object.name);
 		const key = source;
@@ -340,7 +342,9 @@ export function installRushCarModels(
 		({ scene }) => {
 			try {
 				if (disposed) return;
-				const batches = coupeBatches(scene);
+				const details = rushDiagnosticEnabled("vehicleDetails");
+				const batches = coupeBatches(scene, details);
+				const glass = rushDiagnosticEnabled("glass");
 				const jets = plumeGeometry();
 				const jetMap = boostTexture();
 				const fascia = rearFasciaGeometry();
@@ -402,6 +406,7 @@ export function installRushCarModels(
 					materials.add(nitro);
 					lampSpecular(teamEnamel, inputs);
 					for (const { source, wheel, geometry, material } of batches) {
+						if (source === "Glass" && !glass) continue;
 						let finish = source === "Paint_Red" ? teamEnamel : material;
 						if (wheel) {
 							finish = wheelMaterial(material, inputs);
@@ -427,6 +432,7 @@ export function installRushCarModels(
 						(wheel ? axles : coupe).add(mesh);
 					}
 					const fasciaMesh = new T.Mesh(fascia, fasciaMaterial);
+					fasciaMesh.visible = details;
 					fasciaMesh.receiveShadow = true;
 					coupe.add(fasciaMesh);
 					const exhaust = new T.Mesh(jets, nitro);

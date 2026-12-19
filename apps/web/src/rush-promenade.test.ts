@@ -77,4 +77,28 @@ describe("hero promenade", () => {
 		update(eye.set(0, 4, 20));
 		expect(selected().some((b) => b.count > 0)).toBe(true);
 	});
+	it("omits near and far plant geometry without moving furniture, spectators or changing their LOD", () => {
+		function snapshot(vegetation: boolean) {
+			const scene = new T.Scene();
+			const update = addRushPromenade(scene, place, vegetation);
+			update(new T.Vector3(0, 4, 20));
+			return scene.children
+				.filter((o): o is T.InstancedMesh => o instanceof T.InstancedMesh)
+				.map((b) => ({
+					count: b.count,
+					name: b.name,
+					transforms: Array.from(b.instanceMatrix.array),
+					vertices: b.geometry.getAttribute("position").count,
+				}));
+		}
+		const full = snapshot(true),
+			bare = snapshot(false);
+		expect(full).toHaveLength(4);
+		for (const [i, a] of full.entries()) {
+			const b = bare[i];
+			expect(b.vertices).toBeGreaterThan(0);
+			expect(b.vertices).toBeLessThan(a.vertices);
+			expect({ ...b, vertices: a.vertices }).toEqual(a);
+		}
+	});
 });

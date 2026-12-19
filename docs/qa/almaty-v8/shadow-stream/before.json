@@ -1,0 +1,24 @@
+{
+  "drawingBuffer": [
+    1280,
+    720
+  ],
+  "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+  "browser": "158.0.8127.0",
+  "errors": [],
+  "before": {
+    "shadowDraws": 24,
+    "sceneDraws": 713,
+    "shadowPasses": 2,
+    "lastDraw": 4731.100000000093
+  },
+  "after": {
+    "shadowDraws": 36,
+    "sceneDraws": 822,
+    "shadowPasses": 3,
+    "lastDraw": 5335.70000000007
+  },
+  "addedShadowPasses": 1,
+  "addedShadowDraws": 12,
+  "addedSceneDraws": 109
+}

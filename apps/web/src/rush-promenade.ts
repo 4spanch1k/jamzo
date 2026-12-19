@@ -1,4 +1,5 @@
 import * as T from "three";
+import { rushDiagnosticEnabled } from "./rush-diagnostics";
 
 type Place = (
 	o: T.Object3D,
@@ -148,7 +149,7 @@ function spectator(
 		);
 	}
 }
-function promenadePrototype(variant: number) {
+function promenadePrototype(variant: number, vegetation: boolean) {
 	const base = new Sculpt(),
 		sprays = base;
 	// The walkway is carried by a real pier and capped with a pale coping edge.
@@ -170,6 +171,7 @@ function promenadePrototype(variant: number) {
 		base.add(box, [0.06, 0.2, z], [2.24, 0.4, 1.39], 0x746e66);
 		base.add(box, [0.06, 0.41, z], [2.32, 0.075, 1.45], 0xb09f86);
 		base.add(box, [0.06, 0.455, z], [2.16, 0.026, 1.29], 0x423f34);
+		if (!vegetation) continue;
 		// Deliberately nonuniform underplanting: willow-like branching, arching
 		// leaves and violet/gold flower heads, with depth and open silhouettes.
 		for (let k = 0; k < 13; k++) {
@@ -239,7 +241,7 @@ function promenadePrototype(variant: number) {
 	far.add(box, [-0.7, 0.46, 0], [0.45, 0.1, 2.02], 0x99724f);
 	for (const z of [-2.46, 2.53]) {
 		far.add(box, [0.06, 0.21, z], [2.24, 0.42, 1.39], 0x867c6d);
-		far.add(oval, [0.06, 0.75, z], [1.08, 0.43, 0.61], 0x65754f);
+		if (vegetation) far.add(oval, [0.06, 0.75, z], [1.08, 0.43, 0.61], 0x65754f);
 	}
 	for (const [x, z, shirt, skin] of [
 		[0.75, -0.65, variant ? 0x7b5982 : 0x307f84, 0xba896b],
@@ -315,7 +317,7 @@ function addWalkway(scene: T.Scene, place: Place) {
 }
 /** Four instanced furniture batches plus one static walkway for the whole district. Close detail is submitted only
  * for sites inside the LOD radius; no billboard faces the camera. */
-export function addRushPromenade(scene: T.Scene, place: Place) {
+export function addRushPromenade(scene: T.Scene, place: Place, vegetation = rushDiagnosticEnabled("vegetation")) {
 	addWalkway(scene, place);
 	const clock = { value: 0 };
 	const material = new T.MeshLambertMaterial({ vertexColors: true });
@@ -335,7 +337,7 @@ export function addRushPromenade(scene: T.Scene, place: Place) {
 	const far: T.InstancedMesh[] = [];
 	const lod: { matrix: T.Matrix4; center: T.Vector3 }[][] = [];
 	for (let style = 0; style < 2; style++) {
-		const forms = promenadePrototype(style);
+		const forms = promenadePrototype(style, vegetation);
 		const sites = promenadeSites
 			.filter((_, i) => i % 2 === style)
 			.map(([m, x]) => {

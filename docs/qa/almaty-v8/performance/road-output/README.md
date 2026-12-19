@@ -1,0 +1,10 @@
+## Road shading vs. display transform
+
+![Four real game frames in a 2×2 grid: original, pavement materials disabled, ACES disabled, both disabled](real-grid.webp)
+
+Separate **functional smoke**, not a framerate test. A production-mode build of the Almaty circuit at the grid, Chromium 158, Vulkan SwiftShader, 720×405 drawing buffer in all four panels, four visible racers. No JavaScript or shader console errors. [Recorded renderer, dimensions and pavement requests per case](smoke.json). This image is not Full HD or evidence of Mac GPU performance.
+
+* **Road materials:** both original pavement strips stay in the scene and still write depth and receive sun shadows; only their detailed shaders become Lambert asphalt with no road maps or environment sample (Three r187 otherwise gives even Lambert a scene-environment lookup). The full mode samples albedo/packed roughness, normal and baked lighting for the hero stretch and normal/albedo on the return leg. This is a combined texture, lighting and shader test, not a measurement of texture bandwidth alone. Changing direct shadows can interact with it.
+* **Postprocessing:** the candidate has no separate composer, fullscreen bloom or tonemapping pass. The switch bypasses ACES and its exposure inside materials' output shaders, retaining sRGB conversion and the CSS panorama/HUD. It does **not** turn off emissive geometry, headlight effects or nitro. No inference about bandwidth saved by dropping a fullscreen pass is valid.
+* The four road WebP files total **598,362 bytes on disk**; all four returned HTTP 200 with the detailed road and zero were requested with the flat road. Assuming uncompressed RGBA8 including the full mip chains gives **11.25 MiB** before driver-specific allocation (an estimate, not measured VRAM). Cold resource savings do not measure hot fragment time.
+* Cross-check fill-related hypotheses with the **same replay** at two drawing-buffer pixel counts. 1080p has 2.25× as many pixels as 720p. Similar draw/triangle counts but increased GPU time support a pixel-work hypothesis; without fragment-invocation counters neither that ratio nor cutout alpha coverage directly measures overdraw.

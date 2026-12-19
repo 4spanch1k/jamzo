@@ -2,18 +2,21 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { coupeBatches } from "./rush-cars";
+async function loadCoupe() {
+	const file = readFileSync(
+		new URL("../public/rush-art/coupe.glb", import.meta.url),
+	);
+	return new GLTFLoader().parseAsync(
+		file.buffer.slice(
+			file.byteOffset,
+			file.byteOffset + file.byteLength,
+		) as ArrayBuffer,
+		"",
+	);
+}
 describe("on-track coupe draw budget", () => {
 	it("retains the ten original GLB material draws without welding wheels to interior or trim", async () => {
-		const file = readFileSync(
-			new URL("../public/rush-art/coupe.glb", import.meta.url),
-		);
-		const gltf = await new GLTFLoader().parseAsync(
-			file.buffer.slice(
-				file.byteOffset,
-				file.byteOffset + file.byteLength,
-			) as ArrayBuffer,
-			"",
-		);
+		const gltf = await loadCoupe();
 		const b = coupeBatches(gltf.scene);
 		try {
 			expect(b).toHaveLength(10);
@@ -36,6 +39,36 @@ describe("on-track coupe draw budget", () => {
 			for (const { geometry, material } of b) {
 				geometry.dispose();
 				material.dispose();
+			}
+		}
+	});
+	it("isolates trim without replacing the team-painted body, glass or tire contact geometry", async () => {
+		const { scene } = await loadCoupe();
+		const normal = coupeBatches(scene),
+			core = coupeBatches(scene, false);
+		try {
+			expect(core.map((b) => b.source).sort()).toEqual([
+				"BlackTrim",
+				"Glass",
+				"Paint_Red",
+				"RimDark",
+				"Rubber",
+			]);
+			for (const name of ["Glass", "Paint_Red"]) {
+				const pick = (rows: typeof core) =>
+					rows.find((row) => row.source === name)?.geometry;
+				expect(pick(core)?.getAttribute("position").array).toEqual(
+					pick(normal)?.getAttribute("position").array,
+				);
+			}
+			expect(core.find((row) => row.source === "Rubber")?.wheel).toBe(true);
+			const triangles = (rows: typeof core) =>
+				rows.reduce((n, b) => n + (b.geometry.index?.count ?? 0) / 3, 0);
+			expect(triangles(core)).toBeLessThan(triangles(normal));
+		} finally {
+			for (const { material, geometry } of [...normal, ...core]) {
+				material.dispose();
+				geometry.dispose();
 			}
 		}
 	});

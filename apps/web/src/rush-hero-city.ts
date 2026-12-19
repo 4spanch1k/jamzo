@@ -1,3 +1,4 @@
+import { rushDiagnosticEnabled } from "./rush-diagnostics";
 import * as T from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 
@@ -48,35 +49,39 @@ export const heroCitySites: readonly Site[] = [
 export function addRushHeroCity(
 	scene: T.Scene,
 	place: Place,
-	redraw: () => void,
+	redraw: (castersChanged: boolean) => void,
 ) {
 	let cancelled = false;
 	new GLTFLoader().load(
 		"/rush-art/hero-city.glb",
 		({ scene: source }) => {
 			const materials = new Set<T.Material>();
+			const glass = rushDiagnosticEnabled("glass");
 			const origin = new T.Object3D();
 			const loader = new T.TextureLoader();
-			const loadMap = (url: string) => {
+			const loadMap = (url: string, changesDepth = false) => {
 				const texture = loader.load(url, () => {
-					if (!cancelled) redraw();
+					if (!cancelled) redraw(changesDepth);
 				});
 				texture.colorSpace = T.SRGBColorSpace;
 				texture.flipY = false;
 				texture.anisotropy = 4;
 				return texture;
 			};
-			const foliage = cancelled ? null : loadMap("/rush-art/hero-elm-sprays.webp");
+			const vegetation = rushDiagnosticEnabled("vegetation");
+			const buildings = rushDiagnosticEnabled("buildings");
+			const foliage = !cancelled && vegetation ? loadMap("/rush-art/hero-elm-sprays.webp", true) : null;
 			// Existing original retail photograph is used *inside* selected
 			// rooms, behind GLB stock, handrails, mullions and clear glass.
-			const retail = cancelled ? null : loadMap("/rush-art/dusk-glass.webp");
+			const retail = !cancelled && buildings ? loadMap("/rush-art/dusk-glass.webp") : null;
 			source.updateMatrixWorld(true);
 			for (const model of source.children) {
+				const enabled = model.name === "SteppeElm" ? vegetation : buildings;
 				const sites = heroCitySites.filter(([name]) => name === model.name);
 				model.traverse((part) => {
 					if (!(part instanceof T.Mesh) || Array.isArray(part.material)) return;
 					materials.add(part.material);
-					if (cancelled || !sites.length) {
+					if (cancelled || !enabled || !sites.length) {
 						part.geometry.dispose();
 						return;
 					}
@@ -84,6 +89,10 @@ export function addRushHeroCity(
 					// Glass retains physical speculars. Opaque facades use the offline
 					// vertex tones and sun/fill lights; signs need no lighting shader.
 					const shopGlass = original.name === "Low iron shopfront";
+					if (shopGlass && !glass) {
+						part.geometry.dispose();
+						return;
+					}
 					const display = original.name === "Lit retail interior";
 					const material = display
 						? new T.MeshBasicMaterial({
@@ -156,7 +165,7 @@ export function addRushHeroCity(
 				});
 			}
 			for (const material of materials) material.dispose();
-			if (!cancelled) redraw();
+			if (!cancelled) redraw(true);
 		},
 		undefined,
 		(error) => {

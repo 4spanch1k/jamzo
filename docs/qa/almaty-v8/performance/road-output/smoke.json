@@ -1,0 +1,48 @@
+{
+  "all": {
+    "errors": [],
+    "road": [
+      "evening-tarmac.webp:200",
+      "hero-tarmac-light.webp:200",
+      "hero-tarmac.webp:200",
+      "road-normal.webp:200"
+    ],
+    "buf": [
+      720,
+      405,
+      "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
+    ]
+  },
+  "roadMaterials": {
+    "errors": [],
+    "road": [],
+    "buf": [
+      720,
+      405,
+      "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
+    ]
+  },
+  "postprocessing": {
+    "errors": [],
+    "road": [
+      "evening-tarmac.webp:200",
+      "hero-tarmac-light.webp:200",
+      "hero-tarmac.webp:200",
+      "road-normal.webp:200"
+    ],
+    "buf": [
+      720,
+      405,
+      "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
+    ]
+  },
+  "roadMaterials,postprocessing": {
+    "errors": [],
+    "road": [],
+    "buf": [
+      720,
+      405,
+      "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
+    ]
+  }
+}

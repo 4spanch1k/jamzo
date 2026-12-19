@@ -1,6 +1,7 @@
+import { rushDiagnosticEnabled } from "./rush-diagnostics";
 import { installDistrictLight } from "./rush-district-light";
 import { circuit } from "./rush-circuit";
-import { heroRoad, hasBakedMarking, hasBakedLamp, roadEnd, roadStart } from "./rush-hero-road";
+import { rushRoadMaterials, hasBakedMarking, hasBakedLamp, roadEnd, roadStart } from "./rush-hero-road";
 import { cameraFov, createRaceCamera } from "./rush-camera";
 import { renderQuality } from "./rush-render-quality";
 import { useEffect, useRef } from "react";
@@ -199,8 +200,10 @@ function instances(
 	geo: T.BufferGeometry,
 	mat: T.Material,
 	transforms: T.Matrix4[],
+	visible = true,
 ) {
 	const mesh = new T.InstancedMesh(geo, mat, transforms.length);
+	mesh.visible = visible;
 	transforms.forEach((matrix, i) => {
 		mesh.setMatrixAt(i, matrix);
 	});
@@ -234,27 +237,7 @@ function buildScenery(scene: T.Scene, redraw: () => void) {
 		map.anisotropy = 4;
 		return map;
 	};
-	const roadMap = (url: string, colorSpace: T.ColorSpace = T.NoColorSpace) => {
-		const map = loader.load(url, redraw);
-		map.colorSpace = colorSpace;
-		map.wrapS = map.wrapT = T.RepeatWrapping;
-		map.anisotropy = 4;
-		return map;
-	};
-	// Road normals retain the low sunset highlights, without sampling the expensive
-	// prefiltered reflection environment across the entire pavement at every pixel.
-	const roadNormal = roadMap("/rush-art/road-normal.webp");
-	const asphalt = new T.MeshPhongMaterial({
-		color: 0xc7b8c6,
-		emissive: 0x392d3d,
-		emissiveIntensity: 0.27,
-		map: roadMap("/rush-art/evening-tarmac.webp", T.SRGBColorSpace),
-		normalMap: roadNormal,
-		normalScale: new T.Vector2(0.68, 0.68),
-		shininess: 13,
-		specular: 0x242031,
-	});
-	const districtRoad = heroRoad(loader, roadNormal, redraw);
+	const [districtRoad, asphalt] = rushRoadMaterials(loader, redraw, rushDiagnosticEnabled("roadMaterials"));
 	ribbon(scene, roadStart, roadEnd, -7.2, 7.2, 0, districtRoad);
 	ribbon(scene, roadEnd, lapLength + roadStart, -7.2, 7.2, 0, asphalt);
 
@@ -446,16 +429,18 @@ function buildScenery(scene: T.Scene, redraw: () => void) {
 			);
 		}
 	}
-	instances(scene, box, city(true), towers);
-	const apartmentBatch = instances(scene, box, city(false), offices);
+	// Keep seeded placement and material generation unchanged in every replay.
+	const buildings = rushDiagnosticEnabled("buildings");
+	instances(scene, box, city(true), towers, buildings);
+	const apartmentBatch = instances(scene, box, city(false), offices, buildings);
 	const tint = new T.Color();
 	for (let i = 0; i < offices.length; i++) {
 		tint.setHex([0xe2c0b8, 0xbdb6cf, 0xe2cdd1, 0xd3bac7][i % 4]);
 		apartmentBatch.setColorAt(i, tint);
 	}
-	instances(scene, box, matte(0x5f5068), roofs);
-	instances(scene, box, matte(0x55465b), plinths);
-	instances(scene, box, matte(0x796779), balconies);
+	instances(scene, box, matte(0x5f5068), roofs, buildings);
+	instances(scene, box, matte(0x55465b), plinths, buildings);
+	instances(scene, box, matte(0x796779), balconies, buildings);
 	const ground = part(
 		scene,
 		new T.PlaneGeometry(420, 420),
@@ -518,7 +503,7 @@ function buildScenery(scene: T.Scene, redraw: () => void) {
 		foliage.setAttribute("position", new T.Float32BufferAttribute(vertices, 3));
 		foliage.setAttribute("uv", new T.Float32BufferAttribute(uv, 2));
 		foliage.setIndex(index);
-		instances(scene, foliage, leaves, treeGroups[i]);
+		instances(scene, foliage, leaves, treeGroups[i], rushDiagnosticEnabled("vegetation"));
 	}
 
 	const poles: T.Matrix4[] = [],
@@ -746,7 +731,7 @@ export function Circuit({
 		gl.setPixelRatio(baseRatio);
 		gl.setClearColor(0x000000, 0);
 		gl.outputColorSpace = T.SRGBColorSpace;
-		gl.toneMapping = T.ACESFilmicToneMapping;
+		gl.toneMapping = rushDiagnosticEnabled("postprocessing") ? T.ACESFilmicToneMapping : T.NoToneMapping;
 		gl.toneMappingExposure = 1.1;
 		node.appendChild(gl.domElement);
 		let disposed = false,
@@ -754,21 +739,23 @@ export function Circuit({
 		// The sunset is static. Its GGX roughness levels are filtered offline,
 		// rather than convolving six 256² faces on every new host.
 		let reflections: T.CompressedCubeTexture | undefined;
-		new DDSLoader().load("/rush-art/paint-reflection.dds", (dds) => {
-			if (disposed || !Array.isArray(dds.image)) return;
-			reflections = new T.CompressedCubeTexture(dds.image, dds.format);
-			reflections.colorSpace = T.SRGBColorSpace;
-			reflections.isPMREMTexture = true;
-			reflections.needsUpdate = true;
-			scene.environment = reflections;
-			scene.environmentIntensity = 0.5;
-			needsDraw = true;
-		});
+		if (rushDiagnosticEnabled("reflections")) {
+			new DDSLoader().load("/rush-art/paint-reflection.dds", (dds) => {
+				if (disposed || !Array.isArray(dds.image)) return;
+				reflections = new T.CompressedCubeTexture(dds.image, dds.format);
+				reflections.colorSpace = T.SRGBColorSpace;
+				reflections.isPMREMTexture = true;
+				reflections.needsUpdate = true;
+				scene.environment = reflections;
+				scene.environmentIntensity = 0.5;
+				needsDraw = true;
+			});
+		}
 		const districtLight = installDistrictLight(scene, gl);
 		const updatePromenade = addRushPromenade(scene, place);
-		const stopHeroCity = addRushHeroCity(scene, place, () => {
+		const stopHeroCity = addRushHeroCity(scene, place, (castersChanged) => {
 			if (!disposed) {
-				districtLight.assetsChanged();
+				if (castersChanged) districtLight.assetsChanged();
 				needsDraw = true;
 			}
 		});

@@ -1,5 +1,6 @@
 import * as T from "three";
 import { lapLength } from "../../../games/almaty-rush/src/race";
+import { rushDiagnosticEnabled } from "./rush-diagnostics";
 import { roadEnd, roadStart } from "./rush-hero-road";
 
 // Only the authored approach changes grade. Preserve the rest of the circuit and the CSS panorama.
@@ -9,7 +10,11 @@ export function districtLightMix(metres: number) {
 		* (1 - T.MathUtils.smoothstep(m, roadEnd - 12, roadEnd));
 }
 
-export function installDistrictLight(scene: T.Scene, gl: T.WebGLRenderer) {
+export function installDistrictLight(
+	scene: T.Scene,
+	gl: { shadowMap: Pick<T.WebGLRenderer["shadowMap"], "enabled" | "type" | "autoUpdate" | "needsUpdate"> },
+	allowShadows = rushDiagnosticEnabled("shadows"),
+) {
 	const fill = new T.HemisphereLight();
 	const sun = new T.DirectionalLight();
 	const sky = new T.Color(0xfbdce7), duskSky = new T.Color(0xcbd4e9);
@@ -18,23 +23,23 @@ export function installDistrictLight(scene: T.Scene, gl: T.WebGLRenderer) {
 	const oldFog = new T.Color(0xae8c9b), duskFog = new T.Color(0xe5b19e);
 	// This fixed frustum fits the authored district, not the entire city panorama.
 	sun.target.position.set(8, 3, -26);
-	sun.castShadow = true;
+	sun.castShadow = allowShadows;
 	sun.shadow.mapSize.set(1024, 1024);
 	Object.assign(sun.shadow.camera, { left: -76, right: 76, top: 42, bottom: -42, near: 5, far: 245 });
 	sun.shadow.camera.updateProjectionMatrix();
 	sun.shadow.normalBias = 0.085;
 	sun.shadow.bias = -0.00022;
-	gl.shadowMap.enabled = true;
+	gl.shadowMap.enabled = allowShadows;
 	gl.shadowMap.type = T.PCFShadowMap;
 	gl.shadowMap.autoUpdate = false;
 	scene.add(fill, sun, sun.target);
-	let last = -1, dirty = true, fullShadows = true;
+	let last = -1, dirty = true, fullShadows = allowShadows;
 	return {
 		assetsChanged() { dirty = true; },
 		quality(relativeResolution: number) {
 			// Lowest adaptive tier already preserves road light, baked sidewalk AO
 			// and the cars' contact sprites: skip the depth map and PCF samples.
-			const next = relativeResolution > 0.70;
+			const next = allowShadows && relativeResolution > 0.70;
 			if (next === fullShadows) return;
 			fullShadows = next;
 			gl.shadowMap.enabled = sun.castShadow = next;
