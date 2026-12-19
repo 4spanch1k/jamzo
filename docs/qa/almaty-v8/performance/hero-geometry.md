@@ -20,3 +20,18 @@ Run from the repository root: `node --import tsx apps/web/bench/almaty-geometry-
 | Only opaque ArbatArcade + BronzeTerraces, 48 m sectors | 24 | 13.69 | 19,884 |
 
 Blanket 24 m partitioning reduces submitted triangles but increases mean batch submissions by 36%. Targeting two clusters instead reduces **both** mean counts on this segment (−1.00 batch, −5,460 triangles); transparent shopfront order remains intact. Counterfactual only: no shipping culling or distance cutoffs changed. Shadow coverage, the return leg, additional batches/resources and CPU culling could offset gains. Test the targeted alternative on the full deterministic playback, with image differences and hardware frame timings, before accepting.
+
+## Shipped-site culling and window LOD candidate
+
+The candidate retains one instanced draw per original GLB primitive. Its small opaque instance groups keep the original site matrices and world-space bounding boxes. The camera frustum now filters **individual sites**; only a changed mask uploads matrices. Transparent panes keep the original order. An actual cached shadow-map refresh restores every site, in the original order, and the full caster geometry before Three renders the depth map.
+
+Two closed-box window primitives (BronzeTerraces and BalconyHouse) have view-dependent index ranges. Near the camera they retain all geometry. At medium distance only the caps buried inside the structural wall are omitted. At far distance the original exterior faces retain their authored depth, material, UVs and colors. The other faces can disappear only when the projected upper bound on their thickness, across **all visible instances sharing that batch**, drops below 0.7 framebuffer pixels (return at 0.9 px). Measurements use the near side of the transformed bounding spheres, actual canvas height, current FOV and aspect; no new draw or blend pass. All GLB window primitives were checked to have distinct BufferGeometry identities.
+
+**Reproduce the CPU submission study:** `pnpm exec vitest run apps/web/src/rush-city-lod.test.ts --reporter=verbose --disableConsoleIntercept`. The test loads the actual shipped GLB and instancing code, drives the stock deterministic replay and chase camera, and counts the 120 measured poses after 12 warmup poses (1920×1080). This excludes the road, vehicles, other city meshes and shadow passes. Counts are main-view submissions, **not** measured GPU time or FPS.
+
+| Hero-city GLB across 120 camera poses | Previous | Candidate |
+| --- | ---: | ---: |
+| Submitted material batches | 1,809 | 1,622 |
+| Submitted triangles | 3,121,956 | 1,526,394 |
+
+At least one window batch used a reduced range on 111 of the 120 poses. Additional tests cover objects crossing the frustum edge, unchanged visibility masks, subpixel LOD thresholds and complete restoration before a shadow-camera update. See the integrated A/B benchmark for timings and visual evidence rather than inferring frame-time savings from this table.
