@@ -169,6 +169,25 @@ describe("cinematic camera rig", () => {
 		expect(fast.x).toBeLessThan(4.25); // The chassis leads its chase camera.
 	});
 
+	it("preserves hero screen size when a sparse snapshot advances the whole pack", () => {
+		const race = startRace(), rig = createRaceCamera(straight);
+		const cam = new PerspectiveCamera(45, 16 / 9, 0.1, 260);
+		const imageWidth = () => {
+			cam.updateMatrixWorld();
+			const left = new Vector3(-1.14, 0.75, -race.distance).project(cam);
+			const right = new Vector3(1.14, 0.75, -race.distance).project(cam);
+			return right.x - left.x;
+		};
+		rig(cam, race, 0, undefined, 0);
+		const original = imageWidth();
+		rig(cam, race, 0, undefined, 360);
+		for (const car of [race, ...race.rivals]) car.distance += 7.624;
+		race.seconds = 0.367;
+		rig(cam, race, 0, undefined, 376);
+		expect(imageWidth() / original).toBeGreaterThan(0.94);
+		expect(new Vector3(0, 0.75, -race.distance).project(cam).y).toBeLessThan(-0.4);
+	});
+
 	it("widens on the selected crew's real nitro and eases back without a cut", () => {
 		const race = startRace(),
 			rig = createRaceCamera(straight);

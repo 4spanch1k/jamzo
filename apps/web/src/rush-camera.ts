@@ -84,7 +84,11 @@ export function createRaceCamera(place: Place) {
 			lane = subject.x;
 			lens = goal;
 		} else {
-			rail = follow(lastDistance, subject.distance, rail, dt, 0.07);
+			// A low-frequency host/projector can receive a whole simulation step
+			// just after a render. Prevent a stale rail from turning a chase
+			// shot into a distant wide shot, without moving any actual car.
+			const filteredRail = follow(lastDistance, subject.distance, rail, dt, 0.07);
+			rail = MathUtils.clamp(filteredRail, subject.distance - 0.75, subject.distance + 0.75);
 			lane = follow(lastLane, subject.x, lane, dt, 0.14);
 			lens = MathUtils.damp(lens, goal, boosting ? 5 : 3.4, dt);
 		}
