@@ -12,6 +12,15 @@ test("capture the actual four-car opening on a 1920 x 1080 screen", async ({
 	});
 	const errors: string[] = [];
 	page.on("pageerror", (e) => errors.push(e.message));
+	const assets = new Set<string>();
+	page.on("console", (message) => {
+		if (message.type() === "error") errors.push(message.text());
+	});
+	page.on("response", (response) => {
+		const path = new URL(response.url()).pathname;
+		if (path.startsWith("/rush-art/") && response.ok()) assets.add(path);
+		if (response.status() >= 400) errors.push(`${response.status()} ${path}`);
+	});
 	try {
 		await page.clock.install({ time: new Date("2026-01-01T00:00:00Z") });
 		await page.goto("/rush?lang=en", { waitUntil: "networkidle" });
@@ -19,6 +28,10 @@ test("capture the actual four-car opening on a 1920 x 1080 screen", async ({
 			page.locator(".rush-world-markers i:not([hidden])"),
 		).toHaveCount(4);
 		await page.clock.pauseAt(new Date("2026-01-01T01:00:00Z"));
+		expect(assets.has("/rush-art/coupe.glb")).toBe(true);
+		const idle = info.outputPath("grid.png");
+		await page.screenshot({ path: idle });
+		await info.attach("grid", { path: idle, contentType: "image/png" });
 		// Start through the real button; the solo simulation advances its normal fixed physics steps.
 		await page
 			.getByRole("button", { name: "Start race" })
@@ -53,7 +66,18 @@ test("capture the actual four-car opening on a 1920 x 1080 screen", async ({
 			body: JSON.stringify(
 				{
 					metres,
-					visibleCars: 4,
+					assets: [...assets].sort(),
+					markers: await page
+						.locator(".rush-world-markers i")
+						.evaluateAll((elements) =>
+							elements.map((element) => {
+								const box = element.getBoundingClientRect();
+								return [
+									Math.round(box.left + box.width / 2),
+									Math.round(box.bottom),
+								];
+							}),
+						),
 					viewport: [1920, 1080],
 					clock: "controlled solo",
 				},

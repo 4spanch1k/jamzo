@@ -6,8 +6,12 @@ test("four touch crews race, rejoin with the same identity and receive the serve
 	browser,
 }, info) => {
 	test.setTimeout(105_000);
+	const capture = process.env.JAMZO_HERO_CAPTURE === "1";
 	const host = await browser.newPage({
-		viewport: { width: 1280, height: 800 },
+		viewport: capture
+			? { width: 2146, height: 1640 }
+			: { width: 1280, height: 800 },
+		deviceScaleFactor: 1,
 	});
 	const phones = await Promise.all(
 		Array.from({ length: 4 }, () =>
@@ -51,6 +55,11 @@ test("four touch crews race, rejoin with the same identity and receive the serve
 		const joinPath = host.url().replace("/host/", "/join/");
 		const code = joinPath.slice(-6);
 		await expect(host.locator(".qr svg")).toBeVisible();
+		if (capture) {
+			const qr = info.outputPath("projector-qr.png");
+			await host.locator(".qr svg").screenshot({ path: qr });
+			await info.attach("projector-qr", { path: qr, contentType: "image/png" });
+		}
 		await host.getByLabel("Room game").selectOption("almaty-rush");
 		const names = ["Aru", "Dias", "Sana", "Nuri"];
 		for (const [i, phone] of phones.entries()) {
@@ -77,8 +86,43 @@ test("four touch crews race, rejoin with the same identity and receive the serve
 		const returnId = roster[returnIndex]?.id;
 		if (!returnId) throw Error("Missing official green crew ID");
 		await host.getByRole("button", { name: "Start round" }).click();
-		await blue.getByRole("button", { name: "Right", exact: true }).tap();
-		await blue.getByRole("button", { name: "Nitro", exact: true }).tap();
+		await Promise.all([
+			(async () => {
+				await blue.getByRole("button", { name: "Right", exact: true }).tap();
+				await blue.getByRole("button", { name: "Nitro", exact: true }).tap();
+			})(),
+			(async () => {
+				if (!capture) return;
+				const stage = host.locator(".rush-room > div").first();
+				await expect(
+					stage.locator(".rush-world-markers i:not([hidden])"),
+				).toHaveCount(4);
+				await stage.scrollIntoViewIfNeeded();
+				const bounds = await stage.boundingBox();
+				if (
+					!bounds ||
+					Math.round(bounds.width) !== 1920 ||
+					Math.round(bounds.height) !== 1080
+				)
+					throw Error("Expected a full 1920×1080 host broadcast");
+				const atStart = snapshots.at(-1)?.elapsedMs;
+				const shot = info.outputPath("live-host.png");
+				await host.screenshot({ path: shot, clip: bounds });
+				const atEnd = snapshots.at(-1)?.elapsedMs;
+				await info.attach("live-host", {
+					path: shot,
+					contentType: "image/png",
+				});
+				await info.attach("live-host-window", {
+					body: JSON.stringify({
+						atStart,
+						atEnd,
+						clock: "wall time; four separate touch browsers",
+					}),
+					contentType: "application/json",
+				});
+			})(),
+		]);
 		await expect
 			.poll(() =>
 				snapshots.some((s) =>
@@ -132,6 +176,7 @@ test("four touch crews race, rejoin with the same identity and receive the serve
 		await info.attach("round", {
 			body: JSON.stringify(
 				{
+					joinPath,
 					snapshots: snapshots.length,
 					roundElapsedMs: final.elapsedMs,
 					scores,
