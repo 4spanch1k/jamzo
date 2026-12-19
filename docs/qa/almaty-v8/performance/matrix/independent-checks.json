@@ -1,0 +1,66 @@
+{
+  "720p": {
+    "consistency": {
+      "trials": 26,
+      "eachValid": true,
+      "drawingBuffer": [
+        1280,
+        720
+      ],
+      "hash": "3fbc1255",
+      "frames": 208,
+      "gpuSamples": 208
+    },
+    "pixels": {
+      "baseline": "0af7a01ea8f275229ea1b5ddc540e25e8147e158bc93fa8b5d43811c9a56d785",
+      "integrated": "8e1882d2852b8f8170010ccecef938af84fce2fc5f6a650a5cc6266ccc0d2716",
+      "bounds": [
+        183,
+        76,
+        225,
+        126
+      ],
+      "pixelsDiffering": 826,
+      "totalPixels": 921600,
+      "channelMAE": [
+        0.00865234375,
+        0.007880859375,
+        0.006866319444444445
+      ]
+    },
+    "afterFile": "05-720p-all-on.png",
+    "beforeFile": "almaty-qa-all.png"
+  },
+  "1080p": {
+    "consistency": {
+      "trials": 26,
+      "eachValid": true,
+      "drawingBuffer": [
+        1920,
+        1080
+      ],
+      "hash": "3fbc1255",
+      "frames": 208,
+      "gpuSamples": 208
+    },
+    "pixels": {
+      "baseline": "a82c79d174e96fcc204002a36ba70ac0c4ac6d038b7060a122f979d09646b79b",
+      "integrated": "126a67b6cf1b85900dab4462a47ead8843157d3fffe97f3d8519de3dbc2fef10",
+      "bounds": [
+        241,
+        99,
+        285,
+        150
+      ],
+      "pixelsDiffering": 968,
+      "totalPixels": 2073600,
+      "channelMAE": [
+        0.003128858024691358,
+        0.0028698881172839505,
+        0.0025564236111111113
+      ]
+    },
+    "afterFile": "12-1080p-all-on.png",
+    "beforeFile": "before-1080p.png"
+  }
+}
