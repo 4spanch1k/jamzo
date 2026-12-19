@@ -25,7 +25,7 @@ function snapshot(
 	camera.updateMatrixWorld();
 	const project = (driver: (typeof drivers)[number], y: number) =>
 		new Vector3(driver.x * 4.3, y, -driver.distance).project(camera);
-	return { position: camera.position, drivers, project };
+	return { camera, position: camera.position, drivers, project };
 }
 
 describe("Almaty chase camera", () => {
@@ -67,6 +67,33 @@ describe("Almaty chase camera", () => {
 			});
 		}
 	}
+	it.each([16 / 9, 9 / 16])(
+		"holds entire rear bumpers after blue boosts 15m clear at aspect %s",
+		(aspect) => {
+			const race = startRace();
+			const cars = [race, ...race.rivals];
+			cars.forEach((d, i) => {
+				d.distance = [42, 35, 27, 27][i];
+				d.x = [0, 1, -1, 1][i];
+			});
+			const { camera } = snapshot(race, 0, aspect, [true, true, true, true]);
+			for (const driver of cars) {
+				for (const side of [-1.14, 1.14]) {
+					for (const z of [-2.3, 2.3]) {
+						for (const h of [0.05, 1.55]) {
+							const p = new Vector3(
+								driver.x * 4.3 + side,
+								h,
+								-driver.distance + z,
+							).project(camera);
+							expect(Math.abs(p.x)).toBeLessThan(0.97);
+							expect(Math.abs(p.y)).toBeLessThan(0.94);
+						}
+					}
+				}
+			}
+		},
+	);
 	it("a distant or retired trailer cannot zoom out the broadcast", () => {
 		const race = startRace();
 		const baseline = snapshot(race).position;
