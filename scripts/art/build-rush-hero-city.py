@@ -36,7 +36,7 @@ def mat(name, metal, rough):
 
 MATS = [mat("Mineral and oak", 0, .81), mat("Glazed ceramic and spandrel", .34, .23),
         mat("Architectural light", 0, .56), mat("Elm leaf sprays",0,.9),
-        mat("Low iron shopfront", .14, .14)]
+        mat("Low iron shopfront", .14, .14), mat("Lit retail interior",0,.72)]
 STONE = "cba693"
 SAND = "e8c6a1"
 BRONZE = "956a47"
@@ -91,6 +91,15 @@ class Building:
         self.face([(x-w/2,y-h/2,z),(x+w/2,y-h/2,z),
                    (x+w/2,y+h/2,z),(x-w/2,y+h/2,z)],"cadae2",4)
 
+    def shop_display(self, x, y, z, w, h, ix):
+        # Set the project-owned retail art into individual window recesses. Use
+        # disjoint details rather than repeating an image of the whole facade.
+        uv_bounds=[(.05,.04,.41,.37),(.34,.32,.71,.64),(.54,.05,.96,.36),
+                   (.04,.34,.35,.67),(.60,.36,.99,.65),(.23,.09,.55,.39)]
+        u0,v0,u1,v1=uv_bounds[ix%len(uv_bounds)]
+        self.face([(x-w/2,y-h/2,z),(x+w/2,y-h/2,z),(x+w/2,y+h/2,z),(x-w/2,y+h/2,z)],
+                  "fbdebf",5,[.81,.91,1,.96],[(u0,v0),(u1,v0),(u1,v1),(u0,v1)])
+
     def portal(self,x,z,w,h):
         # Two inset shop doors; the side panel and foreground reveal give parallax.
         post="47525a"
@@ -127,6 +136,9 @@ class Building:
         for side in (-1,1):
             self.box(x+side*(w/2-.1),h*.5,z-.48,.18,h,1.84,"b7927b")
         design = round(x/(3.18 if w<3.3 else 3.8)+3.53) % 4
+        # Small lit display walls sit behind real shop stock and internal frames.
+        if design in (0,2):
+            self.shop_display(x+.22*w,h*.51,z-1.25,.37*w,h*.79,round(x*1.9))
         if design==0:
             self.box(x-.16*w,h*.51,z-.98,.52*w,h*.7,.16,"634a40")
             for j in range(3):
@@ -262,6 +274,24 @@ def mall():
             m.box(x,7.57,mid-1.46,2.93,.09,2.28,"7b685e")
             m.box(x,7.51,mid-1.86,2.80,.04,.06,"ffcf89",2)
             m.practicals.append(Vector((x,-(mid-1.67),7.36)))
+            # Double-height internal arcade: warm leases behind the glazed
+            # gallery rather than a single dark texture at the exterior.
+            m.shop_display(x,6.13,mid-2.456,2.91,2.98,i)
+            if i in (0,6,7):
+                for n in range(4):
+                    xx=x-.91+n*.59
+                    m.box(xx,6.66,mid-1.98,.054,1.71,.17,"835d48")
+            if i in (1,5):
+                # The diagonal escalator and handrail share the gallery floor;
+                # viewers can see between both rails when approaching the bend.
+                for dz in (-.22,.22):
+                    m.rod((x-1.26,4.76,mid-1.02+dz),(x+1.28,6.31,mid-1.48+dz),.085,
+                          "5c6160",sides=4)
+                    m.rod((x-1.26,5.20,mid-1.02+dz),(x+1.28,6.75,mid-1.48+dz),.039,
+                          "c29a6b",sides=5)
+                for n in range(7):
+                    k=n/7
+                    m.box(x-1.16+k*2.52,4.75+k*1.55,mid-1.02-k*.46,.34,.10,.54,"a69f8e")
             m.pane(x,6.14,mid-.19,3.05,3.52)
             m.box(x,5.40,mid-.14,3.09,.045,.072,"536471")
             for j in range(2):
@@ -289,7 +319,9 @@ def mall():
         m.face([(x-1.60,h,-.25),(x+1.60,h,-.25),
                 (x+1.60,8.45,-6),(x-1.60,8.45,-6)],"837d83")
     # Prominent tenant name and mountain skyline emblem above independent shops.
-    m.box(1.9,6.52,4.40,10,2.19,.22,"354650")
+    m.box(1.6,6.49,4.405,8.28,1.68,.22,"354650")
+    m.box(1.6,7.32,4.54,8.3,.046,.071,"bc9e73")
+    m.box(1.6,5.67,4.54,8.3,.046,.071,"8b7563")
     m.text("ARQA",-1.45,5.91,4.59,1.23)
     for a,b in zip([(-2.55,6.0),(-2.12,6.78),(-1.8,6.30)],[(-2.12,6.78),(-1.8,6.30),(-1.61,6.48)]):
         m.rod((*a,4.57),(*b,4.57),.05,"ffbe79",2)

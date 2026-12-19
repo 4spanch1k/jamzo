@@ -64,6 +64,9 @@ export function addRushHeroCity(
 				return texture;
 			};
 			const foliage = cancelled ? null : loadMap("/rush-art/hero-elm.webp");
+			// Existing original retail photograph is used *inside* selected
+			// rooms, behind GLB stock, handrails, mullions and clear glass.
+			const retail = cancelled ? null : loadMap("/rush-art/dusk-glass.webp");
 			source.updateMatrixWorld(true);
 			for (const model of source.children) {
 				const sites = heroCitySites.filter(([name]) => name === model.name);
@@ -78,36 +81,43 @@ export function addRushHeroCity(
 					// Glass retains physical speculars. Opaque facades use the offline
 					// vertex tones and sun/fill lights; signs need no lighting shader.
 					const shopGlass = original.name === "Low iron shopfront";
-					const material = shopGlass
-						? new T.MeshStandardMaterial({
-								color: 0xa6c5d3,
-								metalness: 0.52,
-								roughness: 0.13,
-								transparent: true,
-								opacity: 0.23,
-								depthWrite: false,
-								envMapIntensity: 1.1,
+					const display = original.name === "Lit retail interior";
+					const material = display
+						? new T.MeshBasicMaterial({
+								map: retail,
+								vertexColors: true,
+								color: 0xfff0d8,
 							})
-						: original.name === "Architectural light"
-							? new T.MeshBasicMaterial({
-									vertexColors: true,
-									toneMapped: false,
+						: shopGlass
+							? new T.MeshStandardMaterial({
+									color: 0xa6c5d3,
+									metalness: 0.52,
+									roughness: 0.13,
+									transparent: true,
+									opacity: 0.23,
+									depthWrite: false,
+									envMapIntensity: 1.1,
 								})
-							: original.name === "Mineral and oak"
-								? new T.MeshLambertMaterial({ vertexColors: true })
-								: original.name === "Elm leaf sprays"
-									? new T.MeshLambertMaterial({
-											map: foliage,
-											vertexColors: true,
-											alphaTest: 0.35,
-											side: T.DoubleSide,
-										})
-									: new T.MeshStandardMaterial({
-											vertexColors: true,
-											metalness: 0.46,
-											roughness: 0.21,
-											envMapIntensity: 1.05,
-										});
+							: original.name === "Architectural light"
+								? new T.MeshBasicMaterial({
+										vertexColors: true,
+										toneMapped: false,
+									})
+								: original.name === "Mineral and oak"
+									? new T.MeshLambertMaterial({ vertexColors: true })
+									: original.name === "Elm leaf sprays"
+										? new T.MeshLambertMaterial({
+												map: foliage,
+												vertexColors: true,
+												alphaTest: 0.35,
+												side: T.DoubleSide,
+											})
+										: new T.MeshStandardMaterial({
+												vertexColors: true,
+												metalness: 0.46,
+												roughness: 0.21,
+												envMapIntensity: 1.05,
+											});
 					const batch = new T.InstancedMesh(
 						part.geometry,
 						material,
@@ -116,7 +126,11 @@ export function addRushHeroCity(
 					batch.name = `${model.name}:${original.name}`;
 					// The one cached district sun can be refreshed as district assets
 					// stream in. Single-surface glass and emissive fixtures don't occlude it.
-					if (!shopGlass && original.name !== "Architectural light") {
+					if (
+						!shopGlass &&
+						!display &&
+						original.name !== "Architectural light"
+					) {
 						batch.userData.rushSunCaster = true;
 						batch.castShadow = true;
 						batch.receiveShadow = true;
