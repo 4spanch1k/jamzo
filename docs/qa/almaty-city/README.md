@@ -9,3 +9,9 @@ ArqaAtrium and ArbatArcade face the opening camera; BronzeTerraces and BalconyHo
 Initial library: 11,128 source triangles, 899,176 bytes, five meshes, 11 material primitives. Repeated props are instanced; glass is lit, wall colours are per-vertex, shop counters and signs have actual depth. The grid.jpg frame is a 1920×1080 screenshot of the production web build at /rush?lang=en, captured by real Chromium/SwiftShader on the cloud machine; not a photographic reference or a hardware FPS claim.
 
 In the same run, the city GLB loaded successfully, the race started, and a real left-arrow input changed Lane 2/3 to Lane 1/3. No page exceptions occurred. pnpm check passed (69 tests).
+
+## Render review: glazing, shop types, foliage and sightline
+
+The second rendered pass replaced the faceted tree crowns with non-billboarding bent leaf sprays on branching geometry. The local hero-elm.webp (21,570 bytes) is a crop of the original project-generated tree-1.webp, made by scripts/art/crop-rush-foliage.py. Windows use UVs on actual bays and the project's existing dusk-glass.webp. The subsequent visual inspection exposed an old return-leg block in front of the mall. That block is no longer generated across the retail approach. The typical shelf shop now alternates with a ceramic showroom, mannequins, a cafe and a second-floor gallery.
+
+After this pass the library contains 10,090 source triangles in 12 primitives (958,160 bytes). grid.jpg is the updated 1920×1080 Chromium production-game capture. The separate branch's fresh pnpm check passed all 69 tests; a new real input run loaded the GLB and reacted to left steering with no page exceptions. This is not evidence of 60 FPS.

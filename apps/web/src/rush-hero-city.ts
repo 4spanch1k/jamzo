@@ -19,17 +19,17 @@ type Site = readonly [
 // Front of each authored building is local +Z. Keep the skyline below the existing Alatau panorama.
 export const heroCitySites: readonly Site[] = [
 	["ArqaAtrium", 30, 20.4, -3.25, -1.24, 1],
-	["ArbatArcade", 20, -16.5, -3.8, 1.26, 1],
+	["ArbatArcade", 20, -17.4, -3.8, 1.26, 1],
 	["BronzeTerraces", 54, -23, -12, 1.26, 0.74],
 	["BalconyHouse", 74, -21, -11.7, 1.79, 0.8],
 	["ArbatArcade", 96, -18.1, -5.4, 1.48, 0.87],
 	["BalconyHouse", 115, -27, -11.6, 1.83, 1.08],
 	["BronzeTerraces", 145, -22, -12, 1.29, 0.79],
-	["BalconyHouse", 156, 19.4, -10, -1.34, 0.65],
+	["BalconyHouse", 156, 22.4, -11.5, -1.34, 0.65],
 	["SteppeElm", 9, -13.8, -2.8, 0.9, 1.13],
 	["SteppeElm", 43, -12.5, -3.1, 1.8, 1.12],
 	["SteppeElm", 51, 14.4, -3.0, 3.0, 0.97],
-	["SteppeElm", 62, -12.2, -3.2, 0.4, 1.09],
+	["SteppeElm", 62, -13.0, -3.2, 0.4, 1.09],
 	["SteppeElm", 76, -13, -2.8, 2.1, 1.17],
 	["SteppeElm", 87, -13.8, -3.1, 0.8, 1.03],
 	["SteppeElm", 109, -11.8, -3.0, 2.9, 0.91],
@@ -48,6 +48,21 @@ export function addRushHeroCity(
 		({ scene: source }) => {
 			const materials = new Set<T.Material>();
 			const origin = new T.Object3D();
+			const loader = new T.TextureLoader();
+			const loadMap = (url: string) => {
+				const texture = loader.load(url, () => {
+					if (!cancelled) redraw();
+				});
+				texture.colorSpace = T.SRGBColorSpace;
+				texture.flipY = false;
+				texture.anisotropy = 4;
+				return texture;
+			};
+			const foliage = cancelled ? null : loadMap("/rush-art/hero-elm.webp");
+			const reflections = cancelled
+				? null
+				: loadMap("/rush-art/dusk-glass.webp");
+			if (reflections) reflections.wrapS = reflections.wrapT = T.RepeatWrapping;
 			source.updateMatrixWorld(true);
 			for (const model of source.children) {
 				const sites = heroCitySites.filter(([name]) => name === model.name);
@@ -69,7 +84,20 @@ export function addRushHeroCity(
 								})
 							: original.name === "Mineral and oak"
 								? new T.MeshLambertMaterial({ vertexColors: true })
-								: original.clone();
+								: original.name === "Elm leaf sprays"
+									? new T.MeshLambertMaterial({
+											map: foliage,
+											vertexColors: true,
+											alphaTest: 0.35,
+											side: T.DoubleSide,
+										})
+									: new T.MeshStandardMaterial({
+											map: reflections,
+											color: 0xe7d1c5,
+											metalness: 0.14,
+											roughness: 0.27,
+											envMapIntensity: 0.7,
+										});
 					const batch = new T.InstancedMesh(
 						part.geometry,
 						material,

@@ -371,6 +371,12 @@ function buildScenery(scene: T.Scene, redraw: () => void) {
 		points.every(
 			(point) => (x - point.x) ** 2 + (z - point.z) ** 2 > clearance ** 2,
 		);
+	// The return leg crosses behind the opening district. Clear old blocks only
+	// where their footprint overlaps the authored promenade even if m > 160.
+	const promenade = [0, 7, 14, 21, 28, 35, 42].map((meter) => {
+		place(cursor, meter, 18);
+		return cursor.position.clone();
+	});
 	function building(
 		m: number,
 		side: number,
@@ -383,7 +389,12 @@ function buildScenery(scene: T.Scene, redraw: () => void) {
 		if (m <= 160) return;
 		place(cursor, m, side * offset);
 		const { x, z } = cursor.position;
-		if (!offRoad(x, z, 8.6 + Math.hypot(w, d) / 2)) return;
+		const radius = Math.hypot(w, d) / 2;
+		if (!offRoad(x, z, 8.6 + radius)) return;
+		if (
+			promenade.some((p) => (p.x - x) ** 2 + (p.z - z) ** 2 < (6 + radius) ** 2)
+		)
+			return;
 		const yaw = cursor.rotation.y * 0.58;
 		const base = -11.9;
 		(glass ? towers : offices).push(compose(x, base + h / 2, z, w, h, d, yaw));
