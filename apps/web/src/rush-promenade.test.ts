@@ -32,6 +32,20 @@ describe("hero promenade", () => {
 	it("batches furnishings and human silhouettes and culls high-frequency foliage by distance", () => {
 		const scene = new T.Scene(),
 			update = addRushPromenade(scene, place);
+		const walk = scene.getObjectByName("Hero promenade access walks");
+		expect(walk).toBeInstanceOf(T.Mesh);
+		if (walk instanceof T.Mesh) {
+			const xyz = walk.geometry.getAttribute("position");
+			expect(xyz.count / 3).toBeLessThan(1600);
+			const road = circuit.getSpacedPoints(1200);
+			for (let j = 0; j < xyz.count; j += 9) {
+				const x = xyz.getX(j),
+					z = xyz.getZ(j);
+				expect(
+					Math.min(...road.map((q) => Math.hypot(q.x - x, q.z - z))),
+				).toBeGreaterThan(7.3);
+			}
+		}
 		const batches = scene.children.filter(
 			(o): o is T.InstancedMesh => o instanceof T.InstancedMesh,
 		);
