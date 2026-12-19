@@ -13,6 +13,7 @@ Default covers three repetitions at 1280×720, 1920×1080 and native. Each block
 Useful commands:
 ```sh
 pnpm benchmark:almaty --modes=1080p
+pnpm benchmark:almaty --all-on --through-lap --modes=1080p --frames=120 --warmup=30 --repeats=3
 pnpm benchmark:almaty --smoke
 pnpm benchmark:almaty --modes=720p,1080p --frames=180 --repeats=5
 pnpm benchmark:almaty --help

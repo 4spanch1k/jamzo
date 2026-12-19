@@ -25,7 +25,11 @@ manager.onLoad = () => {
 manager.onError = (url) => {
 	failures.add(url);
 };
-type Options = { warmupFrames: number; sampleFrames: number };
+type Options = {
+	warmupFrames: number;
+	sampleFrames: number;
+	throughLap?: boolean;
+};
 interface Sample {
 	frameMs: number;
 	cpuMs: number;
@@ -106,6 +110,7 @@ export function createPerfReplay(
 		total = 0,
 		start = 0,
 		priorStart = 0;
+	let throughLap = false;
 	let raceMetres = 0,
 		priorHud = -Infinity,
 		startActivity = 0;
@@ -190,7 +195,7 @@ export function createPerfReplay(
 			gpuStatus,
 			buffers: [...buffers].map((s) => s.split("x").map(Number)),
 			adaptiveDisabled: true,
-			replay: "solo-v1-ticks-30..270",
+			replay: throughLap ? "solo-v1-ticks-30..510" : "solo-v1-ticks-30..270",
 			frameDefinition:
 				"Completed-render throughput with at most two frames in flight; 0-timeout completion fences polled at RAF cadence. GPU drained before and after measured block. Not display presentation timestamps.",
 			cpuDefinition:
@@ -203,7 +208,12 @@ export function createPerfReplay(
 		});
 	}
 	const bridge = {
-		async run({ warmupFrames, sampleFrames }: Options) {
+		async run({
+			warmupFrames,
+			sampleFrames,
+			throughLap: lap = false,
+		}: Options) {
+			throughLap = lap;
 			if (used || disposed)
 				throw Error("Each trial requires a fresh document/context");
 			if (
@@ -241,7 +251,7 @@ export function createPerfReplay(
 				ext ? gl.createQuery() : null,
 			);
 			if (ext) gl.getParameter(ext.GPU_DISJOINT_EXT);
-			tape = createTape(warm, sampleFrames);
+			tape = createTape(warm, sampleFrames, throughLap);
 			return new Promise<Result>((ok, bad) => {
 				resolve = ok;
 				reject = bad;

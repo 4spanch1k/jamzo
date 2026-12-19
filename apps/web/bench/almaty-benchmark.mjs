@@ -24,6 +24,8 @@ const { values: o } = parseArgs({
 		help: { type: "boolean" },
 		software: { type: "boolean" },
 		smoke: { type: "boolean" },
+		"all-on": { type: "boolean" },
+		"through-lap": { type: "boolean" },
 		chrome: { type: "string" },
 		modes: { type: "string" },
 		repeats: { type: "string" },
@@ -40,6 +42,8 @@ if (o.help) {
   three counterbalanced repetitions, eight independent switches and a 2×2 top-pair check.
   JSON, HTML, PNGs and a separately timed CPU/GC trace under artifacts/almaty-benchmark/.
   --modes=720p,1080p,native --repeats=3 --frames=120 --warmup=24 --out=DIR
+  --through-lap Measure ticks 30..510, crossing the 160.5 m seam and the lap line
+  --all-on      Full-quality only, for comparing two game revisions at identical settings
   --smoke       Only all-on and shadows-off, short single-repeat single-resolution run (not a release test)
   --quick-matrix Short cloud diagnostic matrix including all eight switches and pair; not a release test
   --software    Explicit headless SwiftShader diagnostic only: never labeled hardware
@@ -47,8 +51,8 @@ if (o.help) {
   --cpu-trace   Include separate CPU/GC replay even in smoke/quick mode`);
 	process.exit(0);
 }
-if (o.smoke && o["quick-matrix"])
-	throw Error("Choose either --smoke or --quick-matrix.");
+if ([o.smoke, o["quick-matrix"], o["all-on"]].filter(Boolean).length > 1)
+	throw Error("Choose only one of --smoke, --quick-matrix and --all-on.");
 function integer(name, def, min, max) {
 	const n = Number(o[name] ?? def);
 	if (!Number.isInteger(n) || n < min || n > max)
@@ -86,6 +90,8 @@ const report = {
 	flags: {
 		software: !!o.software,
 		smoke: !!o.smoke,
+		allOn: !!o["all-on"],
+		throughLap: !!o["through-lap"],
 		quickMatrix: !!o["quick-matrix"],
 		repeats,
 		frames,
@@ -241,7 +247,11 @@ try {
 				const before = await counters();
 				const raw = await page.evaluate(
 					(params) => window.__almatyBenchmark.run(params),
-					{ warmupFrames: warmup, sampleFrames: frames },
+					{
+						warmupFrames: warmup,
+						sampleFrames: frames,
+						throughLap: !!o["through-lap"],
+					},
 				);
 				const after = await counters();
 				if (errors.length) throw Error("Browser errors: " + errors.join("; "));
@@ -406,7 +416,7 @@ try {
 			}
 			await save();
 		}
-		const singles = o.smoke ? ["shadows"] : features;
+		const singles = o["all-on"] ? [] : o.smoke ? ["shadows"] : features;
 		for (let n = 1; n <= repeats; n++) {
 			for (const off of ordered(
 				[[], ...singles.map((f) => [f])],
@@ -416,7 +426,7 @@ try {
 		}
 		const modeRows = () => report.trials.filter((x) => x.mode === mode);
 		size.costs = costs(modeRows(), singles);
-		if (!o.smoke) {
+		if (!o.smoke && !o["all-on"]) {
 			const pair = size.costs.slice(0, 2).map((x) => x.feature);
 			for (let n = 1; n <= repeats; n++)
 				for (const off of ordered(
@@ -426,7 +436,8 @@ try {
 					await trial(off, n, "interaction");
 			size.interaction = interaction(modeRows(), pair);
 		}
-		if (o["cpu-trace"] || !short) await trial([], 1, "cpu-trace");
+		if (o["cpu-trace"] || (!short && !o["all-on"]))
+			await trial([], 1, "cpu-trace");
 		await save();
 	}
 	report.status = "complete";

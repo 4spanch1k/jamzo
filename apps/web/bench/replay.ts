@@ -7,8 +7,13 @@ import {
 
 // Fixed input tape drives production 60 Hz physics, including its traffic AI.
 // A slow GPU presents fewer frames per wall second, not different race poses.
-export function createTape(warmupFrames: number, sampleFrames: number) {
+export function createTape(
+	warmupFrames: number,
+	sampleFrames: number,
+	throughLap = false,
+) {
 	const race = startRace();
+	const measuredTicks = throughLap ? 480 : 240;
 	let tickNo = 0;
 	return (frame: number) => {
 		const target =
@@ -16,7 +21,8 @@ export function createTape(warmupFrames: number, sampleFrames: number) {
 				? Math.floor((30 * frame) / warmupFrames)
 				: 30 +
 					Math.round(
-						(240 * (frame - warmupFrames)) / Math.max(1, sampleFrames - 1),
+						(measuredTicks * (frame - warmupFrames)) /
+							Math.max(1, sampleFrames - 1),
 					);
 		while (tickNo < target) {
 			if (tickNo === 36) steer(race, -1);

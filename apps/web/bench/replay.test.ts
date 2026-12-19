@@ -14,6 +14,16 @@ describe("deterministic Almaty benchmark", () => {
 		expect(a.race.rivals.length).toBe(3);
 		expect(a.race.distance).toBeGreaterThan(60);
 		expect(a.race.collected.length).toBeGreaterThan(0);
+		const long = createTape(2, 121, true);
+		let pose = long(0),
+			crossed = false;
+		for (let i = 1; i < 123; i++) {
+			const previous = pose.race.distance;
+			pose = long(i);
+			if (previous < 160.5 && pose.race.distance >= 160.5) crossed = true;
+		}
+		expect(crossed).toBe(true);
+		expect(pose.race.distance).toBeGreaterThan(240);
 		const tape = createTape(2, 241);
 		for (let i = 0; i < 22; i++) tape(i);
 		expect(tape(22).race.turbo).toBeGreaterThan(0);
