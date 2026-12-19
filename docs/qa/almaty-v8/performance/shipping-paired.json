@@ -1,0 +1,217 @@
+{
+  "baseline": "dd887e548d4bc87a0aca9b6f2d4f62f503d59941",
+  "candidate": "384702e89d588c5f30175229a0a7c9d60599b427",
+  "candidateTree": "6eaf9b5c06e376cc62a73337e7c720a97efe01c4",
+  "renderer": "ANGLE SwiftShader (Vulkan software), Chromium 158.0.8127.0. NOT MacBook hardware.",
+  "method": "Same cloud VM after restart, ordinary production builds; actual 1920x1080 fullscreen host plus 4 independent Socket.IO controller connections. WARMUP_MS=5200, SAMPLE_MS=6500 per trial. Alternating order: before/RC, RC/before, before/RC. Verified inputs, snapshots, visibility and normal WebGL context in all six. Driver/environment and road position still vary. Each trial's actual drawingBuffer remained 1286x723; projective viewport and PNG size are not internal resolution. Times are milliseconds.",
+  "fieldNotes": {
+    "gameLabel": "warm is candidate checkout; before is baseline. Both are warmed for gameplay timing. The separate cold entry pair each starts a NEW Chromium process, including the one labelled warm.",
+    "frameP95": "trial interval quantile; aggregate median is median of three trial p95s, NOT a pooled frame percentile",
+    "gpuProbe": "Sparse asynchronous GPU timers from first draw through callback; SwiftShader implementation, not a physical GPU.",
+    "cold": "Cold first draw is CPU submission time since navigation, NOT when pixels were presented. Two 1024x1024 non-default render passes are a proxy for static shadow map generation; they do not measure the cost of sampling it in regular frames."
+  },
+  "medianOfThree": {
+    "baseline": {
+      "fps": 4.14,
+      "frameP50": 193,
+      "frameP95": 605.3
+    },
+    "candidate": {
+      "fps": 1.69,
+      "frameP50": 594.2,
+      "frameP95": 1150.2
+    }
+  },
+  "warmTrials": [
+    {
+      "trial": "0-before",
+      "commit": "dd887e548d4bc87a0aca9b6f2d4f62f503d59941",
+      "gpu": "software",
+      "valid": true,
+      "fps": 3.38,
+      "frameP50": 273.1,
+      "frameP95": 605.3,
+      "worstGap": 985.7,
+      "frames": 22,
+      "drawCallsMedian": 57,
+      "drawBuffers": [
+        {
+          "t": 137.5,
+          "w": 1286,
+          "h": 723
+        }
+      ],
+      "gpuProbe": {
+        "samples": 1,
+        "p50": 144.38,
+        "p95": 144.38,
+        "p99": 144.38,
+        "max": 144.38
+      },
+      "cpuTimeMedian": 1.3,
+      "inputCount": 20,
+      "serverMessages": 65,
+      "elapsedMs": 6518
+    },
+    {
+      "trial": "0-warm",
+      "commit": "384702e89d588c5f30175229a0a7c9d60599b427",
+      "gpu": "software",
+      "valid": true,
+      "fps": 1.53,
+      "frameP50": 605.3,
+      "frameP95": 1043.8,
+      "worstGap": 1043.8,
+      "frames": 10,
+      "drawCallsMedian": 62,
+      "drawBuffers": [
+        {
+          "t": 440.9000000000233,
+          "w": 1286,
+          "h": 723
+        }
+      ],
+      "gpuProbe": null,
+      "cpuTimeMedian": 1.9,
+      "inputCount": 37,
+      "serverMessages": 69,
+      "elapsedMs": 6528
+    },
+    {
+      "trial": "1-before",
+      "commit": "dd887e548d4bc87a0aca9b6f2d4f62f503d59941",
+      "gpu": "software",
+      "valid": true,
+      "fps": 4.14,
+      "frameP50": 193,
+      "frameP95": 655.4,
+      "worstGap": 792.5,
+      "frames": 27,
+      "drawCallsMedian": 58,
+      "drawBuffers": [
+        {
+          "t": 97.30000000004657,
+          "w": 1286,
+          "h": 723
+        }
+      ],
+      "gpuProbe": {
+        "samples": 1,
+        "p50": 121.48,
+        "p95": 121.48,
+        "p99": 121.48,
+        "max": 121.48
+      },
+      "cpuTimeMedian": 1.4,
+      "inputCount": 34,
+      "serverMessages": 66,
+      "elapsedMs": 6520
+    },
+    {
+      "trial": "1-warm",
+      "commit": "384702e89d588c5f30175229a0a7c9d60599b427",
+      "gpu": "software",
+      "valid": true,
+      "fps": 1.69,
+      "frameP50": 594.2,
+      "frameP95": 1150.2,
+      "worstGap": 1150.2,
+      "frames": 11,
+      "drawCallsMedian": 90,
+      "drawBuffers": [
+        {
+          "t": 177.90000000002328,
+          "w": 1286,
+          "h": 723
+        }
+      ],
+      "gpuProbe": null,
+      "cpuTimeMedian": 2,
+      "inputCount": 45,
+      "serverMessages": 66,
+      "elapsedMs": 6527
+    },
+    {
+      "trial": "2-before",
+      "commit": "dd887e548d4bc87a0aca9b6f2d4f62f503d59941",
+      "gpu": "software",
+      "valid": true,
+      "fps": 5.06,
+      "frameP50": 166.1,
+      "frameP95": 350.5,
+      "worstGap": 381.1,
+      "frames": 33,
+      "drawCallsMedian": 56,
+      "drawBuffers": [
+        {
+          "t": 21.20000000001164,
+          "w": 1286,
+          "h": 723
+        }
+      ],
+      "gpuProbe": {
+        "samples": 2,
+        "p50": 136.92,
+        "p95": 141.46,
+        "p99": 141.46,
+        "max": 141.46
+      },
+      "cpuTimeMedian": 1.4,
+      "inputCount": 40,
+      "serverMessages": 66,
+      "elapsedMs": 6522
+    },
+    {
+      "trial": "2-warm",
+      "commit": "384702e89d588c5f30175229a0a7c9d60599b427",
+      "gpu": "software",
+      "valid": true,
+      "fps": 1.84,
+      "frameP50": 455.6,
+      "frameP95": 1357.3,
+      "worstGap": 1357.3,
+      "frames": 12,
+      "drawCallsMedian": 65,
+      "drawBuffers": [
+        {
+          "t": 72.90000000002328,
+          "w": 1286,
+          "h": 723
+        }
+      ],
+      "gpuProbe": null,
+      "cpuTimeMedian": 1.9,
+      "inputCount": 35,
+      "serverMessages": 67,
+      "elapsedMs": 6507
+    }
+  ],
+  "coldSmoke": [
+    {
+      "firstDefaultDrawMsSinceNav": 151.5,
+      "detectedSquarePasses": [],
+      "game": "before",
+      "definition": "Fresh Chromium process; one cold /rush opening sample. 1024×1024 offscreen draw intervals are a proxy for authored static PCF shadowmap, not the CPU/GPU cost of sampling shadows every frame, not an asset-by-asset attribution. No gl.finish(). CPU interval excludes work before first draw."
+    },
+    {
+      "firstDefaultDrawMsSinceNav": 192.5,
+      "detectedSquarePasses": [
+        {
+          "cpuSubmissionMs": 4.2000000000116415,
+          "draws": 12,
+          "startMs": 976.5,
+          "gpuMs": 33.871159
+        },
+        {
+          "cpuSubmissionMs": 4,
+          "draws": 12,
+          "startMs": 1597.4000000000233,
+          "gpuMs": 11.099577
+        }
+      ],
+      "game": "warm",
+      "definition": "Fresh Chromium process; one cold /rush opening sample. 1024×1024 offscreen draw intervals are a proxy for authored static PCF shadowmap, not the CPU/GPU cost of sampling shadows every frame, not an asset-by-asset attribution. No gl.finish(). CPU interval excludes work before first draw."
+    }
+  ],
+  "decision": "Do not release for stable 60 FPS; the candidate regressed on this actual tested software setup. These timings do not determine real hardware performance or isolate one rendering change as its cause."
+}
