@@ -5,6 +5,7 @@ export function coupeInputs() {
 	return {
 		wheelAngle: new T.Vector2(),
 		contacts: new T.Vector4(),
+		attitude: new T.Vector4(),
 		lamps: [new T.Vector3(), new T.Vector3()],
 	};
 }
@@ -79,5 +80,44 @@ export function lampSpecular(
 			}`,
 			);
 	};
-	m.customProgramCacheKey = () => key + "-street-spec-v8";
+	m.customProgramCacheKey = () => `${key}-street-spec-v8`;
+}
+
+// Engine cores stay bolted to the sprung exhausts. The dim road spill uses the
+// same draw but remains on the unsprung deck plane, even under heavy acceleration.
+export function exhaustOptics(material: T.MeshBasicMaterial, input: Inputs) {
+	material.onBeforeCompile = (shader) => {
+		shader.uniforms.uRushAttitude = { value: input.attitude };
+		shader.vertexShader = shader.vertexShader
+			.replace(
+				"#include <common>",
+				"#include <common>\nuniform vec4 uRushAttitude;",
+			)
+			.replace(
+				"#include <begin_vertex>",
+				`#include <begin_vertex>
+		if(color.r>.25){
+			float c=cos(uRushAttitude.y),s=sin(uRushAttitude.y);
+			transformed.xy=mat2(c,s,-s,c)*transformed.xy;
+			c=cos(uRushAttitude.x); s=sin(uRushAttitude.x);
+			transformed.yz=mat2(c,s,-s,c)*transformed.yz;
+			transformed.y+=uRushAttitude.z;
+		}
+		`,
+			);
+		shader.fragmentShader = shader.fragmentShader
+			.replace(
+				"#include <common>",
+				"#include <common>\nuniform vec4 uRushAttitude;",
+			)
+			.replace(
+				"#include <color_fragment>",
+				`#include <color_fragment>
+		float axis=abs(vMapUv.x*2.-1.), plume=vMapUv.y;
+		float bands=.76+.24*cos(plume*32.-uRushAttitude.w);
+		float hot=(1.-smoothstep(.04,.59,axis))*(1.-smoothstep(.03,.61,plume))*bands;
+		diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.93,.97,1.),hot*step(.25,vColor.r)*.85);
+		`,
+			);
+	};
 }

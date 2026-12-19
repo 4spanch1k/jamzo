@@ -2,7 +2,12 @@ import * as T from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 
-import { coupeInputs, lampSpecular, wheelMaterial } from "./rush-coupe-optics";
+import {
+	type coupeInputs,
+	exhaustOptics,
+	lampSpecular,
+	wheelMaterial,
+} from "./rush-coupe-optics";
 
 type RacerVisual = {
 	chassis: T.Group;
@@ -381,6 +386,7 @@ export function installRushCarModels(
 						depthWrite: false,
 						toneMapped: false,
 					});
+					exhaustOptics(nitro, inputs);
 					materials.add(teamEnamel);
 					materials.add(nitro);
 					lampSpecular(teamEnamel, inputs);
