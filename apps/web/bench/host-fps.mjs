@@ -4,7 +4,7 @@ import { mkdir, writeFile } from "node:fs/promises";
 import { setTimeout as delay } from "node:timers/promises";
 import { execFileSync } from "node:child_process";
 import path from "node:path";
-import { installProbe, summarize } from "./frame-probe.mjs";
+import { installProbe, summarize, profileSummary } from "./frame-probe.mjs";
 
 const env = process.env;
 const games = [
@@ -26,6 +26,12 @@ function int(name, def, min) {
 }
 const width = int("WIDTH", 1920, 320),
 	height = int("HEIGHT", 1080, 180);
+const almatyProfile = env.ALMATY_PROFILE === "1";
+const fullscreen = env.ALMATY_FULLSCREEN === "1";
+if (fullscreen && !almatyProfile)
+	throw Error("ALMATY_FULLSCREEN requires ALMATY_PROFILE");
+if (almatyProfile && (selected.length !== 1 || selected[0] !== "almaty-rush"))
+	throw Error("Set GAMES=almaty-rush for ALMATY_PROFILE");
 const warmupMs = int("WARMUP_MS", 3000, 0),
 	windowMs = int("SAMPLE_MS", 0, 0),
 	repeats = int("REPEATS", 3, 1);
@@ -50,6 +56,8 @@ const report = {
 		encoding: "utf8",
 	}).trim(),
 	browser: browser.version(),
+	almatyProfile,
+	fullscreen,
 	width,
 	height,
 	warmupMs,
@@ -149,9 +157,31 @@ async function run(id, trial) {
 		const canvas = page.locator(".stage canvas").first();
 		await canvas.waitFor({ state: "visible" });
 		await canvas.scrollIntoViewIfNeeded();
+		if (fullscreen) {
+			// Project only the original game surface + HUD. No CSS, DPR or scene override.
+			await page.evaluate(() => {
+				const surface = document.querySelector(".stage .rush-room > div");
+				if (!surface) throw Error("Race surface not found");
+				window.addEventListener(
+					"keydown",
+					() => {
+						window.raceFullscreenRequest = surface.requestFullscreen();
+					},
+					{ once: true },
+				);
+			});
+			await page.keyboard.press("F8");
+			await page.evaluate(() => window.raceFullscreenRequest);
+			await page.waitForFunction(() => document.fullscreenElement !== null);
+		}
+		if (almatyProfile)
+			await page.evaluate(() => window.jamzoPerf.prepareProfile());
 		await delay(warmupMs);
 		if (phase !== "playing") throw Error("Round ended before measurement");
-		await page.evaluate(() => window.jamzoPerf.start());
+		await page.evaluate(
+			(profile) => window.jamzoPerf.start(profile),
+			almatyProfile,
+		);
 		const start = performance.now(),
 			priorAccepted = accepted,
 			priorUpdates = updates;
@@ -181,6 +211,9 @@ async function run(id, trial) {
 				? "software"
 				: "unverified-gpu";
 		const valid =
+			(!fullscreen ||
+				(Math.abs(raw.rect[0] - width) <= 1 &&
+					Math.abs(raw.rect[1] - height) <= 1)) &&
 			!raw.hidden &&
 			!raw.contextLost &&
 			!errors.length &&
@@ -205,6 +238,7 @@ async function run(id, trial) {
 			gameUpdates,
 			errors,
 			metrics,
+			...(raw.detail && { profile: profileSummary(raw.detail) }),
 			shot,
 			raw,
 		};
