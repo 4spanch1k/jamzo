@@ -3,6 +3,7 @@ import { useEffect, useRef } from "react";
 import * as T from "three";
 import { DDSLoader } from "three/addons/loaders/DDSLoader.js";
 import { installRushCarModels } from "./rush-cars";
+import { addRushHeroCity } from "./rush-hero-city";
 import { addRushWayfinding } from "./rush-wayfinding";
 import {
 	gates,
@@ -379,6 +380,7 @@ function buildScenery(scene: T.Scene, redraw: () => void) {
 		h: number,
 		glass: boolean,
 	) {
+		if (m <= 160) return;
 		place(cursor, m, side * offset);
 		const { x, z } = cursor.position;
 		if (!offRoad(x, z, 8.6 + Math.hypot(w, d) / 2)) return;
@@ -393,10 +395,7 @@ function buildScenery(scene: T.Scene, redraw: () => void) {
 				roofs.push(compose(x, base + h + 1.4, z, w * 0.29, 0.7, d * 0.38, yaw));
 		}
 	}
-	// A low, warm commercial facade beside the opening bend, and a taller glass volume behind it.
-	building(12, 1, 16.5, 8.6, 9.4, 15.4, true);
-	building(29, 1, 20, 13, 9, 17.7, true);
-	building(37, -1, 16.8, 9, 8, 10, false);
+	// The first district is authored; procedural blocks continue on the remaining lap.
 	for (let m = 5; m < lapLength; m += 12)
 		for (const side of [-1, 1]) {
 			building(
@@ -471,6 +470,7 @@ function buildScenery(scene: T.Scene, redraw: () => void) {
 			const canopyHeight = 8.5 + rnd() * 6.6;
 			const width =
 				canopyHeight * [0.36, 0.74, 0.42][variant] * (0.9 + rnd() * 0.19);
+			if (m <= 160) continue;
 			treeGroups[variant].push(
 				compose(
 					x,
@@ -764,6 +764,9 @@ export function Circuit({
 		const sun = new T.DirectionalLight(0xffbd91, 2.9);
 		sun.position.set(41, 25, -55);
 		scene.add(sun);
+		const stopHeroCity = addRushHeroCity(scene, place, () => {
+			if (!disposed) needsDraw = true;
+		});
 		const { items, boostPads } = buildScenery(scene, () => {
 			if (!disposed) needsDraw = true;
 		});
@@ -974,6 +977,7 @@ export function Circuit({
 			watcher.disconnect();
 			node.removeChild(gl.domElement);
 			node.removeChild(markerLayer);
+			stopHeroCity();
 			stopCarModels();
 			const geometries = new Set<T.BufferGeometry>(),
 				materials = new Set<T.Material>();
