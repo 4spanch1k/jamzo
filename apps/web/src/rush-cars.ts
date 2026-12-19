@@ -93,18 +93,18 @@ function paint(color: number, striped: boolean) {
 	return enamel;
 }
 
-function coupeBatches(scene: T.Object3D) {
+export function coupeBatches(scene: T.Object3D) {
 	scene.updateMatrixWorld(true);
 	const parts = new Map<
 		string,
-		{ geometry: T.BufferGeometry[]; material: T.Material }
+		{ geometry: T.BufferGeometry[]; material: T.Material; wheel: boolean }
 	>();
 	const matrix = new T.Matrix4();
 	scene.traverse((object) => {
 		if (!(object instanceof T.Mesh) || Array.isArray(object.material)) return;
 		const source = object.material.name;
 		const wheel = /^wheel_[fr][lr]_/.test(object.name);
-		const key = (wheel ? "wheel:" : "body:") + source;
+		const key = source;
 		let batch = parts.get(key);
 		if (!batch) {
 			let material: T.Material;
@@ -129,7 +129,7 @@ function coupeBatches(scene: T.Object3D) {
 				material = object.material.clone();
 				material.side = T.FrontSide;
 			}
-			batch = { geometry: [], material };
+			batch = { geometry: [], material, wheel: false };
 			parts.set(key, batch);
 		}
 		const geometry = object.geometry.clone();
@@ -165,23 +165,34 @@ function coupeBatches(scene: T.Object3D) {
 			geometry.scale(1, 0.84, 0.84);
 			geometry.translate(object.name[7] === "l" ? -0.145 : 0.145, 0, axleZ);
 		}
-		// One draw per material per car, regardless of how many authored details share it.
+		// Mixed trim/wheel materials keep one draw: tag only the vertices that follow
+		// the unsprung axles. A single byte avoids four extra draws per car.
+		batch.wheel ||= wheel;
+		geometry.setAttribute(
+			"rushWheel",
+			new T.Uint8BufferAttribute(
+				new Uint8Array(geometry.getAttribute("position").count).fill(
+					wheel ? 1 : 0,
+				),
+				1,
+			),
+		);
 		batch.geometry.push(geometry);
 	});
 
 	const batches: CoupeBatch[] = [];
-	for (const [key, { geometry, material }] of parts) {
-		const [kind, source] = key.split(":");
+	for (const [source, { geometry, material, wheel }] of parts) {
 		const combined = mergeGeometries(geometry);
 		for (const part of geometry) part.dispose();
 		if (!combined) {
 			material.dispose();
 			continue;
 		}
+		if (!wheel) combined.deleteAttribute("rushWheel");
 		combined.computeBoundingSphere();
 		batches.push({
 			source,
-			wheel: kind === "wheel",
+			wheel,
 			geometry: combined,
 			material,
 		});

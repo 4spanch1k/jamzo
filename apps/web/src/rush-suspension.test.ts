@@ -3,6 +3,12 @@ import { createSuspension, roadContact } from "./rush-suspension";
 
 const driver = { distance: 190, x: 0, sideSpeed: 0, velocity: 16 };
 describe("presentation suspension", () => {
+	it("continues to take load on a slow renderer instead of resetting normal driving", () => {
+		const solve = createSuspension();
+		solve(driver, 0, 0);
+		const p = solve({ ...driver, distance: 197, velocity: 20 }, 0.32, 0);
+		expect(p.pitch).toBeGreaterThan(0.025);
+	});
 	it("lifts the nose on acceleration, dives on braking and settles when the load is removed", () => {
 		const solve = createSuspension();
 		let p = solve(driver, 0, 0);

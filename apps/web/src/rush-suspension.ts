@@ -82,8 +82,9 @@ export function createSuspension() {
 		if (
 			lastTime < 0 ||
 			dt < 0 ||
-			dt > 0.25 ||
-			Math.abs(s - previousDistance) > 12
+			dt > 0.85 ||
+			Math.abs(s - previousDistance) >
+				Math.max(12, dt * Math.max(speed, velocity) * 1.6 + 1)
 		) {
 			heave.p = height;
 			pitch.p = groundPitch;

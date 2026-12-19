@@ -908,6 +908,8 @@ export function Circuit({
 					const p = v.solve(driver, now * .001, v.car.rotation.y);
 					v.chassis.position.y = p.heave;
 					v.chassis.rotation.set(p.pitch, 0, p.roll, "YXZ");
+					v.chassis.updateMatrix();
+					v.inputs.chassis.setFromMatrix4(v.chassis.matrix);
 					v.inputs.wheelAngle.set(p.spin, p.steer);
 					v.inputs.contacts.set(p.fl, p.fr, p.rl, p.rr);
 					v.inputs.attitude.set(p.pitch, p.roll, p.heave, r.seconds * 17 % (Math.PI * 2));
