@@ -1,5 +1,6 @@
 import { rushDiagnosticEnabled } from "./rush-diagnostics";
 import * as T from "three";
+import { cityBatches, prepareWindowLod } from "./rush-city-lod";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 
 type Place = (
@@ -52,6 +53,7 @@ export function addRushHeroCity(
 	redraw: (castersChanged: boolean) => void,
 ) {
 	let cancelled = false;
+	const batches = cityBatches();
 	new GLTFLoader().load(
 		"/rush-art/hero-city.glb",
 		({ scene: source }) => {
@@ -162,6 +164,11 @@ export function addRushHeroCity(
 					}
 					batch.computeBoundingSphere();
 					scene.add(batch);
+					if (!shopGlass) {
+						const windowLod = original.name === "Glazed ceramic and spandrel" &&
+							(model.name === "BronzeTerraces" || model.name === "BalconyHouse");
+						batches.add(batch, windowLod ? prepareWindowLod(batch.geometry) : undefined);
+					}
 				});
 			}
 			for (const material of materials) material.dispose();
@@ -173,7 +180,5 @@ export function addRushHeroCity(
 				console.warn("Almaty Rush: hero city could not load", error);
 		},
 	);
-	return () => {
-		cancelled = true;
-	};
+	return { update: batches.frame, dispose: () => { cancelled = true; } };
 }

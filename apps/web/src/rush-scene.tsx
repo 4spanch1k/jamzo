@@ -753,7 +753,7 @@ export function Circuit({
 		}
 		const districtLight = installDistrictLight(scene, gl);
 		const updatePromenade = addRushPromenade(scene, place);
-		const stopHeroCity = addRushHeroCity(scene, place, (castersChanged) => {
+		const heroCity = addRushHeroCity(scene, place, (castersChanged) => {
 			if (!disposed) {
 				if (castersChanged) districtLight.assetsChanged();
 				needsDraw = true;
@@ -963,6 +963,7 @@ export function Circuit({
 					motionPreference.matches,
 				);
 				updatePromenade(camera.position, r.seconds);
+				heroCity.update(camera, gl.domElement.height, gl.shadowMap.enabled && gl.shadowMap.needsUpdate);
 				gl.render(scene, camera);
 				for (let i = 0; i < cars.length; i++) {
 					const mark = markers[i],
@@ -996,7 +997,7 @@ export function Circuit({
 			watcher.disconnect();
 			node.removeChild(gl.domElement);
 			node.removeChild(markerLayer);
-			stopHeroCity();
+			heroCity.dispose();
 			districtLight.dispose();
 			stopCarModels();
 			const geometries = new Set<T.BufferGeometry>(),
