@@ -136,6 +136,7 @@ test("FPS uses elapsed time; unavailable GPU does not become zero; sweeps repeat
 	}));
 	const s = summary(samples);
 	assert.equal(s.fps, 50);
+	assert.equal(s.stdMs, 10);
 	assert.equal(s.gpu, null);
 	assert.equal(s.gpuSamples, 0);
 	assert.deepEqual(ordered(features, 5), ordered(features, 5));
