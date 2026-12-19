@@ -171,7 +171,7 @@ function ribbon(
 		for (const side of [left, right]) {
 			place(cursor, m, side, height);
 			points.push(cursor.position.x, cursor.position.y, cursor.position.z);
-			uv.push((side - left) / 5, (m - start) / 5);
+			uv.push((side - left) / 5, m / 5);
 		}
 		if (i < segments)
 			index.push(2 * i, 2 * i + 1, 2 * i + 2, 2 * i + 1, 2 * i + 3, 2 * i + 2);

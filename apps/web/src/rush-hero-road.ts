@@ -19,6 +19,7 @@ export function heroRoad(
 	const atlas = (file: string) => {
 		const texture = loader.load(`/rush-art/${file}.webp`, redraw);
 		texture.repeat.set(5 / 14.4, 5 / (roadEnd - roadStart));
+		texture.offset.y = -roadStart / (roadEnd - roadStart);
 		texture.anisotropy = 4;
 		return texture;
 	};
@@ -50,8 +51,10 @@ export function heroRoad(
 				reflectedLight.directDiffuse *= bake.r;
 				reflectedLight.directSpecular *= bake.r;
 				radiance += vec3(0.18, 0.205, 0.29);
-				vec3 street = bake.g * vec3(0.31, 0.125, 0.043) + bake.b * vec3(0.135, 0.062, 0.29);
-				radiance += street * 2.0;
+				vec3 street = bake.g * vec3(0.46, 0.20, 0.075) + bake.b * vec3(0.32, 0.105, 0.70);
+				radiance += street * 3.0;
+				float grazing = 1.0 - saturate(dot(geometryViewDir, geometryNormal));
+				reflectedLight.directSpecular += street * (0.04 + 0.36 * grazing * grazing) * (1.1 - roughnessFactor);
 				irradiance += street;
 			`,
 			);
