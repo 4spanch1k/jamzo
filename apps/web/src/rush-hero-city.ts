@@ -73,7 +73,7 @@ export function addRushHeroCity(
 			};
 			const vegetation = rushDiagnosticEnabled("vegetation");
 			const buildings = rushDiagnosticEnabled("buildings");
-			const foliage = !cancelled && vegetation ? loadMap("/rush-art/hero-elm-sprays.webp", true) : null;
+			const foliage = !cancelled && vegetation ? loadMap("/rush-art/elm-recovered.webp", true) : null;
 			// Existing original retail photograph is used *inside* selected
 			// rooms, behind GLB stock, handrails, mullions and clear glass.
 			const retail = !cancelled && buildings ? loadMap("/rush-art/dusk-glass.webp") : null;
