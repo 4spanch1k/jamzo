@@ -213,7 +213,7 @@ function plumeGeometry() {
 			[0.37, 0, 0.338, 2.18, 6.24, 0.49, 1],
 			[0, 0.24, 0.338, 2.18, 6.24, 0.49, 1],
 			// A wider dim streak on the asphalt, in the same draw as the two jets.
-			[0.98, 0, 0.025, 2.1, 6.52, 0.79, 0.22],
+			[1.10, 0, 0.025, 2.1, 6.52, 0.83, 0.22],
 		]) {
 			const base = positions.length / 3;
 			positions.push(
@@ -377,7 +377,7 @@ export function installRushCarModels(
 						depthWrite: false,
 						toneMapped: false,
 					});
-					exhaustOptics(nitro, inputs);
+					exhaustOptics(nitro, inputs, i);
 					materials.add(teamEnamel);
 					materials.add(nitro);
 					lampSpecular(teamEnamel, inputs);

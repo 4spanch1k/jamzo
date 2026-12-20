@@ -82,7 +82,7 @@ export function lampSpecular(
 				vec3 l=lightDelta*inversesqrt(d2);
 				float nh=max(0.,dot(wN,normalize(l+wV)));
 				float ndl=max(0.,dot(wN,l));
-				reflectedLight.directSpecular+=vec3(1.,.69,.42)*(1.8*pow(nh,115.)+.10*pow(nh,12.))*ndl*(100./(d2+4.));
+				reflectedLight.directSpecular+=vec3(1.,.69,.42)*(1.28*pow(nh,108.)+.35*pow(nh,28.)+.09*pow(nh,8.))*ndl*(100./(d2+4.));
 			}`,
 			);
 	};
@@ -91,17 +91,25 @@ export function lampSpecular(
 
 // Engine cores stay bolted to the sprung exhausts. The dim road spill uses the
 // same draw but remains on the unsprung deck plane, even under heavy acceleration.
-export function exhaustOptics(material: T.MeshBasicMaterial, input: Inputs) {
+export function exhaustOptics(material: T.MeshBasicMaterial, input: Inputs, team: number) {
+	// Length, shock-cell count and spread distinguish the four existing team tints.
+	const signature = [
+		new T.Vector3(1.12, 31, .94), new T.Vector3(1.02, 23, 1.08),
+		new T.Vector3(.94, 26, 1.15), new T.Vector3(1.06, 35, 1.01),
+	][team];
 	material.onBeforeCompile = (shader) => {
 		shader.uniforms.uRushAttitude = { value: input.attitude };
+		shader.uniforms.uJetShape = { value: signature };
 		shader.vertexShader = shader.vertexShader
 			.replace(
 				"#include <common>",
-				"#include <common>\nuniform vec4 uRushAttitude;",
+				"#include <common>\nuniform vec4 uRushAttitude; uniform vec3 uJetShape;",
 			)
 			.replace(
 				"#include <begin_vertex>",
 				`#include <begin_vertex>
+		transformed.z += max(0.,position.z-2.18)*(uJetShape.x-1.);
+		transformed.x += sign(position.x)*max(0.,position.z-2.18)*.12*(uJetShape.z-1.);
 		if(color.r>.25){
 			float c=cos(uRushAttitude.y),s=sin(uRushAttitude.y);
 			transformed.xy=mat2(c,s,-s,c)*transformed.xy;
@@ -114,15 +122,27 @@ export function exhaustOptics(material: T.MeshBasicMaterial, input: Inputs) {
 		shader.fragmentShader = shader.fragmentShader
 			.replace(
 				"#include <common>",
-				"#include <common>\nuniform vec4 uRushAttitude;",
+				"#include <common>\nuniform vec4 uRushAttitude; uniform vec3 uJetShape;",
 			)
 			.replace(
 				"#include <color_fragment>",
 				`#include <color_fragment>
 		float axis=abs(vMapUv.x*2.-1.), plume=vMapUv.y;
-		float bands=.76+.24*cos(plume*32.-uRushAttitude.w);
+		float phase=uRushAttitude.w;
+		float bands=.80+.20*cos(plume*uJetShape.y-phase);
 		float hot=(1.-smoothstep(.04,.59,axis))*(1.-smoothstep(.03,.61,plume))*bands;
-		diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.72,.96,1.),hot*step(.25,vColor.r)*.90);
+		if(vColor.r>.25){
+			vec3 teamCore=mix(normalize(diffuse),vec3(.88,.99,1.),.64);
+			diffuseColor.rgb=mix(diffuseColor.rgb,teamCore,hot*.90);
+			diffuseColor.a*=.90+.10*bands;
+		}else{
+			// The recovered plume is sharp on exhaust but dry asphalt returns a
+			// broad, broken, grazing lobe, not another image of a flame.
+			float wash=pow(1.-min(axis*axis,1.),3.)*pow(1.-plume,1.65)*smoothstep(0.,.085,plume);
+			float grain=.88+.12*cos(52.*vMapUv.x+11.*plume)*cos(18.*plume);
+			diffuseColor.rgb=diffuse;
+			diffuseColor.a=(.22*diffuseColor.a+.32*wash*grain)*opacity;
+		}
 		`,
 			);
 	};
