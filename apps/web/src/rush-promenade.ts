@@ -141,6 +141,13 @@ function promenadePrototype(variant: number, vegetation: boolean) {
 		for (let k = 0; k < 3; k++)
 			base.add(oval, [-0.60 + k * 0.62, 0.47, z], [0.48, 0.066, 0.35], 0x514739);
 
+		// Low sage and yarrow flowering at the public-facing edge of the bed.
+		for(let j=0;j<8;j++){
+			const x=-.84+.24*j, z0=z+.54-.12*Math.sin(2*j+.4),h=.55+.045*(j%3);
+			const c=(j+variant)%3===0?0xedc76e:0xb0a3c2;
+			base.triangle([x-.039,h,z0],[x+.042,h+.008,z0],[x+.009,h+.11,z0+.02],c,0);
+			base.triangle([x,h,z0+.03],[x-.01,h+.105,z0],[x+.018,h,z0-.038],c,0);
+		}
 	}
 	// The authored walkers replace the old stick-figure crowd at both LODs.
 	const far = new Sculpt();
