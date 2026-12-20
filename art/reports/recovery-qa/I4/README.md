@@ -1,0 +1,7 @@
+# Fourth visual checkpoint (not a hardware performance claim)
+
+Renderer under test: local integration `ec09f87797bb6630daa805d44f3e431141381086`. See gallery.json for the actual Chromium 158 / ANGLE SwiftShader renderer, per-pose SHA-256, native WebGL buffer, position of every racer and exact camera matrices. All 13 original PNGs at full 1920×1080 are in the owner's two **Almaty-Rush-I4-native** ZIPs; the JPEGs in Git are contact sheets, never used in the comparison assertions.
+
+All 13 views passed raw frame PNG + matrix matching versus the original `a782981` scene. Camera and physics were not adjusted to make the art look more similar. The player crosses 240 m at the last driving pose. Views 11–13 are labelled inspection lenses. On the 39.394878 m boost pose, a large dark luminaire from I2/I3 no longer clips the camera. Actual measured pixel fractions, before and after, are in luminaire-crop.json. Reversing the camera now gives a different sky/city, not a fixed wallpaper. The snow ridge, distinct tower and hill, warm storefront details and true striding figures read more clearly than at baseline.
+
+The target is still more visually dense: tree canopy and tall streetside blocks are sparser here, much of the middle city is an image layer, the architecture is more rectilinear, the tower antenna can leave the starting frame, and light on the vehicles and asphalt is softer/less saturated than in the reference. There is no claim of photorealistic parity; these are reproducible frames from the game, not concept images.

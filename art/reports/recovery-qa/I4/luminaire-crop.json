@@ -1,0 +1,31 @@
+{
+  "roi": [
+    1300,
+    0,
+    1750,
+    90
+  ],
+  "metres": 39.39487769934956,
+  "stats": {
+    "baseline": {
+      "blackFraction": 0.0,
+      "whiteFraction": 0.002839506172839506
+    },
+    "I1": {
+      "blackFraction": 0.0,
+      "whiteFraction": 0.002839506172839506
+    },
+    "I2": {
+      "blackFraction": 0.5883950617283951,
+      "whiteFraction": 0.21138271604938272
+    },
+    "I3": {
+      "blackFraction": 0.5883950617283951,
+      "whiteFraction": 0.21138271604938272
+    },
+    "I4": {
+      "blackFraction": 0.0,
+      "whiteFraction": 0.002839506172839506
+    }
+  }
+}
