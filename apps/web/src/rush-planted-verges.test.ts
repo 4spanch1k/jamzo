@@ -44,3 +44,31 @@ it("retains elm bases down to the lower city without invading the drivable road"
 			min = Math.min(min, Math.hypot(p.x - a.getX(i), p.z - a.getZ(i)));
 	expect(min).toBeGreaterThan(7.4);
 });
+
+it("puts the two open shelters over existing benches, not lanes or planted troughs", async () => {
+	const { addRushPromenade } = await import("./rush-promenade");
+	const scene = new T.Scene();
+	addRushPromenade(scene, place, true);
+	const g = scene.getObjectByName("Two open tram shelters") as T.Group;
+	expect(g.children.length).toBe(1);
+	const mesh = g.children[0] as T.InstancedMesh;
+	expect(mesh.count).toBe(2);
+	mesh.geometry.computeBoundingBox();
+	for (const [i, site] of [1, 6].entries()) {
+		const [m, x] = promenadeSites[site],
+			ref = new T.Object3D();
+		place(ref, m, x, -0.45);
+		if (x > 0) ref.rotateY(Math.PI);
+		ref.updateMatrix();
+		const mat = new T.Matrix4();
+		mesh.getMatrixAt(i, mat);
+		mat.elements.forEach((v, k) =>
+			expect(v).toBeCloseTo(ref.matrix.elements[k], 4),
+		);
+		const b = mesh.geometry.boundingBox as T.Box3;
+		expect(b.min.z).toBeGreaterThan(-1.74);
+		expect(b.max.z).toBeLessThan(1.76);
+		expect(b.max.x).toBeLessThan(0.4);
+		expect(b.min.y).toBeCloseTo(0.015, 3);
+	}
+});
