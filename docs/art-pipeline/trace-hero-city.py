@@ -57,8 +57,27 @@ for name, px, py, pz, yaw, scale in locations:
                 and mesh.materials[tri.material_index].name == "Elm leaf sprays"
             ):
                 uv = mesh.uv_layers.active.data
-                leaf_uv[len(triangles)] = [Vector((*uv[l].uv, 0)) for l in tri.loops]
+                leaf_uv[len(triangles)] = ([Vector((*uv[l].uv, 0)) for l in tri.loops], alpha, 0.35)
             triangles.append(ids)
+
+if (stage / "grove.json").is_file():
+    grove = json.loads((stage / "grove.json").read_text())
+    for mesh in grove:
+        points = np.asarray(mesh["positions"]).reshape(-1, 3)
+        uv = np.asarray(mesh["uv"]).reshape(-1, 2)
+        indices = np.asarray(mesh["indices"]).reshape(-1, 3)
+        cutout = mesh["cutout"]
+        mask = np.load(stage / (Path(cutout).stem + ".npy")) if cutout else None
+        for transform in mesh["transforms"]:
+            trans = np.asarray(transform).reshape(4, 4).T
+            base = len(vertices)
+            vertices.extend(points @ trans[:3, :3].T + trans[:3, 3])
+            for face in indices:
+                if mask is not None:
+                    leaf_uv[len(triangles)] = ([Vector((*uv[k], 0)) for k in face], mask, mesh["threshold"])
+                diffuse.append([0.22, 0.29, 0.10] if cutout else [0.16, 0.10, 0.07])
+                triangles.append(tuple(base + face))
+    print(f"Supplemental static casters: {sum(len(m['transforms']) for m in grove)} full-detail grove instances.")
 
 tree = BVHTree.FromPolygons(vertices, triangles, all_triangles=True)
 surface = np.load(stage / "samples.npy")
@@ -78,22 +97,27 @@ def first_hit(point, direction, reach=200):
         if index not in leaf_uv:
             return hit, normal, index
         a, b, c = (Vector(vertices[k]) for k in triangles[index])
-        uv = barycentric_transform(hit, a, b, c, *leaf_uv[index])
-        ix = int(np.clip(uv.x * (alpha.shape[1] - 1), 0, alpha.shape[1] - 1))
-        iy = int(np.clip((1 - uv.y) * (alpha.shape[0] - 1), 0, alpha.shape[0] - 1))
-        if alpha[iy, ix] >= 255 * 0.35:
+        uvs, mask, threshold = leaf_uv[index]
+        uv = barycentric_transform(hit, a, b, c, *uvs)
+        ix = int(np.clip(uv.x * (mask.shape[1] - 1), 0, mask.shape[1] - 1))
+        iy = int(np.clip((1 - uv.y) * (mask.shape[0] - 1), 0, mask.shape[0] - 1))
+        if mask[iy, ix] >= 255 * threshold:
             return hit, normal, index
         origin = hit + direction * 0.005
 
 
-blocked = np.fromiter(
-    (first_hit(p, sun) is not None for p in surface.reshape(-1, 3)),
-    count=surface.shape[0] * surface.shape[1],
-    dtype=bool,
-)
-np.save(stage / "occlusion.npy", blocked.reshape(surface.shape[:2]))
+def sun_blocker(point):
+    hit = first_hit(point, sun)
+    return 0 if hit is None else 2 if hit[2] in leaf_uv else 1
+
+blocker = np.fromiter(
+    (sun_blocker(p) for p in surface.reshape(-1, 3)),
+    count=surface.shape[0] * surface.shape[1], dtype=np.uint8,
+).reshape(surface.shape[:2])
+np.save(stage / "occlusion.npy", blocker != 0)
+np.save(stage / "canopy-sun.npy", blocker == 2)
 print(
-    f"Shadow casters: {len(locations)} placed models, {len(triangles)} triangles; {len(blocked)} sun rays."
+    f"Shadow casters: {len(locations)} placed models, {len(triangles)} triangles; {blocker.size} sun rays."
 )
 
 # Low-frequency sky occlusion / one diffuse bounce. At ~0.9 m spacing we sample
