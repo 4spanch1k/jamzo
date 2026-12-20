@@ -6,7 +6,10 @@ import type { Race } from "../../../games/almaty-rush/src/race";
 
 type Place = (o: T.Object3D, m: number, x: number, y: number) => void;
 export type EvidenceView =
-	"gameplay" | "inspection-car" | "inspection-architecture";
+	| "gameplay"
+	| "inspection-car"
+	| "inspection-architecture"
+	| "inspection-reverse";
 export interface FrameFacts {
 	view: EvidenceView;
 	drawingBuffer: number[];
@@ -18,6 +21,10 @@ export interface FrameFacts {
 	turbo: number;
 	fov: number;
 	renderedFrame: number;
+	cameraWorld: number[];
+	vehicleWorld: number[];
+	playerX: number;
+	rivalDistances: number[];
 	calls: number;
 	triangles: number;
 	textureCount: number;
@@ -42,6 +49,7 @@ export function observeEvidenceFrame(
 ) {
 	let view: EvidenceView = "gameplay";
 	let usedFov = camera.fov;
+	let usedCamera = camera;
 	window.jamzoEvidence = {
 		textureInventory: () => textureInventory(scene),
 		read() {
@@ -58,6 +66,10 @@ export function observeEvidenceFrame(
 				seconds: race.seconds,
 				turbo: race.turbo,
 				fov: usedFov,
+				cameraWorld: usedCamera.matrixWorld.toArray(),
+				vehicleWorld: vehicle.matrixWorld.toArray(),
+				playerX: race.x,
+				rivalDistances: race.rivals.map((r) => r.distance),
 				renderedFrame: renderer.info.render.frame,
 				calls: renderer.info.render.calls,
 				triangles: renderer.info.render.triangles,
@@ -69,6 +81,7 @@ export function observeEvidenceFrame(
 			view = next;
 			if (next === "gameplay") {
 				usedFov = camera.fov;
+				usedCamera = camera;
 				renderer.render(scene, camera);
 				return;
 			}
@@ -84,6 +97,12 @@ export function observeEvidenceFrame(
 				target.position.copy(where);
 				target.position.y += 0.68;
 				lens.fov = 32;
+			} else if (next === "inspection-reverse") {
+				eye.position.copy(camera.position);
+				target.position.copy(camera.getWorldDirection(new T.Vector3()));
+				target.position
+					.set(-target.position.x, target.position.y, -target.position.z)
+					.add(eye.position);
 			} else {
 				place(eye, 9, -5.8, 3.25);
 				place(target, 30, 18.2, 2.7);
@@ -93,6 +112,7 @@ export function observeEvidenceFrame(
 			lens.lookAt(target.position);
 			lens.updateProjectionMatrix();
 			usedFov = lens.fov;
+			usedCamera = lens;
 			renderer.render(scene, lens);
 		},
 	};
