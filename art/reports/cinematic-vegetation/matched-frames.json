@@ -1,0 +1,94 @@
+{
+  "scenario": "Native WebGL 1920\u00d71080, same clock, inputs, states and gameplay camera. Each PNG capture checks drawingBuffer, CSS, canvas, DPR=1, frozen state, pixel dimensions. Pair previews downsampled. Final branch later screenshot timed out; only completed poses are listed for that pass. Not frame timing.",
+  "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+  "baseline_sha": "9b58b6883d159363a012695b4e3ce337fb38d8cf",
+  "first_sha": "4e958a8261bead35a4958c9244777484312d9658",
+  "final_sha": "1bbc25b2779030ad58440a81a579864b6638b461",
+  "baseline_errors": [],
+  "first_errors": [],
+  "final_capture_failure": "Page.captureScreenshot failed after three passing frames. The time/angle samples for the final bend are to be taken from the integrated QA pass.",
+  "samples": {
+    "01-grid": {
+      "baseline": {
+        "metres": 8.050000000000004,
+        "calls": 114,
+        "triangles": 85166,
+        "PNG_SHA256": "1bcbbfc66f60eccafef25f54402bf856fbcbbe2f34168fac0f50f021117a10ad"
+      },
+      "first": {
+        "metres": 8.050000000000004,
+        "calls": 116,
+        "triangles": 87862,
+        "PNG_SHA256": "d9df9f1d585b01a0194fb7f5016732ed24ad15c3353fb4aeda6dfbdc4fef445d"
+      },
+      "final": {
+        "metres": 8.05,
+        "calls": 116,
+        "triangles": 86774,
+        "PNG_SHA256": "bce296265a8367192485f1c81098664f5adfcf89f4e415d96338d6b1a0304a57"
+      }
+    },
+    "02-retail-straight": {
+      "baseline": {
+        "metres": 26.496671189938755,
+        "calls": 112,
+        "triangles": 83224,
+        "PNG_SHA256": "c730a0d87a859d93be857386842fc595a3dcfcecc0b87732805fb7a92eb33709"
+      },
+      "first": {
+        "metres": 26.496671189938755,
+        "calls": 114,
+        "triangles": 85260,
+        "PNG_SHA256": "e40015ba48e60fe6e5e53942b7ad3ccab5ed020d5287a141fa070cdee9a516fe"
+      },
+      "final": {
+        "metres": 26.497,
+        "calls": 114,
+        "triangles": 84572,
+        "PNG_SHA256": "29c09b54bd1449829233131d66aeddd38fa47f037d672969a1ac58913edfb722"
+      }
+    },
+    "09-return-straight": {
+      "baseline": {
+        "metres": 202.77674625738894,
+        "calls": 97,
+        "triangles": 60700,
+        "PNG_SHA256": "2a241db7785f2aa0f28401a95a7b354f2e43aaa29a2480e14fb35dec2765bf7e"
+      },
+      "first": {
+        "metres": 202.77674625738894,
+        "calls": 99,
+        "triangles": 63304,
+        "PNG_SHA256": "0a3b052f827179dbb843cdeee94343f09d2a73ddebc988533fe74abf9d5d8323"
+      }
+    },
+    "15-bend-7.55s": {
+      "baseline": {
+        "metres": 214.24757959072224,
+        "calls": 107,
+        "triangles": 72464,
+        "PNG_SHA256": "eff1c8854320e108a81daea25596589d5cf6b4d62c248bb02654ea7d59773eae"
+      },
+      "first": {
+        "metres": 214.24757959072224,
+        "calls": 108,
+        "triangles": 73702,
+        "PNG_SHA256": "28540a2ec44a39de9e94f734d142eccc7172e9285261ac244864fd448786c749"
+      }
+    },
+    "16-bend-7.99s": {
+      "baseline": {
+        "metres": 227.3045240351667,
+        "calls": 114,
+        "triangles": 83696,
+        "PNG_SHA256": "319189ce7f32a28c97340f47a9c9df7f94280356ae229cd61d39274ab651b883"
+      },
+      "first": {
+        "metres": 227.3045240351667,
+        "calls": 116,
+        "triangles": 87148,
+        "PNG_SHA256": "61089ce1d8946aefe4b29bfc307831148e6bfb044c1386e0c154b9d51df73fbc"
+      }
+    }
+  }
+}

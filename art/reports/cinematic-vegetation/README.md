@@ -11,3 +11,11 @@ Branch baseline: 9b58b6883d159363a012695b4e3ce337fb38d8cf. No track, server, pho
 ## First visual review and correction
 
 The first native gameplay captures at the grid and 214.25 m confirmed useful silhouettes, but the foliage was too uniformly yellow-green and showed thin fins from grazing views. The second pass varied limb angles, darkened leeward masses and cooled the deep shade, added angle-sensitive cutouts, halved triangles per lobe from eight to four, and simplified small branch sides. Tiny sage and yarrow accents are restricted to the near planter LOD. The 1080p grid changes from 87,862 triangles in the first pass to 86,774, same 116 draw calls (baseline 85,166 / 114). Geometry counts describe a frozen pose, not GPU timing.
+
+### Evidence and scope
+
+[Final vs baseline: grid](01-grid-pair.webp) · [First pass vs baseline: 7.55 s](15-bend-7.55s-pair.webp) · [First pass vs baseline: 7.99 s](16-bend-7.99s-pair.webp). Baseline is always on the left. Both gameplay stills in each pair were rendered at true 1920×1080; only the side-by-side previews are resized. The original PNG SHA-256 digests and frozen submission counts are in [matched-frames.json](matched-frames.json).
+
+All 140 repository tests passed with the final code; lint/typecheck and both production builds completed. In the isolated second pass, three native frames were captured, including the grid and retail straight. The subsequent browser screenshot failed under concurrent software rendering. No second-pass bend image is mislabelled as complete. [Baseline](https://github.com/4spanch1k/jamzo/commit/9b58b6883d159363a012695b4e3ce337fb38d8cf) → [foliage integration](https://github.com/4spanch1k/jamzo/commit/4e958a8261bead35a4958c9244777484312d9658) → [visual correction](https://github.com/4spanch1k/jamzo/commit/1bbc25b2779030ad58440a81a579864b6638b461).
+
+Remaining: the nearest individual leaf clusters can still reveal their low-cost folded geometry at a grazing camera angle. The planting is not proof of photographic parity or target hardware FPS. The final complete lap and hardware-independent frame timings belong to integrated QA rather than the individual art branch.
