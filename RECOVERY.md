@@ -43,3 +43,14 @@ source PNGs stay outside the client build. Durable component galleries are under
 [art/reports](art/reports/); the production package, actual frames, four-checkpoint comparison and measured timing
 are summarized in the [final recovery report](art/reports/jamzo-recovery-final/README.md). Use the active review/QA branch for any missing artifacts, not
 an assumption that a temporary cloud path will be available after the turn.
+
+## Cinematic overhaul
+
+Frozen production baseline: [9b58b68](https://github.com/4spanch1k/jamzo/commit/9b58b6883d159363a012695b4e3ce337fb38d8cf).
+[Baseline transition audit and evidence](art/reports/cinematic/baseline.md).
+Six parallel protected work refs: `cinematic/almaty-skyline`,
+`cinematic/almaty-architecture`, `cinematic/almaty-lighting`,
+`cinematic/almaty-vegetation`, `cinematic/almaty-vfx`, `cinematic/almaty-qa`.
+The preceding recovery build's independent rerun passed all three browser
+scenarios, including decoded projector QR, four touch clients, reconnect with
+the original ID and four server scores.
