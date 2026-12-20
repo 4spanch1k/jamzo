@@ -12,3 +12,14 @@ Base: `25ed08a5`. Station is distance along the actual Almaty circuit in metres,
 - Decoded the old and new lossless RGBA lightmaps. **Zero** changed alpha (direct-sun visibility) texels out of 245,760; 55,446 RGB texels changed. Both boundary rows still match the wrap and return lightmap byte-for-byte, and surface, roughness and normal textures are unchanged. Encoded lightmap grew from 79,814 to 82,656 bytes (+2,842); dimensions, texture count and GPU texture footprint unchanged.
 - `pnpm check`: typecheck and both production builds passed, 127/127 tests. Existing Biome diagnostics unchanged. No gameplay or networking changes.
 - For a structural/foliage update: rebake against the integrated files with `python docs/art-pipeline/bake-hero-road.py`, then `python docs/art-pipeline/bake-hero-road.py --return-leg`; compare decoded wrap/return texels again. Do not change runtime shadow caching to compensate for a stale bake.
+
+## Native image review
+
+Iteration 1 exposed the dark stamped cap but nearly hid the two light sources at shallow angles. The final lenses show a small band of the diffuser beneath the lip instead of showing a featureless bright box. Removing one roof ring reduced the submitted geometry. The comparison captures use the **same real game state and lens** (time, coordinates, turbo, FOV, CSS, drawing buffer and DPR verified). The frozen Chromium/SwiftShader replay is not a measure of MacBook performance.
+
+| Native 1920×1080 view | Before | After |
+|---|---|---|
+| Opening, 8.050 m | [Image](lighting-recovery/01-grid-before.webp) | [Image](lighting-recovery/01-grid-after.webp) |
+| Arqa, fixed inspection lens | [Image](lighting-recovery/12-architecture-before.webp) | [Image](lighting-recovery/12-architecture-after.webp) |
+
+[Raw draw counters, original screenshot fingerprints, and all four sampled poses](lighting-recovery/native-comparison.json). In the four inspected poses, +1 call and +1,824 submitted triangles; no additional texture. Scene texture estimate remained 22,964,252 bytes (not actual VRAM). City density, sidewalks, leaf quality, skyline and vehicle VFX in these isolated lighting comparisons are deliberately still the previous assets. Team/vehicle readability was preserved. This lighting pass alone is not a photorealism or 60 FPS claim.
