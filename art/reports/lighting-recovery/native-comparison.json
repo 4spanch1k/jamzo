@@ -1,0 +1,121 @@
+{
+  "baseline": "25ed08a5b115f3f19ccfe9296be075a530276e96",
+  "baselineCaptureRevision": "c9f32ca31e945712306424975993cfe32e323810",
+  "after": "same tree as this evidence commit",
+  "browser": "158.0.8127.0",
+  "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+  "drawingBuffer": [
+    1920,
+    1080
+  ],
+  "css": [
+    1920,
+    1080
+  ],
+  "DPR": 1,
+  "mode": "frozen live game; not a speed benchmark",
+  "sceneTexturesBeforeAfter": {
+    "estimatedTexturePayloadBytes": 22964252,
+    "countedTextures": 21,
+    "unmeasuredTextures": 0,
+    "note": "Format \u00d7 dimensions for scene-referenced texture mips/faces. Includes reachable color shadow render-target texture, not depth/MSAA, buffers, swapchain, driver overhead, CSS panorama or actual device VRAM."
+  },
+  "captureErrors": [
+    [],
+    []
+  ],
+  "samples": {
+    "01-grid": {
+      "metres": 8.050000000000004,
+      "fov": 45,
+      "seconds": 0.3833333333333333,
+      "turbo": 0,
+      "view": "gameplay",
+      "callsBeforeAfter": [
+        107,
+        108
+      ],
+      "trianglesBeforeAfter": [
+        79006,
+        80830
+      ],
+      "textureCountBeforeAfter": [
+        22,
+        22
+      ],
+      "sourcePngSHA256BeforeAfter": [
+        "e12b359e9c209ae95215a9d4164fda387de0dc420c2e91f30ec4422507ff1c2c",
+        "9c7714ef74bab7b0b41c0b90c18ce15455b83e0500e5a6b24a3e3ca9f41fc3c2"
+      ]
+    },
+    "02-retail-straight": {
+      "metres": 26.496671189938755,
+      "fov": 49.54223762257069,
+      "seconds": 1.016666666666668,
+      "turbo": 1.3333333333333341,
+      "view": "gameplay",
+      "callsBeforeAfter": [
+        105,
+        106
+      ],
+      "trianglesBeforeAfter": [
+        79962,
+        81786
+      ],
+      "textureCountBeforeAfter": [
+        23,
+        23
+      ],
+      "sourcePngSHA256BeforeAfter": [
+        "054dd1935e1cb3d58f8275da0a56150e4eca8b5024639611f665c883aa46e34d",
+        "8605139b680d93aaa36a94ea9cf4dd925a8343e15d89f6711ff38b1364e340e3"
+      ]
+    },
+    "11-car": {
+      "metres": 26.496671189938755,
+      "fov": 32,
+      "seconds": 1.016666666666668,
+      "turbo": 1.3333333333333341,
+      "view": "inspection-car",
+      "callsBeforeAfter": [
+        103,
+        104
+      ],
+      "trianglesBeforeAfter": [
+        79838,
+        81662
+      ],
+      "textureCountBeforeAfter": [
+        23,
+        23
+      ],
+      "sourcePngSHA256BeforeAfter": [
+        "8b5088ca0679b74fb9cf3f7d1a4db3ce527afa78fe40ef6a20df860553adc494",
+        "3ab7346a1968fb775dd58cd36c060308cd0258c9da41d0fa1096b1b14d67b3dc"
+      ]
+    },
+    "12-architecture": {
+      "metres": 26.496671189938755,
+      "fov": 52,
+      "seconds": 1.016666666666668,
+      "turbo": 1.3333333333333341,
+      "view": "inspection-architecture",
+      "callsBeforeAfter": [
+        107,
+        108
+      ],
+      "trianglesBeforeAfter": [
+        80056,
+        81880
+      ],
+      "textureCountBeforeAfter": [
+        23,
+        23
+      ],
+      "sourcePngSHA256BeforeAfter": [
+        "2a505f105702e389269ab27e87921c85c903f1035e19cd473b8cefe081398ab0",
+        "68e83e2116d59c5da40f014caa8a3cd7d9dc0388f4abf50c1c0afc1e76bb9121"
+      ]
+    }
+  }
+}

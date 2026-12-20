@@ -515,7 +515,7 @@ function buildScenery(scene: T.Scene, redraw: () => void) {
 			);
 			heads.push(matrix(m, side * 6.89, 5.85, 0.48, 0.21, 0.31));
 			for (const bank of [-1, 1])
-				lenses.push(matrix(m, side * 6.89 + bank * 0.145, 5.752, 0.216, 0.028, 0.215));
+				lenses.push(matrix(m, side * 6.89 + bank * 0.162, 5.744, 0.267, 0.078, 0.42));
 			if (!hasBakedLamp(m)) pools.push(matrix(m, side * 5.12, 0.048, 4.8, 1, 8.8));
 		}
 	}
@@ -523,7 +523,7 @@ function buildScenery(scene: T.Scene, redraw: () => void) {
 	// One stamped aluminium head, two LED banks. No per-fixture point lights.
 	const housing = new T.LatheGeometry([
 		new T.Vector2(0, -0.42), new T.Vector2(0.83, -0.42),
-		new T.Vector2(1, -0.13), new T.Vector2(0.9, 0.27),
+		new T.Vector2(1, -0.10),
 		new T.Vector2(0.57, 0.48), new T.Vector2(0, 0.48),
 	], 8, Math.PI / 8);
 	instances(scene, housing, matte(0x464957), heads);
