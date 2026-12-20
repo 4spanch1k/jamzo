@@ -497,7 +497,8 @@ function buildScenery(scene: T.Scene, redraw: () => void) {
 	}
 
 	const poles: T.Matrix4[] = [],
-		bulbs: T.Matrix4[] = [],
+		heads: T.Matrix4[] = [],
+		lenses: T.Matrix4[] = [],
 		pools: T.Matrix4[] = [];
 	for (let m = 7; m < lapLength; m += 21) {
 		for (const side of [-1, 1]) {
@@ -505,12 +506,21 @@ function buildScenery(scene: T.Scene, redraw: () => void) {
 				matrix(m, side * 7.82, 3.05, 0.13, 6.1, 0.14),
 				matrix(m, side * 7.34, 5.95, 1.18, 0.12, 0.14),
 			);
-			bulbs.push(matrix(m, side * 6.89, 5.83, 0.48, 0.11, 0.3));
+			heads.push(matrix(m, side * 6.89, 5.85, 0.48, 0.21, 0.31));
+			for (const bank of [-1, 1])
+				lenses.push(matrix(m, side * 6.89 + bank * 0.145, 5.752, 0.216, 0.028, 0.215));
 			if (!hasBakedLamp(m)) pools.push(matrix(m, side * 5.12, 0.048, 4.8, 1, 8.8));
 		}
 	}
 	instances(scene, box, matte(0x635466), poles);
-	instances(scene, box, lantern, bulbs);
+	// One stamped aluminium head, two LED banks. No per-fixture point lights.
+	const housing = new T.LatheGeometry([
+		new T.Vector2(0, -0.42), new T.Vector2(0.83, -0.42),
+		new T.Vector2(1, -0.13), new T.Vector2(0.9, 0.27),
+		new T.Vector2(0.57, 0.48), new T.Vector2(0, 0.48),
+	], 8, Math.PI / 8);
+	instances(scene, housing, matte(0x464957), heads);
+	instances(scene, box, new T.MeshBasicMaterial({ color: new T.Color(2.35, 1.63, 0.91) }), lenses);
 	// Light projected onto the road without a per-lamp shadow or point-light pass.
 	const lightPatch = new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
 	const lightMap = canvasMap(48, 48, (ctx) => {

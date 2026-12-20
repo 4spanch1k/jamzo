@@ -17,10 +17,10 @@ export function installDistrictLight(
 ) {
 	const fill = new T.HemisphereLight();
 	const sun = new T.DirectionalLight();
-	const sky = new T.Color(0xfbdce7), duskSky = new T.Color(0xcbd4e9);
-	const ground = new T.Color(0x68709c), duskGround = new T.Color(0x716378);
-	const formerSun = new T.Color(0xffbd91), amber = new T.Color(0xffc68f);
-	const oldFog = new T.Color(0xae8c9b), duskFog = new T.Color(0xe5b19e);
+	const sky = new T.Color(0xfbdce7), duskSky = new T.Color(0xbecfed);
+	const ground = new T.Color(0x68709c), duskGround = new T.Color(0x686587);
+	const formerSun = new T.Color(0xffbd91), amber = new T.Color(0xffc58a);
+	const oldFog = new T.Color(0xae8c9b), duskFog = new T.Color(0xe5b69f);
 	// This fixed frustum fits the authored district, not the entire city panorama.
 	sun.target.position.set(8, 3, -26);
 	sun.castShadow = allowShadows;
@@ -52,9 +52,9 @@ export function installDistrictLight(
 				last = t;
 				fill.color.lerpColors(sky, duskSky, t);
 				fill.groundColor.lerpColors(ground, duskGround, t);
-				fill.intensity = 1.82 - t * 0.49;
+				fill.intensity = 1.82 - t * 0.53;
 				sun.color.lerpColors(formerSun, amber, t);
-				sun.intensity = 2.9 + t * 1.59;
+				sun.intensity = 2.9 + t * 1.68;
 				sun.position.set(41, 25 - 10 * t, -55).multiplyScalar(2).add(sun.target.position);
 				sun.shadow.intensity = 0.75 * t;
 				if (scene.fog instanceof T.FogExp2) {

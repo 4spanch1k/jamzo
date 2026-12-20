@@ -282,6 +282,21 @@ for lm in range(3, 240, 16):
 sky = indirect[:, :, 3, None] * np.array([0.42, 0.53, 0.74])
 bounce = indirect[:, :, :3] * np.array([1.43, 0.78, 0.46])
 pools = warm[:, :, None] * [0.85, 0.34, 0.095] + cool[:, :, None] * [0.38, 0.12, 0.93]
+# Broad, low-energy shopfront bounce and sharper violet spill under the actual
+# LED plates. Bake at their road station, not in camera space. The accepted
+# direct-visibility channel and both stitch aprons must remain untouched.
+if not args.return_leg and not args.fixtures_only:
+    for name, station, offset, _, _, scale in sites:
+        if name not in {"ArbatArcade", "ArqaAtrium"}:
+            continue
+        side = np.sign(offset)
+        shoulder = np.exp(-((7.2 - side * u) / 2.95) ** 2)
+        along_front = np.exp(-((M - station) / (7.5 * scale)) ** 4)
+        pools += (shoulder * along_front)[:, :, None] * [0.46, 0.19, 0.05]
+    rail_spill = np.exp(-((np.abs(u) - 6.73) / 0.60) ** 2) * cool
+    # Leave the existing edge pixels and mirror apron unchanged at both joins.
+    apron = np.clip(np.minimum(M - START, END - M) - 1.0, 0, 1)
+    pools += (rail_spill * apron)[:, :, None] * [0.20, 0.05, 0.39]
 packed = np.sqrt(np.clip((sky + bounce + pools) / 2, 0, 1))
 light = np.dstack([byte(packed * 255), byte(light_sun * 255)])
 join_edges(light, "-light")
