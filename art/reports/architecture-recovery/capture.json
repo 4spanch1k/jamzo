@@ -1,0 +1,116 @@
+{
+  "before": {
+    "race": {
+      "camera": [
+        -0.09270030763058545,
+        5.320876205738228,
+        8.602548019913518
+      ],
+      "pose": 16.195833333333344,
+      "buffer": [
+        1920,
+        1080
+      ],
+      "calls": 107,
+      "triangles": 82729,
+      "loaded": true,
+      "errors": [],
+      "failed": [],
+      "sourcePngSHA256": "63a4fae24f1dc570ed23715fd1cd26878258cc92d6f97cccb89408b9c1fb30d6"
+    },
+    "street": {
+      "camera": [
+        6.350602894989571,
+        2.4894702176715198,
+        -4.037916460391607
+      ],
+      "pose": 16.195833333333344,
+      "buffer": [
+        1920,
+        1080
+      ],
+      "calls": 67,
+      "triangles": 50175,
+      "loaded": true,
+      "errors": [],
+      "failed": [],
+      "sourcePngSHA256": "5ff696705493f1c6f808d79cb315860b76e58d3706512da63cf414e396b87357"
+    }
+  },
+  "after": {
+    "race": {
+      "camera": [
+        -0.09270030763058545,
+        5.320876205738228,
+        8.602548019913518
+      ],
+      "pose": 16.195833333333344,
+      "buffer": [
+        1920,
+        1080
+      ],
+      "calls": 107,
+      "triangles": 83991,
+      "loaded": true,
+      "errors": [],
+      "failed": [],
+      "sourcePngSHA256": "d9b8325fe524bddc7b178d71fdfa94e96ae686d7c4f275587abac7f40400200e"
+    },
+    "street": {
+      "camera": [
+        6.350602894989571,
+        2.4894702176715198,
+        -4.037916460391607
+      ],
+      "pose": 16.195833333333344,
+      "buffer": [
+        1920,
+        1080
+      ],
+      "calls": 67,
+      "triangles": 51229,
+      "loaded": true,
+      "errors": [],
+      "failed": [],
+      "sourcePngSHA256": "b041366cd98e72ee6df628545d7769ea3a4bd1f7b735efe906d88d63c9247e9c"
+    }
+  },
+  "refined": {
+    "race": {
+      "camera": [
+        -0.09270030763058545,
+        5.320876205738228,
+        8.602548019913518
+      ],
+      "pose": 16.195833333333344,
+      "buffer": [
+        1920,
+        1080
+      ],
+      "calls": 107,
+      "triangles": 84531,
+      "loaded": true,
+      "errors": [],
+      "failed": [],
+      "sourcePngSHA256": "8bf5063340d29242437f33e37d1d0cabc8ecf43e42e7a5a1b11bce95b5ede9e8"
+    },
+    "street": {
+      "camera": [
+        6.350602894989571,
+        2.4894702176715198,
+        -4.037916460391607
+      ],
+      "pose": 16.195833333333344,
+      "buffer": [
+        1920,
+        1080
+      ],
+      "calls": 67,
+      "triangles": 51663,
+      "loaded": true,
+      "errors": [],
+      "failed": [],
+      "sourcePngSHA256": "8bcea75d5bfba4eb6983834a8d7edb6ab9a9cb382f02d301c077cb826c989e29"
+    }
+  }
+}
