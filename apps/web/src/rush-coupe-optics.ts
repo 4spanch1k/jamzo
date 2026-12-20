@@ -82,7 +82,7 @@ export function lampSpecular(
 				vec3 l=lightDelta*inversesqrt(d2);
 				float nh=max(0.,dot(wN,normalize(l+wV)));
 				float ndl=max(0.,dot(wN,l));
-				reflectedLight.directSpecular+=vec3(1.,.69,.42)*(1.28*pow(nh,108.)+.35*pow(nh,28.)+.09*pow(nh,8.))*ndl*(100./(d2+4.));
+				reflectedLight.directSpecular+=vec3(1.,.69,.42)*(1.32*pow(nh,104.)+.29*pow(nh,17.))*ndl*(100./(d2+4.));
 			}`,
 			);
 	};
@@ -130,9 +130,9 @@ export function exhaustOptics(material: T.MeshBasicMaterial, input: Inputs, team
 		float axis=abs(vMapUv.x*2.-1.), plume=vMapUv.y;
 		float phase=uRushAttitude.w;
 		float bands=.80+.20*cos(plume*uJetShape.y-phase);
-		float hot=(1.-smoothstep(.04,.59,axis))*(1.-smoothstep(.03,.61,plume))*bands;
+		float hot=(1.-smoothstep(.04,.59,axis))*(1.-smoothstep(.015,.36,plume))*bands;
 		if(vColor.r>.25){
-			vec3 teamCore=mix(normalize(diffuse),vec3(.88,.99,1.),.64);
+			vec3 teamCore=mix(normalize(diffuse),vec3(.88,.99,1.),.52);
 			diffuseColor.rgb=mix(diffuseColor.rgb,teamCore,hot*.90);
 			diffuseColor.a*=.90+.10*bands;
 		}else{

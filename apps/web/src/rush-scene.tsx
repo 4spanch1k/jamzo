@@ -10,6 +10,7 @@ import { cameraFov, createRaceCamera } from "./rush-camera";
 import { renderQuality } from "./rush-render-quality";
 import { useEffect, useRef } from "react";
 import * as T from "three";
+import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { DDSLoader } from "three/addons/loaders/DDSLoader.js";
 import { coupeInputs } from "./rush-coupe-optics";
 import { createSuspension } from "./rush-suspension";
@@ -643,9 +644,9 @@ function buildScenery(scene: T.Scene, redraw: () => void) {
 	// One textured mesh rather than a box and six trim meshes per collectible.
 	const boxFace = canvasMap(128, 128, (ctx) => {
 		const bg = ctx.createRadialGradient(32, 24, 0, 70, 70, 90);
-		bg.addColorStop(0, "#d796ff");
-		bg.addColorStop(0.4, "#a24ce1");
-		bg.addColorStop(1, "#60218e");
+		bg.addColorStop(0, "#bc78eb");
+		bg.addColorStop(0.4, "#6d228e");
+		bg.addColorStop(1, "#351252");
 		ctx.fillStyle = bg;
 		ctx.fillRect(0, 0, 128, 128);
 		ctx.strokeStyle = "#ffd1ff";
@@ -654,14 +655,21 @@ function buildScenery(scene: T.Scene, redraw: () => void) {
 		ctx.strokeStyle = "#eb8cff";
 		ctx.lineWidth = 2;
 		ctx.strokeRect(10, 10, 108, 108);
-		ctx.fillStyle = "#fff2ff";
+		// A recessed lens keeps the bright symbol readable against the bevel at distance.
+		ctx.strokeStyle = "#3d1152";
+		ctx.lineWidth = 7;
+		ctx.lineJoin = "round";
+		ctx.fillStyle = "#fff8ff";
 		ctx.shadowColor = "#ffaeff";
 		ctx.shadowBlur = 7;
 		ctx.textAlign = "center";
 		ctx.font = "900 93px sans-serif";
+		ctx.strokeText("?", 64, 99);
 		ctx.fillText("?", 64, 99);
 	});
-	const pickupMat = new T.MeshLambertMaterial({
+	const casing = new RoundedBoxGeometry(1,1,1,1,.085);
+	const pickupMat = new T.MeshPhongMaterial({
+		shininess:48, specular:0x765f94,
 		map: boxFace,
 		emissiveMap: boxFace,
 		emissive: 0xd697ff,
@@ -672,11 +680,11 @@ function buildScenery(scene: T.Scene, redraw: () => void) {
 		place(holder, p.distance, p.lane * 4.3, 1.16);
 		const ornament = new T.Group();
 		holder.add(ornament);
-		part(ornament, box, pickupMat);
+		part(ornament, casing, pickupMat);
 		scene.add(holder);
 		return { holder, ornament, distance: p.distance };
 	});
-	return { items, boostPads, energy: addEnergyOptics(scene, place) };
+	return { items, boostPads, energy: addEnergyOptics(scene, place, districtRoad instanceof T.MeshStandardMaterial ? districtRoad.normalMap : null) };
 }
 
 export function Circuit({
