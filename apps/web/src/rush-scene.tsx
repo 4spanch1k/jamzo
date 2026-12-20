@@ -990,7 +990,7 @@ export function Circuit({
 				contacts.end();
 				updatePromenade(camera.position, r.seconds);
 				updateBeds?.(camera, r.seconds);
-				cityWalkers.update(camera.position, r.seconds);
+				cityWalkers.update(camera, r.seconds);
 				heroCity.update(camera, gl.domElement.height, gl.shadowMap.enabled && gl.shadowMap.needsUpdate);
 				gl.render(scene, camera);
 				for (let i = 0; i < cars.length; i++) {

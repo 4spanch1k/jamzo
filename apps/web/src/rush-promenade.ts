@@ -78,11 +78,11 @@ class Sculpt {
 				.cross(v(c).sub(v(a)))
 				.normalize(),
 			tint = new T.Color(color);
-		for (const [i, p] of [a, b, c].entries()) {
+		for (const p of [a, b, c]) {
 			this.xyz.push(...p);
 			this.normal.push(n.x, n.y, n.z);
 			this.rgb.push(tint.r, tint.g, tint.b);
-			this.wind.push(i === 2 ? flex : 0);
+			this.wind.push(flex * Math.max(0, p[0] + 1.49));
 		}
 	}
 	mesh() {
@@ -96,6 +96,24 @@ class Sculpt {
 	}
 }
 
+// The mountain profile is sewn into the fabric mesh: no floating decal, alpha
+// or extra material. The same silhouette is present in both furniture LODs.
+function avenueFlag(s: Sculpt) {
+	const z=-2.93;
+	s.beam([-1.55,0,z],[-1.55,4.72,z],.055,0x77796a);
+	s.beam([-1.57,4.59,z],[-.38,4.59,z],.034,0xb8b398);
+	const peaks=[.16,.52,.31,.70,.38,.16], width=1.03;
+	const p=(u:number,h:number):Point=>[-1.49+width*u,2.57+h,z+.13*Math.sin(u*5.5+h*.5)];
+	for(let i=0;i<5;i++){
+		const l=i/5,r=(i+1)/5, a=.59+peaks[i],b=.59+peaks[i+1];
+		const strips=[[0,0,a,b,0x29868b],[a,b,a+.095,b+.095,0xffdea0],[a+.095,b+.095,1.95,1.95,0x197886]] as const;
+		for(const [bottomL,bottomR,topL,topR,c] of strips){
+			const A=p(l,bottomL),B=p(r,bottomR),C=p(r,topR),D=p(l,topL);
+			s.triangle(A,B,C,c,.02);s.triangle(A,C,D,c,.02);
+			s.triangle(C,B,A,c,.02);s.triangle(D,C,A,c,.02);
+		}
+	}
+}
 function promenadePrototype(variant: number, vegetation: boolean) {
 	const base = new Sculpt();
 	// The walkway is carried by a real pier and capped with a pale coping edge.
@@ -134,6 +152,7 @@ function promenadePrototype(variant: number, vegetation: boolean) {
 		far.add(box, [0.06, 0.21, z], [2.24, 0.42, 1.39], 0x867c6d);
 		if (vegetation) far.add(box, [0.06, 0.447, z], [2.12, 0.04, 1.27], 0x514739);
 	}
+	if(variant) { avenueFlag(base); avenueFlag(far); }
 	return [far.mesh(), base.mesh()] as const;
 }
 

@@ -15,7 +15,12 @@ export function walkPose(route: (typeof walkRoutes)[number], seconds: number) {
 		line = end - start,
 		arc = Math.PI * r,
 		loop = 2 * (line + arc);
-	const u = (((phase + seconds * speed) % loop) + loop) % loop;
+	// A small, person-specific change in cadence, not a fixed-speed treadmill.
+	// Integrating the pace keeps the actual feet and the travelled path in step.
+	const distance =
+		seconds * speed +
+		0.24 * (Math.sin(seconds * 0.61 + phase) - Math.sin(phase));
+	const u = T.MathUtils.euclideanModulo(phase + distance, loop);
 	// The derivatives agree at both semicircles: walkers slow neither to a
 	// dead stop nor instantly flip their heading at the ends of the walk.
 	let m = start,
@@ -45,7 +50,8 @@ export function walkPose(route: (typeof walkRoutes)[number], seconds: number) {
 		m,
 		x: side * o,
 		yaw: Math.atan2(dx * side, -dm),
-		gait: ((seconds * speed) / 1.18 + phase * 0.29) % 1,
+		gait: T.MathUtils.euclideanModulo(distance / 1.18 + phase * 0.29, 1),
+		lean: -0.028 * side * dx * dx,
 	};
 }
 export function addCityWalkers(
@@ -56,7 +62,10 @@ export function addCityWalkers(
 	let disposed = false;
 	type Crowd = { mesh: T.InstancedMesh; pose: T.Mesh; ids: number[] };
 	const crowds: Crowd[] = [],
-		cursor = new T.Object3D();
+		cursor = new T.Object3D(),
+		view = new T.Frustum(),
+		pv = new T.Matrix4(),
+		body = new T.Sphere(new T.Vector3(), 1.15);
 	new GLTFLoader().load(
 		"/rush-art/promenade-walkers.glb",
 		({ scene: source }) => {
@@ -97,7 +106,11 @@ export function addCityWalkers(
 		},
 	);
 	return {
-		update(eye: T.Vector3, seconds: number) {
+		update(camera: T.PerspectiveCamera, seconds: number) {
+			camera.updateMatrixWorld();
+			view.setFromProjectionMatrix(
+				pv.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse),
+			);
 			for (const { mesh, pose, ids } of crowds) {
 				let count = 0;
 				for (const id of ids) {
@@ -108,8 +121,14 @@ export function addCityWalkers(
 						p.x,
 						-0.544 - (0.02 * (Math.abs(p.x) - 8.04)) / 4.51,
 					);
-					if (cursor.position.distanceToSquared(eye) > 72 * 72) continue;
+					body.center.copy(cursor.position).y += 0.85;
+					if (
+						cursor.position.distanceToSquared(camera.position) > 72 * 72 ||
+						!view.intersectsSphere(body)
+					)
+						continue;
 					cursor.rotateY(p.yaw);
+					cursor.rotateZ(p.lean);
 					cursor.scale.setScalar(id % 3 === 0 ? 0.98 : 1);
 					cursor.updateMatrix();
 					mesh.setMatrixAt(count, cursor.matrix);
@@ -128,8 +147,10 @@ export function addCityWalkers(
 				}
 				mesh.count = count;
 				mesh.visible = count > 0;
-				mesh.instanceMatrix.needsUpdate = true;
-				if (mesh.morphTexture) mesh.morphTexture.needsUpdate = true;
+				if (count) {
+					mesh.instanceMatrix.needsUpdate = true;
+					if (mesh.morphTexture) mesh.morphTexture.needsUpdate = true;
+				}
 			}
 		},
 		dispose() {
