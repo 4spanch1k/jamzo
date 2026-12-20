@@ -1,0 +1,985 @@
+{
+  "revision": "1dc77af389c03f93e3238d855f8303a7a585ff54",
+  "method": "Frozen solo gameplay with real inputs. 11/12/13 alternate inspection cameras, HUD hidden only for inspections. Native 1920\u00d71080, adaptive off. Not a performance benchmark.",
+  "browser": "158.0.8127.0",
+  "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+  "textures": {
+    "estimatedTexturePayloadBytes": 49577156,
+    "countedTextures": 27,
+    "unmeasuredTextures": 0,
+    "note": "Format \u00d7 dimensions for scene-referenced texture mips/faces. Includes reachable color shadow render-target texture, not depth/MSAA, buffers, swapchain, driver overhead, CSS panorama or actual device VRAM."
+  },
+  "samples": {
+    "m000": {
+      "view": "gameplay",
+      "drawingBuffer": [
+        1920,
+        1080
+      ],
+      "canvas": [
+        1920,
+        1080
+      ],
+      "css": [
+        1920,
+        1080
+      ],
+      "dpr": 1,
+      "metres": 0,
+      "seconds": 0,
+      "turbo": 0,
+      "fov": 45,
+      "cameraWorld": [
+        0.9903103468791246,
+        -8.673617379884035e-19,
+        -0.13887194412172704,
+        0,
+        -0.013276324928597785,
+        0.995419715484113,
+        -0.09467486055927285,
+        0,
+        0.1382358711063752,
+        0.09560120305481237,
+        0.9857744437313914,
+        0,
+        1.9025456344676608,
+        5.2,
+        26.567251752244005,
+        1
+      ],
+      "vehicleWorld": [
+        0.9757785767705712,
+        -2.168404344971009e-19,
+        -0.21876052915368088,
+        0,
+        0.00252777189299322,
+        0.9999332390770402,
+        0.011275094596305395,
+        0,
+        0.21874592449884744,
+        -0.011554972475027436,
+        0.9757134328921817,
+        0,
+        0,
+        0.023,
+        13,
+        1
+      ],
+      "playerX": 0,
+      "rivalDistances": [
+        7.5,
+        7.5,
+        15
+      ],
+      "renderedFrame": 7,
+      "calls": 118,
+      "triangles": 92580,
+      "textureCount": 31,
+      "geometryCount": 89,
+      "sha256": "e10daca452d23918ac0174e5b395d8e52de9bb7df9e00bf24c16a0e134f1a97a",
+      "requestedMetres": 0
+    },
+    "m030": {
+      "view": "gameplay",
+      "drawingBuffer": [
+        1920,
+        1080
+      ],
+      "canvas": [
+        1920,
+        1080
+      ],
+      "css": [
+        1920,
+        1080
+      ],
+      "dpr": 1,
+      "metres": 29.867550298777694,
+      "seconds": 1.1333333333333342,
+      "turbo": 1.216666666666668,
+      "fov": 50.38170838515017,
+      "cameraWorld": [
+        0.9908488281506286,
+        1.734723475976807e-18,
+        -0.13497629329821598,
+        0,
+        -0.011216130474077936,
+        0.9965414602038818,
+        -0.08233660493306472,
+        0,
+        0.13450947241631156,
+        0.08309704022836864,
+        0.9874219380465326,
+        0,
+        -4.880614307561986,
+        5.597877910881147,
+        -5.046867570852674,
+        1
+      ],
+      "vehicleWorld": [
+        0.978382056119169,
+        0,
+        -0.20680559050477157,
+        0,
+        0.005893720839095579,
+        0.99959382537691,
+        0.027882760319352596,
+        0,
+        0.20672159132199538,
+        -0.02849884678992561,
+        0.9779846621562868,
+        0,
+        -7.877529035949559,
+        0.44448701269996577,
+        -19.24147152577902,
+        1
+      ],
+      "playerX": -1,
+      "rivalDistances": [
+        38.402500000000046,
+        39.46361111111113,
+        47.27666666666663
+      ],
+      "renderedFrame": 21,
+      "calls": 116,
+      "triangles": 88674,
+      "textureCount": 32,
+      "geometryCount": 90,
+      "sha256": "92375227338a4b69a9d65f0faf53586bb8ad4ad275bb64ab798fdddef191c4a7",
+      "requestedMetres": 30
+    },
+    "m060": {
+      "view": "gameplay",
+      "drawingBuffer": [
+        1920,
+        1080
+      ],
+      "canvas": [
+        1920,
+        1080
+      ],
+      "css": [
+        1920,
+        1080
+      ],
+      "dpr": 1,
+      "metres": 60.03484048049361,
+      "seconds": 2.0499999999999976,
+      "turbo": 0.3000000000000005,
+      "fov": 51.48627035373374,
+      "cameraWorld": [
+        0.8171783669661256,
+        0,
+        0.5763848684365128,
+        0,
+        0.04261064090892627,
+        0.9972636250973874,
+        -0.06041188077644985,
+        0,
+        -0.5748076633482776,
+        0.07392741073253853,
+        0.8149422605918015,
+        0,
+        -11.3870554191752,
+        6.708738944466001,
+        -42.7503166587533,
+        1
+      ],
+      "vehicleWorld": [
+        0.8726995907617814,
+        0,
+        0.4882575388913306,
+        0,
+        -0.020787486561914276,
+        0.9990932804323674,
+        0.03715504538187219,
+        0,
+        -0.48781482622677375,
+        -0.042574839927952156,
+        0.8719082969661728,
+        0,
+        -2.1847896944253127,
+        1.5669262592127746,
+        -54.30935968749727,
+        1
+      ],
+      "playerX": -0.67398193359375,
+      "rivalDistances": [
+        63.977500000000234,
+        66.23027777777769,
+        74.41000000000005
+      ],
+      "renderedFrame": 32,
+      "calls": 102,
+      "triangles": 74032,
+      "textureCount": 32,
+      "geometryCount": 90,
+      "sha256": "5fc315abfbc1378aa8559a1fd575ae4f8cb32b6d90d88ce81f1758b8a307c440",
+      "requestedMetres": 60,
+      "nearObjects": [
+        {
+          "x": 0.38,
+          "y": 0.5,
+          "hits": [
+            {
+              "path": "Scene/Mesh/",
+              "instance": 8,
+              "distance": 0.10414336177176285,
+              "material": "MeshLambertMaterial",
+              "color": "635466",
+              "world": [
+                -11.345570830731264,
+                6.701197839539095,
+                -42.84554270802157
+              ],
+              "geometry": "BoxGeometry",
+              "opacity": 1,
+              "visible": true
+            }
+          ]
+        },
+        {
+          "x": 0.38,
+          "y": 0.35,
+          "hits": [
+            {
+              "path": "Scene/Mesh/",
+              "instance": 8,
+              "distance": 0.10415756071947574,
+              "material": "MeshLambertMaterial",
+              "color": "635466",
+              "world": [
+                -11.3453528558149,
+                6.715843640615793,
+                -42.84549657762714
+              ],
+              "geometry": "BoxGeometry",
+              "opacity": 1,
+              "visible": true
+            }
+          ]
+        },
+        {
+          "x": 0.37,
+          "y": 0.7,
+          "hits": [
+            {
+              "path": "Scene/Mesh/",
+              "instance": 8,
+              "distance": 0.10702530981402902,
+              "material": "MeshLambertMaterial",
+              "color": "635466",
+              "world": [
+                -11.34758771220497,
+                6.681403206132681,
+                -42.84596954400551
+              ],
+              "geometry": "BoxGeometry",
+              "opacity": 1,
+              "visible": true
+            }
+          ]
+        },
+        {
+          "x": 0.365,
+          "y": 0.8,
+          "hits": [
+            {
+              "path": "Scene/Mesh/",
+              "instance": 8,
+              "distance": 0.10982944983212367,
+              "material": "MeshLambertMaterial",
+              "color": "635466",
+              "world": [
+                -11.348605850868799,
+                6.671410709364705,
+                -42.84618501438591
+              ],
+              "geometry": "BoxGeometry",
+              "opacity": 1,
+              "visible": true
+            },
+            {
+              "path": "Scene/Mesh/",
+              "distance": 15.233005885539907,
+              "material": "Almaty / sun-worn asphalt",
+              "color": "ffffff",
+              "world": [
+                -6.054218905807062,
+                1.5314278875135559,
+                -56.046961846549316
+              ],
+              "geometry": "BufferGeometry",
+              "opacity": 1,
+              "visible": true
+            },
+            {
+              "path": "Scene/Mesh/",
+              "instance": 30,
+              "distance": 15.407079291165104,
+              "material": "MeshLambertMaterial",
+              "color": "4c485a",
+              "world": [
+                -5.993278535895865,
+                1.4722647666931143,
+                -56.19890771518623
+              ],
+              "geometry": "BoxGeometry",
+              "opacity": 1,
+              "visible": true
+            }
+          ]
+        },
+        {
+          "x": 0.2,
+          "y": 0.5,
+          "hits": [
+            {
+              "path": "Scene/Mesh/",
+              "instance": 8,
+              "distance": 0.10222583963318964,
+              "material": "MeshLambertMaterial",
+              "color": "635466",
+              "world": [
+                -11.373010512480096,
+                6.702018489403537,
+                -42.85134981355107
+              ],
+              "geometry": "BoxGeometry",
+              "opacity": 1,
+              "visible": true
+            },
+            {
+              "path": "Scene/SteppeElm:Elm leaf sprays/",
+              "instance": 2,
+              "distance": 15.667809635130586,
+              "material": "MeshLambertMaterial",
+              "color": "ffffff",
+              "world": [
+                -9.234439943169933,
+                5.678717464985459,
+                -58.23532751205793
+              ],
+              "geometry": "BufferGeometry",
+              "bounds": [
+                6.538905143737793,
+                4.167038679122925,
+                7.398906707763672
+              ],
+              "opacity": 1,
+              "visible": true
+            }
+          ]
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "hits": []
+        }
+      ]
+    },
+    "m090": {
+      "view": "gameplay",
+      "drawingBuffer": [
+        1920,
+        1080
+      ],
+      "canvas": [
+        1920,
+        1080
+      ],
+      "css": [
+        1920,
+        1080
+      ],
+      "dpr": 1,
+      "metres": 89.80313514627778,
+      "seconds": 2.9499999999999944,
+      "turbo": 0,
+      "fov": 45.87113399082808,
+      "cameraWorld": [
+        -0.39059318423403555,
+        0,
+        0.9205633951173143,
+        0,
+        0.09955183733989234,
+        0.9941354255049165,
+        0.04223964297209755,
+        0,
+        -0.9151646825092018,
+        0.10814229402115831,
+        -0.3883025214078233,
+        0,
+        13.00378819835054,
+        8.48419371366531,
+        -74.18768011025388,
+        1
+      ],
+      "vehicleWorld": [
+        -0.26238394033498635,
+        -8.673617379884035e-19,
+        0.9649635577856223,
+        0,
+        -0.012895979657758697,
+        0.999910694902036,
+        -0.0035065551748372694,
+        0,
+        -0.9648773816205626,
+        -0.013364214175457684,
+        -0.26236050811149036,
+        0,
+        27.98382425014899,
+        2.9058266738600826,
+        -67.95022037525388,
+        1
+      ],
+      "playerX": -0.3799999999999999,
+      "rivalDistances": [
+        89.08750000000042,
+        92.51027777777757,
+        101.05000000000038
+      ],
+      "renderedFrame": 43,
+      "calls": 110,
+      "triangles": 73374,
+      "textureCount": 32,
+      "geometryCount": 90,
+      "sha256": "ca20c72481d4b223c1a303821a7e37415891c872c07154790eed47242ce2b7de",
+      "requestedMetres": 90
+    },
+    "m120": {
+      "view": "gameplay",
+      "drawingBuffer": [
+        1920,
+        1080
+      ],
+      "canvas": [
+        1920,
+        1080
+      ],
+      "css": [
+        1920,
+        1080
+      ],
+      "dpr": 1,
+      "metres": 119.80313514627778,
+      "seconds": 3.949999999999991,
+      "turbo": 0,
+      "fov": 45.029874216998245,
+      "cameraWorld": [
+        -0.9602125966562614,
+        0,
+        0.27927006503139523,
+        0,
+        0.03809872310376544,
+        0.9906507451659535,
+        0.13099461210295457,
+        0,
+        -0.276659098025896,
+        0.13642250951415943,
+        -0.9512353243952605,
+        0,
+        45.17738198535329,
+        8.403520152714451,
+        -61.606186213595564,
+        1
+      ],
+      "vehicleWorld": [
+        -0.9378768576958492,
+        8.673617379884035e-19,
+        0.3469682979734028,
+        0,
+        0.014969109496971392,
+        0.9990689252035899,
+        0.04046243261855816,
+        0,
+        -0.3466452445360064,
+        0.043142585603365015,
+        -0.9370036241915123,
+        0,
+        50.58522938765472,
+        2.0418718663088735,
+        -43.24311546446159,
+        1
+      ],
+      "playerX": -0.3799999999999999,
+      "rivalDistances": [
+        116.98750000000062,
+        121.71027777777745,
+        130.65000000000074
+      ],
+      "renderedFrame": 54,
+      "calls": 111,
+      "triangles": 74782,
+      "textureCount": 32,
+      "geometryCount": 91,
+      "sha256": "d9273376d8b5c577feb338737252642fb327845f45f4c88f300f33b3b19ea0ce",
+      "requestedMetres": 120
+    },
+    "m150": {
+      "view": "gameplay",
+      "drawingBuffer": [
+        1920,
+        1080
+      ],
+      "canvas": [
+        1920,
+        1080
+      ],
+      "css": [
+        1920,
+        1080
+      ],
+      "dpr": 1,
+      "metres": 149.80313514627778,
+      "seconds": 4.949999999999988,
+      "turbo": 0,
+      "fov": 45.00140073318155,
+      "cameraWorld": [
+        -0.999918481762978,
+        -2.168404344971009e-19,
+        0.012768313468126654,
+        0,
+        0.0018661186699969348,
+        0.9892620980190151,
+        0.1461404085943588,
+        0,
+        -0.012631208569643419,
+        0.1461523226740398,
+        -0.9891814551168319,
+        0,
+        54.55257808932796,
+        7.7930408443528405,
+        -31.731111706685407,
+        1
+      ],
+      "vehicleWorld": [
+        -0.9992924303296382,
+        0,
+        0.03761168283770862,
+        0,
+        0.0016111813991905185,
+        0.9990820633167541,
+        0.04280694865598541,
+        0,
+        -0.03757715769431327,
+        0.04283725900121609,
+        -0.9983751431505488,
+        0,
+        54.85620779045676,
+        0.696993723760023,
+        -9.659415856261573,
+        1
+      ],
+      "playerX": -0.3799999999999999,
+      "rivalDistances": [
+        144.8875000000008,
+        150.910277777778,
+        160.2500000000011
+      ],
+      "renderedFrame": 62,
+      "calls": 104,
+      "triangles": 65982,
+      "textureCount": 32,
+      "geometryCount": 91,
+      "sha256": "65c0bd90e92ecc369fdc2c58cffa0b9538102228c5ccb3d372aa607ae8220ef1",
+      "requestedMetres": 150
+    },
+    "m180": {
+      "view": "gameplay",
+      "drawingBuffer": [
+        1920,
+        1080
+      ],
+      "canvas": [
+        1920,
+        1080
+      ],
+      "css": [
+        1920,
+        1080
+      ],
+      "dpr": 1,
+      "metres": 179.99757959072224,
+      "seconds": 5.949999999999984,
+      "turbo": 0.4333333333333333,
+      "fov": 47.5575790653849,
+      "cameraWorld": [
+        -0.8225239579986889,
+        -6.938893903907228e-18,
+        -0.5687304620979712,
+        0,
+        -0.08112281330464521,
+        0.9897748641733082,
+        0.11732351602406543,
+        0,
+        0.5629151158742423,
+        0.14263841786387516,
+        -0.8141135388074441,
+        0,
+        63.283861245809504,
+        7.4200101477602,
+        2.886974031783467,
+        1
+      ],
+      "vehicleWorld": [
+        -0.9097893921435001,
+        4.336808689942018e-19,
+        -0.4150701891766751,
+        0,
+        -0.007179120302150956,
+        0.9998504102402911,
+        0.015735862671262195,
+        0,
+        0.41500809892681384,
+        0.01729615975647713,
+        -0.9096532969669435,
+        0,
+        48.29550118797649,
+        -0.4580960243748964,
+        23.439883156085248,
+        1
+      ],
+      "playerX": 0,
+      "rivalDistances": [
+        172.78750000000102,
+        180.11027777777872,
+        189.85000000000147
+      ],
+      "renderedFrame": 70,
+      "calls": 94,
+      "triangles": 59990,
+      "textureCount": 33,
+      "geometryCount": 92,
+      "sha256": "729dff4621d5196377c9a6c94d89fa3e4f52dd911ca492bf95671432e4d54570",
+      "requestedMetres": 180
+    },
+    "m210": {
+      "view": "gameplay",
+      "drawingBuffer": [
+        1920,
+        1080
+      ],
+      "canvas": [
+        1920,
+        1080
+      ],
+      "css": [
+        1920,
+        1080
+      ],
+      "dpr": 1,
+      "metres": 210.0309129240556,
+      "seconds": 7.333333333333313,
+      "turbo": 0,
+      "fov": 49.48708009325088,
+      "cameraWorld": [
+        0.33466641945391373,
+        -6.938893903907228e-18,
+        -0.9423366636663869,
+        0,
+        -0.1131934975288637,
+        0.9927593772618195,
+        -0.04020013651603135,
+        0,
+        0.935513559392423,
+        0.12012001855945756,
+        0.33224322616751023,
+        0,
+        39.752559453973774,
+        6.297783690247911,
+        43.42894871140775,
+        1
+      ],
+      "vehicleWorld": [
+        0.207412049749511,
+        0,
+        -0.9782536693612278,
+        0,
+        0.010983721401602748,
+        0.9999369652930009,
+        0.002328799002892133,
+        0,
+        0.9781920054278088,
+        -0.011227886739003812,
+        0.20739897559172693,
+        0,
+        20.078820845997328,
+        -0.4459480377085894,
+        36.57442483140516,
+        1
+      ],
+      "playerX": 0,
+      "rivalDistances": [
+        211.3825000000013,
+        220.50361111111306,
+        230.79666666666864
+      ],
+      "renderedFrame": 78,
+      "calls": 109,
+      "triangles": 78140,
+      "textureCount": 33,
+      "geometryCount": 92,
+      "sha256": "00b5da465c037d042a99fd434eab907f85f3618c7b61d79a1d60328123fac13f",
+      "requestedMetres": 210,
+      "nearObjects": [
+        {
+          "x": 0.72,
+          "y": 0.85,
+          "hits": [
+            {
+              "path": "Scene/Mesh/",
+              "instance": 37,
+              "distance": 2.4824589770063694,
+              "material": "MeshLambertMaterial",
+              "color": "635466",
+              "world": [
+                38.0131904999005,
+                5.313641138470401,
+                41.95631106014848
+              ],
+              "geometry": "BoxGeometry",
+              "opacity": 1,
+              "visible": true
+            },
+            {
+              "path": "Scene/Mesh/",
+              "instance": 18,
+              "distance": 2.551323893045355,
+              "material": "MeshLambertMaterial",
+              "color": "464957",
+              "world": [
+                37.96493935130447,
+                5.286340427833774,
+                41.915459199493725
+              ],
+              "geometry": "LatheGeometry",
+              "opacity": 1,
+              "visible": true
+            },
+            {
+              "path": "Scene/Mesh/",
+              "instance": 36,
+              "distance": 2.8195168425042665,
+              "material": "MeshBasicMaterial",
+              "color": "fffff5",
+              "world": [
+                37.77702628030875,
+                5.18001839146018,
+                41.75636249786292
+              ],
+              "geometry": "BoxGeometry",
+              "opacity": 1,
+              "visible": true
+            }
+          ]
+        },
+        {
+          "x": 0.75,
+          "y": 0.87,
+          "hits": [
+            {
+              "path": "Scene/Mesh/",
+              "instance": 18,
+              "distance": 2.5405630840519655,
+              "material": "MeshLambertMaterial",
+              "color": "464957",
+              "world": [
+                38.04910842234439,
+                5.269416754352146,
+                41.84933584363135
+              ],
+              "geometry": "LatheGeometry",
+              "opacity": 1,
+              "visible": true
+            },
+            {
+              "path": "Scene/Mesh/",
+              "instance": 36,
+              "distance": 2.7614202242518076,
+              "material": "MeshBasicMaterial",
+              "color": "fffff5",
+              "world": [
+                37.90102340698784,
+                5.18001839146018,
+                41.712016371900866
+              ],
+              "geometry": "BoxGeometry",
+              "opacity": 1,
+              "visible": true
+            }
+          ]
+        },
+        {
+          "x": 0.78,
+          "y": 0.89,
+          "hits": [
+            {
+              "path": "Scene/Mesh/",
+              "instance": 18,
+              "distance": 2.5694458986844197,
+              "material": "MeshLambertMaterial",
+              "color": "464957",
+              "world": [
+                38.10702914768714,
+                5.238912322886844,
+                41.76369387663281
+              ],
+              "geometry": "LatheGeometry",
+              "opacity": 1,
+              "visible": true
+            },
+            {
+              "path": "Scene/Mesh/",
+              "instance": 36,
+              "distance": 2.7123572807711582,
+              "material": "MeshBasicMaterial",
+              "color": "fffff5",
+              "world": [
+                38.01550551978845,
+                5.18001839146018,
+                41.67107317966224
+              ],
+              "geometry": "BoxGeometry",
+              "opacity": 1,
+              "visible": true
+            }
+          ]
+        },
+        {
+          "x": 0.8,
+          "y": 0.85,
+          "hits": [
+            {
+              "path": "Scene/Mesh/",
+              "instance": 18,
+              "distance": 2.667787660627418,
+              "material": "MeshLambertMaterial",
+              "color": "464957",
+              "world": [
+                38.06348718371696,
+                5.285013902986991,
+                41.62938675747094
+              ],
+              "geometry": "LatheGeometry",
+              "opacity": 1,
+              "visible": true
+            },
+            {
+              "path": "Scene/Mesh/",
+              "instance": 37,
+              "distance": 2.944361600328017,
+              "material": "MeshBasicMaterial",
+              "color": "fffff5",
+              "world": [
+                37.888378280141744,
+                5.18001839146018,
+                41.44282320645033
+              ],
+              "geometry": "BoxGeometry",
+              "opacity": 1,
+              "visible": true
+            }
+          ]
+        }
+      ]
+    },
+    "m243": {
+      "view": "gameplay",
+      "drawingBuffer": [
+        1920,
+        1080
+      ],
+      "canvas": [
+        1920,
+        1080
+      ],
+      "css": [
+        1920,
+        1080
+      ],
+      "dpr": 1,
+      "metres": 242.8045240351667,
+      "seconds": 8.483333333333334,
+      "turbo": 0,
+      "fov": 45,
+      "cameraWorld": [
+        0.9946978446957903,
+        0,
+        -0.10284064253761502,
+        0,
+        -0.009854563134977502,
+        0.9953983287851832,
+        -0.09531555296531152,
+        0,
+        0.1023674037131364,
+        0.09582362470531139,
+        0.9901205722564134,
+        0,
+        0.9781839908479477,
+        5.222806703362511,
+        24.371500310924574,
+        1
+      ],
+      "vehicleWorld": [
+        0.9899943363379394,
+        -1.0842021724855044e-19,
+        -0.14110710123449785,
+        0,
+        0.0010784743261137912,
+        0.9999707922415703,
+        0.007566475856974817,
+        0,
+        0.14110297981237227,
+        -0.007642948630356571,
+        0.9899654208225169,
+        0,
+        -0.5564205549341193,
+        0.05256186701070767,
+        9.91481451354288,
+        1
+      ],
+      "playerX": 0,
+      "rivalDistances": [
+        243.46750000000154,
+        254.0836111111139,
+        264.83666666666903
+      ],
+      "renderedFrame": 86,
+      "calls": 119,
+      "triangles": 91602,
+      "textureCount": 33,
+      "geometryCount": 92,
+      "sha256": "c204ccc8f5264c6ba0521cd564b0cac1c6769a43b343db819476470b7408c32d",
+      "requestedMetres": 243
+    }
+  },
+  "assets": [
+    "/rush-art/apartment-bays.webp",
+    "/rush-art/city-horizon.ktx.gz",
+    "/rush-art/city-horizon.webp",
+    "/rush-art/coupe.glb",
+    "/rush-art/district-courts.webp",
+    "/rush-art/dusk-glass.webp",
+    "/rush-art/elm-canopy.webp",
+    "/rush-art/elm-recovered.webp",
+    "/rush-art/feel-accelerator.webp",
+    "/rush-art/feel-contact.webp",
+    "/rush-art/feel-jets.webp",
+    "/rush-art/hero-city.glb",
+    "/rush-art/hero-tarmac-light.webp",
+    "/rush-art/hero-tarmac.webp",
+    "/rush-art/paint-reflection.dds",
+    "/rush-art/promenade-granite.webp",
+    "/rush-art/promenade-walkers.glb",
+    "/rush-art/rear-fascia.webp",
+    "/rush-art/return-tarmac-light.webp",
+    "/rush-art/return-tarmac.webp",
+    "/rush-art/road-normal.webp",
+    "/rush-art/street-windows.webp",
+    "/rush-art/tree-0.webp",
+    "/rush-art/tree-1.webp",
+    "/rush-art/tree-2.webp"
+  ],
+  "errors": []
+}

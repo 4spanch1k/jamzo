@@ -1,0 +1,245 @@
+{
+  "revision": "b030ba8f3bf2ddaacd25a684ea30a88d0c33414c",
+  "method": "Frozen solo gameplay with real inputs. 11/12/13 alternate inspection cameras, HUD hidden only for inspections. Native 1920×1080, adaptive off. Not a performance benchmark.",
+  "browser": "158.0.8127.0",
+  "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+  "textures": {
+    "estimatedTexturePayloadBytes": 48179056,
+    "countedTextures": 26,
+    "unmeasuredTextures": 0,
+    "note": "Format × dimensions for scene-referenced texture mips/faces. Includes reachable color shadow render-target texture, not depth/MSAA, buffers, swapchain, driver overhead, CSS panorama or actual device VRAM."
+  },
+  "samples": {
+    "11-car": {
+      "view": "inspection-car",
+      "drawingBuffer": [
+        1920,
+        1080
+      ],
+      "canvas": [
+        1920,
+        1080
+      ],
+      "css": [
+        1920,
+        1080
+      ],
+      "dpr": 1,
+      "metres": 26.496671189938755,
+      "seconds": 1.016666666666668,
+      "turbo": 1.3333333333333341,
+      "fov": 32,
+      "cameraWorld": [
+        0.8862069533351903,
+        6.938893903907228e-18,
+        0.4632895809969828,
+        0,
+        0.08066716569814103,
+        0.9847247529472893,
+        -0.15430479354552998,
+        0,
+        -0.45621271819030706,
+        0.1741182383695056,
+        0.8726699231831652,
+        0,
+        -10.568246741154862,
+        2.343387281825903,
+        -8.976407576657381,
+        1
+      ],
+      "vehicleWorld": [
+        0.9802027492669015,
+        0,
+        -0.19799638968831645,
+        0,
+        0.004950364818288653,
+        0.9996873936758529,
+        0.024507321635506646,
+        0,
+        0.19793449476474156,
+        -0.025002298405953048,
+        0.9798963316885344,
+        0,
+        -7.109672879792659,
+        0.3433872818259027,
+        -15.592166553940498,
+        1
+      ],
+      "playerX": -1,
+      "rivalDistances": [
+        35.14750000000002,
+        36.056944444444476,
+        43.8233333333333
+      ],
+      "renderedFrame": 20,
+      "calls": 108,
+      "triangles": 80094,
+      "textureCount": 31,
+      "geometryCount": 83,
+      "sha256": "6ed95d7ee7fcbcff4f7d59d21a0861fbec2365a7b93ac97ab7f1160a8e3b7a33"
+    },
+    "12-architecture": {
+      "view": "inspection-architecture",
+      "drawingBuffer": [
+        1920,
+        1080
+      ],
+      "canvas": [
+        1920,
+        1080
+      ],
+      "css": [
+        1920,
+        1080
+      ],
+      "dpr": 1,
+      "metres": 26.496671189938755,
+      "seconds": 1.016666666666668,
+      "turbo": 1.3333333333333341,
+      "fov": 52,
+      "cameraWorld": [
+        0.7922245749308794,
+        0,
+        0.6102296476537235,
+        0,
+        0.0034185227313004315,
+        0.9999843085257556,
+        -0.004438063158859875,
+        0,
+        -0.6102200722509241,
+        0.005602026621361867,
+        0.792212143759366,
+        0,
+        -6.972129042003685,
+        3.319233340439957,
+        3.3362724775515775,
+        1
+      ],
+      "vehicleWorld": [
+        0.9802027492669015,
+        0,
+        -0.19799638968831645,
+        0,
+        0.004950364818288653,
+        0.9996873936758529,
+        0.024507321635506646,
+        0,
+        0.19793449476474156,
+        -0.025002298405953048,
+        0.9798963316885344,
+        0,
+        -7.109672879792659,
+        0.3433872818259027,
+        -15.592166553940498,
+        1
+      ],
+      "playerX": -1,
+      "rivalDistances": [
+        35.14750000000002,
+        36.056944444444476,
+        43.8233333333333
+      ],
+      "renderedFrame": 22,
+      "calls": 114,
+      "triangles": 85748,
+      "textureCount": 31,
+      "geometryCount": 83,
+      "sha256": "e7551fb10eebd628c8578ff14e66fd86c99f0c530e6af093b883c4fece065fee"
+    },
+    "13-reverse-panorama": {
+      "view": "inspection-reverse",
+      "drawingBuffer": [
+        1920,
+        1080
+      ],
+      "canvas": [
+        1920,
+        1080
+      ],
+      "css": [
+        1920,
+        1080
+      ],
+      "dpr": 1,
+      "metres": 67.17782719654055,
+      "seconds": 2.2333333333333303,
+      "turbo": 0.1166666666666672,
+      "fov": 51.495024342832366,
+      "cameraWorld": [
+        -0.6446571120899167,
+        0,
+        -0.7644718489466366,
+        0,
+        -0.05673283304132076,
+        0.9972425023687835,
+        0.04784116558312955,
+        0,
+        0.7623638196340344,
+        0.07421180141491511,
+        -0.6428794716303818,
+        0,
+        -8.933361272074526,
+        7.095080133782912,
+        -52.59478788866022,
+        1
+      ],
+      "vehicleWorld": [
+        0.7505198441018662,
+        -3.469446951953614e-18,
+        0.6608479126162922,
+        0,
+        -0.03452470934203708,
+        0.9986343995258212,
+        0.03920944437951625,
+        0,
+        -0.6599454583934633,
+        -0.052243048185404733,
+        0.7494949338468802,
+        0,
+        3.7725627766241114,
+        1.9528222480445774,
+        -60.43694719494383,
+        1
+      ],
+      "playerX": -0.3799999999999999,
+      "rivalDistances": [
+        69.09250000000027,
+        71.583611111111,
+        79.83666666666679
+      ],
+      "renderedFrame": 33,
+      "calls": 52,
+      "triangles": 30744,
+      "textureCount": 32,
+      "geometryCount": 84,
+      "sha256": "cc3331de60ff3dffe46a0185ef0b399364df6d9680e749cb28cddd6639b347a0"
+    }
+  },
+  "assets": [
+    "/rush-art/apartment-bays.webp",
+    "/rush-art/city-horizon.ktx.gz",
+    "/rush-art/city-horizon.webp",
+    "/rush-art/coupe.glb",
+    "/rush-art/district-courts.webp",
+    "/rush-art/dusk-glass.webp",
+    "/rush-art/elm-recovered.webp",
+    "/rush-art/feel-accelerator.webp",
+    "/rush-art/feel-contact.webp",
+    "/rush-art/feel-jets.webp",
+    "/rush-art/hero-city.glb",
+    "/rush-art/hero-tarmac-light.webp",
+    "/rush-art/hero-tarmac.webp",
+    "/rush-art/paint-reflection.dds",
+    "/rush-art/promenade-granite.webp",
+    "/rush-art/promenade-walkers.glb",
+    "/rush-art/rear-fascia.webp",
+    "/rush-art/return-tarmac-light.webp",
+    "/rush-art/return-tarmac.webp",
+    "/rush-art/road-normal.webp",
+    "/rush-art/street-windows.webp",
+    "/rush-art/tree-0.webp",
+    "/rush-art/tree-1.webp",
+    "/rush-art/tree-2.webp"
+  ],
+  "errors": []
+}

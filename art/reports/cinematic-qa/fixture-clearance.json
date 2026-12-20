@@ -1,0 +1,86 @@
+{
+  "candidate": "a4ff29ffcbecbc2f01bb7844a133db89a9a8f034",
+  "postfix": "1dc77af389c03f93e3238d855f8303a7a585ff54",
+  "note": "RGB max-channel difference >3/255. Full frames, unchanged camera, replay and draw/triangle counts. Not a photorealism score.",
+  "rows": {
+    "m000": {
+      "areaPxDiffOver3": 0,
+      "fraction": 0.0,
+      "boundingBox": null,
+      "peak": 3
+    },
+    "m030": {
+      "areaPxDiffOver3": 0,
+      "fraction": 0.0,
+      "boundingBox": null,
+      "peak": 2
+    },
+    "m060": {
+      "areaPxDiffOver3": 87871,
+      "fraction": 0.042376060956790126,
+      "boundingBox": [
+        580,
+        107,
+        760,
+        1079
+      ],
+      "peak": 232
+    },
+    "m090": {
+      "areaPxDiffOver3": 1,
+      "fraction": 4.822530864197531e-07,
+      "boundingBox": [
+        1492,
+        406,
+        1492,
+        406
+      ],
+      "peak": 19
+    },
+    "m120": {
+      "areaPxDiffOver3": 2,
+      "fraction": 9.645061728395062e-07,
+      "boundingBox": [
+        981,
+        402,
+        1444,
+        406
+      ],
+      "peak": 12
+    },
+    "m150": {
+      "areaPxDiffOver3": 2,
+      "fraction": 9.645061728395062e-07,
+      "boundingBox": [
+        1376,
+        415,
+        1377,
+        415
+      ],
+      "peak": 16
+    },
+    "m180": {
+      "areaPxDiffOver3": 0,
+      "fraction": 0.0,
+      "boundingBox": null,
+      "peak": 0
+    },
+    "m210": {
+      "areaPxDiffOver3": 76925,
+      "fraction": 0.037097318672839504,
+      "boundingBox": [
+        1094,
+        791,
+        1595,
+        1079
+      ],
+      "peak": 198
+    },
+    "m243": {
+      "areaPxDiffOver3": 0,
+      "fraction": 0.0,
+      "boundingBox": null,
+      "peak": 2
+    }
+  }
+}
