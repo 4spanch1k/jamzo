@@ -1,0 +1,26 @@
+{
+  "revision": "Intermediate geometric caster A/B prior to final low-poly canopy rebake (not final QA or benchmark)",
+  "frames": [
+    {
+      "frame": "01-grid",
+      "region_px": [
+        150,
+        520,
+        1770,
+        995
+      ],
+      "changed_gt6_rgb_pixels": 180734,
+      "changed_fraction": 0.23487,
+      "changed_luma_median_8bit_before_after": [
+        76.84,
+        54.88
+      ],
+      "changed_luma_p10_before_after": [
+        65.49,
+        45.74
+      ],
+      "changed_pixels_below_15_after": 61,
+      "changed_pixels_above_247_after": 0
+    }
+  ]
+}

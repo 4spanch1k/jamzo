@@ -200,6 +200,7 @@ glb = city_root / "apps/web/public/rush-art/hero-city.glb"
 indirect = np.zeros((H, W, 4))
 indirect[:, :, 3] = 1
 retail = np.zeros((H, W))
+canopy = np.zeros((H, W))
 if not args.fixtures_only:
     if not city_module.is_file() or not glb.is_file():
         parser.error(
@@ -247,6 +248,15 @@ if not args.fixtures_only:
             stage / "samples.npy",
             np.stack(np.broadcast_arrays(X, Y, Z), axis=2).astype("float32"),
         )
+        # The supplemental trunks/crowns are instanced at runtime, outside the GLB.
+        if (city_root / "apps/web/src/rush-bend-grove.ts").is_file():
+            subprocess.run(["node", "--import", "tsx",
+                str(ROOT / "docs/art-pipeline/export-grove-casters.mjs"),
+                str(city_root), str(stage / "grove.json")], cwd=ROOT, check=True)
+            for mesh in json.loads((stage / "grove.json").read_text()):
+                if mesh["cutout"]:
+                    source = city_root / "apps/web/public" / mesh["cutout"].lstrip("/")
+                    np.save(stage / (source.stem + ".npy"), np.asarray(Image.open(source).convert("RGBA"))[:, :, 3])
         subprocess.run(
             [
                 "blender",
@@ -263,6 +273,7 @@ if not args.fixtures_only:
             ],
             check=True,
         )
+        canopy = gaussian_filter((~covered & np.load(stage / "canopy-sun.npy")).astype(float), 0.9)
         covered |= np.load(stage / "occlusion.npy")
         retail_gi = np.load(stage / "retail.npy")
         retail = zoom(retail_gi, (H / retail_gi.shape[0], W / retail_gi.shape[1]), order=1, mode="nearest")
@@ -289,6 +300,9 @@ for lm in range(3, 240, 16):
 # isolates the low sun so paint/aggregate highlights also disappear in shade.
 sky = indirect[:, :, 3, None] * np.array([0.32, 0.47, 0.79])
 bounce = indirect[:, :, :3] * np.array([1.55, 0.81, 0.42])
+# Backlit leaf masses soften the cold cast with diffuse green-gold scatter;
+# unlike changing the direct-sun alpha this never restores a hard solar glint.
+bounce += (canopy * indirect[:, :, 3])[:, :, None] * [0.15, 0.17, 0.045]
 pools = warm[:, :, None] * [0.85, 0.34, 0.095] + cool[:, :, None] * [0.38, 0.12, 0.93]
 # One warm showroom term replaces the former hand-painted shop station
 # masks. Keep the violet rail shoulders narrow; neither needs a runtime light.
