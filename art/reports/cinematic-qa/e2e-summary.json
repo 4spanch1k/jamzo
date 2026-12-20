@@ -1,0 +1,19 @@
+{
+  "realPhysicalPhones": false,
+  "realNetwork": true,
+  "localServer": true,
+  "cases": [
+    {
+      "case": "four touch crews race, rejoin with the same identity and receive the server scores",
+      "ms": 28013
+    },
+    {
+      "case": "Almaty Rush opens from the lobby and responds to the keyboard",
+      "ms": 25482
+    },
+    {
+      "case": "touch steering works without the room server and a crash can be replayed",
+      "ms": 19944
+    }
+  ]
+}

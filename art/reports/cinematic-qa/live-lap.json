@@ -1,0 +1,280 @@
+{
+  "revision": "1dc77af389c03f93e3238d855f8303a7a585ff54",
+  "browser": "158.0.8127.0",
+  "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+  "width": 640,
+  "height": 360,
+  "method": "Uninterrupted real-time gameplay, native WebGL buffer captured immediately after actual renderer submissions using an opt-in QA build with adaptive resolution disabled. Gameplay/HUD logic unchanged; DOM HUD is not present in the framebuffer. Original intervals, no fake clock or interpolation. Readback overhead and software GPU preclude FPS conclusions.",
+  "wallSeconds": 14.453299999999814,
+  "maxGapSeconds": 5.332,
+  "smoothCapture": false,
+  "frameCount": 32,
+  "firstMetres": 0,
+  "lastMetres": 245.6916666666668,
+  "inputs": [
+    {
+      "m": 49.19583333333334,
+      "code": "ArrowLeft"
+    },
+    {
+      "m": 49.19583333333334,
+      "code": "Space"
+    },
+    {
+      "m": 82.05000000000007,
+      "code": "ArrowRight"
+    },
+    {
+      "m": 99.61111111111119,
+      "code": "ArrowRight"
+    },
+    {
+      "m": 126.16666666666674,
+      "code": "ArrowLeft"
+    },
+    {
+      "m": 171.4277777777779,
+      "code": "ArrowRight"
+    },
+    {
+      "m": 202.03333333333345,
+      "code": "Space"
+    }
+  ],
+  "stream": {
+    "width": 640,
+    "height": 360,
+    "duration": "14.520000",
+    "nb_frames": "33",
+    "side_data_list": [
+      {}
+    ]
+  },
+  "errors": [],
+  "records": [
+    {
+      "t": 15.300000000745058,
+      "metres": 0,
+      "seconds": 0,
+      "turbo": 0,
+      "sha256": "89868f1bf514446f5d4050e58bd63e9d0eb9bc688b743db4fc01df8e74822c66"
+    },
+    {
+      "t": 5347.300000000745,
+      "metres": 0.27361111111111114,
+      "seconds": 0.016666666666666666,
+      "turbo": 0,
+      "sha256": "0480e2f83aef5727c711212ca47351f97029497c1497fed52ab71d3ce21e5833"
+    },
+    {
+      "t": 7085.300000000745,
+      "metres": 0.5541666666666667,
+      "seconds": 0.03333333333333333,
+      "turbo": 0,
+      "sha256": "7153d82a5c28f7190c6056348aa89a587ff7e7fbe65241f7e7e5a2c96c562c43"
+    },
+    {
+      "t": 7829.9000000003725,
+      "metres": 49.19583333333334,
+      "seconds": 1.7666666666666653,
+      "turbo": 0,
+      "sha256": "8876bf03e9589ad38a87a5c75a821efae771d0236c2e20309e69690e4999032f"
+    },
+    {
+      "t": 8189.9000000003725,
+      "metres": 66.55833333333338,
+      "seconds": 2.799999999999995,
+      "turbo": 1.55,
+      "sha256": "dbba96a1d260ebcff4f7828454dc7782b17be8cd367f3d0cff26cfdcf379b8d4"
+    },
+    {
+      "t": 8452.200000000186,
+      "metres": 72.78611111111117,
+      "seconds": 3.1166666666666605,
+      "turbo": 1.3333333333333335,
+      "sha256": "a0595440d57e9b3e07ae29425ac115b365bc59257fe710d2be059c535015fb40"
+    },
+    {
+      "t": 8754.700000000186,
+      "metres": 73.58750000000006,
+      "seconds": 3.1499999999999937,
+      "turbo": 1.3000000000000003,
+      "sha256": "5345b6683e8f6f128157986e33bc591ec92853fa0533ed829dabe30e73ff7340"
+    },
+    {
+      "t": 9011.200000000186,
+      "metres": 82.05000000000007,
+      "seconds": 3.4499999999999926,
+      "turbo": 1.0000000000000013,
+      "sha256": "63088d87c7b48918e478240b814a5ed63baed1551fdf63aaf3845101d27ec28d"
+    },
+    {
+      "t": 9253.5,
+      "metres": 99.61111111111119,
+      "seconds": 3.9166666666666576,
+      "turbo": 0,
+      "sha256": "76efafd149d3cc41e352a08abdd88c05b4082f567c18f521307bbb862a8742f2"
+    },
+    {
+      "t": 9514.700000000186,
+      "metres": 108.30000000000004,
+      "seconds": 4.19999999999999,
+      "turbo": 0,
+      "sha256": "1d16377b0ff24478ed4527670061e85ae0431a190a616f66f5d4e01c9e74c40f"
+    },
+    {
+      "t": 9748.700000000186,
+      "metres": 111.88333333333338,
+      "seconds": 4.433333333333323,
+      "turbo": 0,
+      "sha256": "abf777e428c1385633d86a44844d170ace2ac3e801507f93727aca8046464142"
+    },
+    {
+      "t": 10367.300000000745,
+      "metres": 112.10000000000005,
+      "seconds": 4.4499999999999895,
+      "turbo": 0,
+      "sha256": "ae2fd3cb3661f17fe608531542e5f44e7f38f88df2adafe605ce52adfb752541"
+    },
+    {
+      "t": 10553,
+      "metres": 121.72083333333342,
+      "seconds": 5.066666666666654,
+      "turbo": 0,
+      "sha256": "5fc4f349ce5db65a26347714e9b474b63f084fb72237f9f626e079034f10ba6c"
+    },
+    {
+      "t": 10703.200000000186,
+      "metres": 126.16666666666674,
+      "seconds": 5.249999999999987,
+      "turbo": 0,
+      "sha256": "a371712d1c605fbb6b540fc9001d7b4739365b3474dfac457ea6407d8c6c5073"
+    },
+    {
+      "t": 10853.5,
+      "metres": 134.9277777777779,
+      "seconds": 5.549999999999986,
+      "turbo": 0,
+      "sha256": "3fad8b64eb59410a22154008aef34ea751d22ce4aa283b9e4a2cf6c3d7fdc919"
+    },
+    {
+      "t": 11036.300000000745,
+      "metres": 139.9277777777779,
+      "seconds": 5.716666666666652,
+      "turbo": 0,
+      "sha256": "a5802a96bfca2b7762c9d9980fdd5e87f7a9e6b173975ef7b01fa362d6f510f3"
+    },
+    {
+      "t": 11351.200000000186,
+      "metres": 140.4277777777779,
+      "seconds": 5.733333333333318,
+      "turbo": 0,
+      "sha256": "437e2f721b477c09593f4d07638b3a84f0adf63de8d7299580abbf8b46102e6d"
+    },
+    {
+      "t": 11497.900000000373,
+      "metres": 149.9277777777779,
+      "seconds": 6.049999999999984,
+      "turbo": 0,
+      "sha256": "83939aee8901e75f276ec0af11cabcff1903ad0db8b6ef0ed702fbc5a0a843e7"
+    },
+    {
+      "t": 11639,
+      "metres": 153.9277777777779,
+      "seconds": 6.183333333333317,
+      "turbo": 0,
+      "sha256": "d516eff9e62d6a4bd82782d9451e609904673b0a253257fd9c136e622bf8cb40"
+    },
+    {
+      "t": 11773.300000000745,
+      "metres": 158.4277777777779,
+      "seconds": 6.333333333333316,
+      "turbo": 0,
+      "sha256": "82809390db4ae914fd8717161a493ae3c680822ec55d592f5955a85e76c0a146"
+    },
+    {
+      "t": 12067.400000000373,
+      "metres": 162.4277777777779,
+      "seconds": 6.466666666666649,
+      "turbo": 0,
+      "sha256": "ea9a1f0ac17c9447a6fb36a07eb073a176bc84e0804430587195f88c5a995ae8"
+    },
+    {
+      "t": 12229.600000000559,
+      "metres": 171.4277777777779,
+      "seconds": 6.766666666666648,
+      "turbo": 0,
+      "sha256": "df31b23b947d618b8858f6943fe31faad732c7f6fa5cfb3742e5fdc7237d9fea"
+    },
+    {
+      "t": 12384,
+      "metres": 181.2402777777779,
+      "seconds": 7.0833333333333135,
+      "turbo": 0.39999999999999997,
+      "sha256": "9873a0d8b7e508042b531223ed1726dff966df7e4bc63879f779afa665c4ea45"
+    },
+    {
+      "t": 12547.300000000745,
+      "metres": 186.6152777777779,
+      "seconds": 7.233333333333313,
+      "turbo": 0.25,
+      "sha256": "ce4d05e3e5550b382f69bfe9817bd5d5ae77d439c56efafa26abbfc57debf61e"
+    },
+    {
+      "t": 12781.700000000186,
+      "metres": 187.24722222222235,
+      "seconds": 7.24999999999998,
+      "turbo": 0.23333333333333334,
+      "sha256": "bfbdc1cf14ebf5e85f5c5d7832bd1d055e5683ea1bb85c7f96d9d92abd1ec782"
+    },
+    {
+      "t": 12922.600000000559,
+      "metres": 196.80555555555569,
+      "seconds": 7.483333333333312,
+      "turbo": 4.85722573273506e-17,
+      "sha256": "d1c5d9f977cf62d9e39a4f4ccb90d68a68c79c279fc2c8b3985c525faf860652"
+    },
+    {
+      "t": 13095.700000000186,
+      "metres": 202.03333333333345,
+      "seconds": 7.616666666666645,
+      "turbo": 0,
+      "sha256": "0ee731c4da38b10a4124954edf24051181a4059b94665dc222ef16898d311887"
+    },
+    {
+      "t": 13416.800000000745,
+      "metres": 216.713888888889,
+      "seconds": 8.099999999999982,
+      "turbo": 1.55,
+      "sha256": "ba5a9859c0c8cfa166bdcc178f2976652729fec3c003d121180de686856bbf79"
+    },
+    {
+      "t": 13616.300000000745,
+      "metres": 223.25555555555567,
+      "seconds": 8.299999999999992,
+      "turbo": 1.3500000000000008,
+      "sha256": "98c189835cbbb90d956ad3b3ec547b90382463aaaf9068b43bf18616bacb8e68"
+    },
+    {
+      "t": 13974.300000000745,
+      "metres": 223.84583333333345,
+      "seconds": 8.31666666666666,
+      "turbo": 1.3333333333333341,
+      "sha256": "1e69f9ac2c53ebdae73fcaa833bae2206d85561469618f0806e85d5a541bf9b8"
+    },
+    {
+      "t": 14167.5,
+      "metres": 237.80833333333345,
+      "seconds": 8.666666666666677,
+      "turbo": 0.9833333333333353,
+      "sha256": "f07ca88053073ddca295e5564fb30f153d559347417f0b805dd5f9e5d7d7c704"
+    },
+    {
+      "t": 14468.600000000559,
+      "metres": 245.6916666666668,
+      "seconds": 8.85000000000002,
+      "turbo": 0.8000000000000014,
+      "sha256": "4a0492a3e59ded159d6c4701a58f6c54e77d3a1b63c28eceba892ace6682bba9"
+    }
+  ]
+}

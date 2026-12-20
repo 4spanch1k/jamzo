@@ -1,0 +1,42 @@
+{
+  "snapshots": 211,
+  "roundElapsedMs": 21233,
+  "scores": {
+    "blue": 292,
+    "red": 623,
+    "yellow": 578,
+    "green": 623
+  },
+  "rejoinedSamePlayer": true,
+  "decodedProjectorQR": true,
+  "reconnectVerifiedOn": "returned-controller",
+  "touchSteeringAndNitro": true,
+  "boostObservedFromAllFourPhones": true,
+  "fourProjectedTeamMarkers": true,
+  "cars": [
+    {
+      "team": "blue",
+      "distance": 292.47083333333353,
+      "lap": 2,
+      "status": "wrecked"
+    },
+    {
+      "team": "red",
+      "distance": 623.4708333333322,
+      "lap": 3,
+      "status": "wrecked"
+    },
+    {
+      "team": "yellow",
+      "distance": 578.0902777777776,
+      "lap": 3,
+      "status": "wrecked"
+    },
+    {
+      "team": "green",
+      "distance": 623.1200031708674,
+      "lap": 3,
+      "status": "wrecked"
+    }
+  ]
+}
