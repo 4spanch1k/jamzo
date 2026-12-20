@@ -12,11 +12,11 @@ derivatives only. The private visual reference is not part of this repository.
 
 ## Branch checklist
 
-- [ ] `recovery/almaty-skyline`: two skyline layers, fixed world bearing and parallax.
-- [ ] `recovery/almaty-architecture`: facade, pavement and building/sidewalk grounding.
-- [ ] `recovery/almaty-vegetation`: foliage, planted scenery and efficient placement.
-- [ ] `recovery/almaty-vfx`: haze, nitro and accelerator tiles tied to real game state.
-- [ ] `recovery/almaty-lighting`: color, continuity, light bake and performance.
+- [x] `recovery/almaty-skyline`: two skyline layers, fixed world bearing and parallax.
+- [x] `recovery/almaty-architecture`: facade, pavement and building/sidewalk grounding.
+- [x] `recovery/almaty-vegetation`: foliage, planted scenery and efficient placement.
+- [x] `recovery/almaty-vfx`: haze, nitro and accelerator tiles tied to real game state.
+- [x] `recovery/almaty-lighting`: color, continuity, light bake and performance.
 - [ ] `recovery/almaty-qa`: native pairs, exact replay, benchmark and full-lap footage.
 - [ ] Integrate tested changes into `performance/almaty-v8` without touching accepted physics,
   multiplayer, vehicle geometry or the two repaired road boundaries.
@@ -40,6 +40,6 @@ concept image, synthetic speed or unmeasured device as a verified deliverable.
 
 Git history now preserves the inputs and every component's work. The high-resolution
 source PNGs stay outside the client build. Durable component galleries are under
-[art/reports](art/reports/); production footage and final gated stats are recorded
-there once verified. Use the active review/QA branch for any missing artifacts, not
+[art/reports](art/reports/); the production package, actual frames, four-checkpoint comparison and measured timing
+are summarized in the [final recovery report](art/reports/jamzo-recovery-final/README.md). Use the active review/QA branch for any missing artifacts, not
 an assumption that a temporary cloud path will be available after the turn.
