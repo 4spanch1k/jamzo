@@ -54,3 +54,9 @@ Six parallel protected work refs: `cinematic/almaty-skyline`,
 The preceding recovery build's independent rerun passed all three browser
 scenarios, including decoded projector QR, four touch clients, reconnect with
 the original ID and four server scores.
+
+[I1 integrated checkpoint](https://github.com/4spanch1k/jamzo/commit/77f158487abdd0f9a543b47ca666e83aaaa475d6).
+[I3 runtime checkpoint](https://github.com/4spanch1k/jamzo/commit/0fae8099ecfc0c561f825648cf1b97e527b4009f)
+contains the assembled cinematic changes and a verified close-camera lamp
+fix found during the inspection of all nine requested lap stations.
+[Cinematic report, screenshots, and basic production verification](art/reports/cinematic/README.md).
