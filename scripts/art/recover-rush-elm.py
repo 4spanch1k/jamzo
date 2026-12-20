@@ -18,6 +18,15 @@ canvas = Image.new('RGBA', (512,512))
 canvas.paste(im, ((512-im.width)//2, 507-im.height))
 a = np.array(canvas)
 assert np.mean(a[:,:,3]>115) > .25
+# The original has baked deep olive occlusion. The real Lambert lighting
+# applies it again. Lift mids selectively without bleaching gold rims or bark.
+rgb=a[:,:,:3].astype(np.float32)/255
+lum=.22*rgb[:,:,0]+.70*rgb[:,:,1]+.08*rgb[:,:,2]
+lift=np.sqrt(np.clip(lum,0,1))*(1-lum)
+leaf=np.clip((rgb[:,:,1]-rgb[:,:,2])/.19,0,1)
+for k,channel in enumerate((.12,.22,.15)):
+    rgb[:,:,k]+=channel*lift*leaf
+a[:,:,:3]=np.clip(np.rint(rgb*255),0,255).astype('uint8')
 # Straight-alpha transparent texels have zero RGB. Extend actual nearby leaf
 # colours through them, not black/white/bright green, before encoding/mipping.
 i, j = distance_transform_edt(a[:,:,3]<75, return_distances=False,return_indices=True)

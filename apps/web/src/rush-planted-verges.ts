@@ -94,18 +94,44 @@ export function addRecoveredBeds(
 	};
 	const matrices = recoveredBedMatrices(place);
 	const geom = branchGeometry();
-	// Three spatial ranges, 30 instances apiece. Batches share geometry/material
-	// and are independently frustum culled without per-frame repacking.
-	for (let i = 0; i < matrices.length; i += 30) {
-		const chunk = matrices.slice(i, i + 30);
-		const mesh = new T.InstancedMesh(geom, material, chunk.length);
-		mesh.name = "Elm cuttings / promenade terrace";
-		for (const [n, m] of chunk.entries()) mesh.setMatrixAt(n, m);
-		mesh.computeBoundingSphere();
-		scene.add(mesh);
-	}
-	return (seconds: number) => {
+	// All the crowns share one draw. Cull nine terrace bounds and only upload
+	// instance matrices when the visible set changes; never submit a full lap
+	// of transparent cards for storefronts behind the chase camera.
+	const mesh = new T.InstancedMesh(geom, material, matrices.length);
+	mesh.name = "Elm cuttings / promenade terraces";
+	mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
+	mesh.frustumCulled = false;
+	const ids = Array.from({ length: promenadeSites.length }, (_, i) => {
+		const points = matrices
+			.slice(i * 10, i * 10 + 10)
+			.map((m) => new T.Vector3().setFromMatrixPosition(m));
+		const sphere = new T.Sphere().setFromPoints(points);
+		sphere.radius += 1.1;
+		return sphere;
+	});
+	const frustum = new T.Frustum(),
+		pv = new T.Matrix4();
+	let lastMask = -1;
+	scene.add(mesh);
+	return (camera: T.PerspectiveCamera, seconds: number) => {
 		t.value = seconds * 1.2;
+		camera.updateMatrixWorld();
+		frustum.setFromProjectionMatrix(
+			pv.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse),
+		);
+		let mask = 0;
+		for (let j = 0; j < ids.length; j++)
+			if (frustum.intersectsSphere(ids[j])) mask |= 1 << j;
+		if (mask === lastMask) return;
+		lastMask = mask;
+		mesh.count = 0;
+		mesh.visible = mask !== 0;
+		for (let j = 0; j < ids.length; j++)
+			if (mask & (1 << j)) {
+				for (let k = j * 10; k < j * 10 + 10; k++)
+					mesh.setMatrixAt(mesh.count++, matrices[k]);
+			}
+		mesh.instanceMatrix.needsUpdate = true;
 	};
 }
 

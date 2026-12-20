@@ -137,10 +137,41 @@ function promenadePrototype(variant: number, vegetation: boolean) {
 	return [far.mesh(), base.mesh()] as const;
 }
 
+/** Two small roadside waiting terraces use the existing slatted benches. The
+ * perforated timber back and canted metal canopy remain open to the skyline. */
+function addPromenadeShelters(scene: T.Scene, place: Place) {
+	const s = new Sculpt();
+	for (const z of [-1.28, 1.28]) {
+		s.add(box,[-1.34,.07,z],[.19,.11,.22],0x777169);
+		s.add(box,[-1.34,1.28,z],[.085,2.48,.11],0x425759);
+		s.beam([-1.34,1.79,z],[-.37,2.31,z],.05,0x516865);
+	}
+	for(let k=0;k<9;k++)
+		s.add(box,[-1.39,1.26,-1.09+.27*k],[.052,1.90,.082], k%3===0 ? 0x93775d:0x795f4c);
+	const pitch=new T.Quaternion().setFromAxisAngle(new T.Vector3(0,0,1),-.075);
+	s.add(box,[-.75,2.45,0],[1.65,.11,2.99],0x435b5e,pitch);
+	s.add(box,[-.74,2.395,0],[1.54,.036,2.90],0xb79b72,pitch);
+	s.add(box,[.063,2.39,0],[.056,.13,3.02],0x51696b);
+	// Small stop flag: cream cap, green band and two route stripes.
+	s.add(box,[-1.32,1.84,1.35],[.085,.52,.41],0xdbceab);
+	s.add(box,[-1.272,2.0,1.35],[.018,.12,.41],0x315750);
+	s.add(box,[-1.272,1.84,1.33],[.018,.021,.28],0x476963);
+	s.add(box,[-1.272,1.76,1.30],[.018,.021,.22],0x607668);
+	const mat=new T.MeshLambertMaterial({vertexColors:true});
+	const group=new T.Group(); group.name="Two open tram shelters";
+	const mesh=new T.InstancedMesh(s.mesh(),mat,2);
+	for (const [i,site] of [1,6].entries()){
+		const [m,x]=promenadeSites[site],o=new T.Object3D();
+		place(o,m,x,-.45);if(x>0)o.rotateY(Math.PI);
+		o.updateMatrix();mesh.setMatrixAt(i,o.matrix);
+	}
+	mesh.computeBoundingSphere();group.add(mesh);scene.add(group);
+}
 /** Four instanced furniture batches plus one static walkway for the whole district. Close detail is submitted only
  * for sites inside the LOD radius; no billboard faces the camera. */
 export function addRushPromenade(scene: T.Scene, place: Place, vegetation = rushDiagnosticEnabled("vegetation"), granite?: T.Texture) {
 	addAccessWalks(scene, place, granite);
+	addPromenadeShelters(scene, place);
 	const clock = { value: 0 };
 	const material = new T.MeshLambertMaterial({ vertexColors: true });
 	material.onBeforeCompile = (shader) => {
