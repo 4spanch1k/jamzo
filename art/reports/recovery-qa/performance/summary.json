@@ -1,0 +1,124 @@
+{
+  "hardwareAcceptance": false,
+  "A": "a7829811532984aa7580b5b26a1c949d786f4bb8",
+  "B": "ec09f87797bb6630daa805d44f3e431141381086",
+  "order": [
+    "A1",
+    "B1",
+    "B2",
+    "A2"
+  ],
+  "samplesPerRun": 120,
+  "warmupFrames": 30,
+  "features": {
+    "shadows": true,
+    "glass": true,
+    "reflections": true,
+    "vegetation": true,
+    "buildings": true,
+    "vehicleDetails": true,
+    "postprocessing": true,
+    "roadMaterials": true
+  },
+  "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+  "fingerprint": "c13de8f2",
+  "lastMetres": 243.3045240351667,
+  "meanChangePerPairPercent": [
+    13.888013627815132,
+    12.636626754369962
+  ],
+  "absoluteWithinBuildMeanDriftPct": {
+    "A": 4.698715992004788,
+    "B": 5.745874266446305
+  },
+  "rows": [
+    {
+      "run": "A1",
+      "fps": 1.477003062319685,
+      "meanMs": 677.0466666666655,
+      "stdMs": 356.3729422794153,
+      "p50": 588.1999999999534,
+      "p95": 1440.6000000000813,
+      "p99": 2233.9560000000292,
+      "maxMs": 2333.3000000000466,
+      "cpu": 3.25,
+      "gpu": 531.8061660000001,
+      "gpuSamples": 120,
+      "calls": 96,
+      "triangles": 70540,
+      "frameOver100ms": 119,
+      "frameOver1000ms": 8,
+      "texCount": 23,
+      "geoCount": 60
+    },
+    {
+      "run": "B1",
+      "fps": 1.296890704535875,
+      "meanMs": 771.075,
+      "stdMs": 247.8835883534842,
+      "p50": 752.5999999999767,
+      "p95": 1183.3950000000418,
+      "p99": 1594.573999999972,
+      "maxMs": 2066.399999999907,
+      "cpu": 3.5,
+      "gpu": 690.486988,
+      "gpuSamples": 120,
+      "calls": 103.5,
+      "triangles": 73548,
+      "frameOver100ms": 119,
+      "frameOver1000ms": 12,
+      "texCount": 32,
+      "geoCount": 69
+    },
+    {
+      "run": "B2",
+      "fps": 1.3759511262159982,
+      "meanMs": 726.7699999999992,
+      "stdMs": 229.6344049425822,
+      "p50": 685.600000000326,
+      "p95": 1084.4250000000698,
+      "p99": 1277.8440000000178,
+      "maxMs": 2283.2000000001863,
+      "cpu": 3.450000000069849,
+      "gpu": 631.9477265,
+      "gpuSamples": 120,
+      "calls": 103.5,
+      "triangles": 73548,
+      "frameOver100ms": 119,
+      "frameOver1000ms": 11,
+      "texCount": 32,
+      "geoCount": 69
+    },
+    {
+      "run": "A2",
+      "fps": 1.5498249343584638,
+      "meanMs": 645.2341666666636,
+      "stdMs": 190.56177016731584,
+      "p50": 598.6499999999069,
+      "p95": 951.1749999997438,
+      "p99": 1225.4479999999423,
+      "maxMs": 1748.0999999996275,
+      "cpu": 3.3499999998603016,
+      "gpu": 548.3565325,
+      "gpuSamples": 120,
+      "calls": 96,
+      "triangles": 70540,
+      "frameOver100ms": 119,
+      "frameOver1000ms": 4,
+      "texCount": 23,
+      "geoCount": 60
+    }
+  ],
+  "baselineEstimatedSceneTextures": {
+    "estimatedTexturePayloadBytes": 22964252,
+    "countedTextures": 21,
+    "unmeasuredTextures": 0,
+    "note": "Format \u00d7 dimensions for scene-referenced texture mips/faces. Includes reachable color shadow render-target texture, not depth/MSAA, buffers, swapchain, driver overhead, CSS panorama or actual device VRAM."
+  },
+  "recoveredEstimatedSceneTextures": {
+    "estimatedTexturePayloadBytes": 48179056,
+    "countedTextures": 26,
+    "unmeasuredTextures": 0,
+    "note": "Format \u00d7 dimensions for scene-referenced texture mips/faces. Includes reachable color shadow render-target texture, not depth/MSAA, buffers, swapchain, driver overhead, CSS panorama or actual device VRAM."
+  }
+}
