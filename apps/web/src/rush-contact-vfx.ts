@@ -119,18 +119,18 @@ export function createContactVfx(
 				const t = T.MathUtils.clamp((0.82 - state.impact) / 0.82, 0, 1);
 				place(anchor, gate.distance, gate.lane * 4.3, 0.22);
 				for (let i = 0; i < (reducedMotion ? 1 : 3); i++) {
-					const side = i - 1;
+					const side = reducedMotion ? 0 : i - 1;
 					sprite(
 						camera,
 						0,
-						side * (0.27 + t * 0.54),
-						0.13 + t * 0.58,
-						0.6 + t * (1.2 + i * 0.3),
+						side * (0.59 + t * 0.62),
+						0.22 + t * 0.64,
+						0.79 + t * (1.2 + i * 0.3),
 						0.8 + t * 1.7,
 						0.58 + t * 0.83,
 						side * 0.16,
 						smoke,
-						(1 - t) * 0.52,
+						(1 - t) * 0.65,
 					);
 				}
 				if (t < 0.55 && !reducedMotion)
@@ -139,11 +139,11 @@ export function createContactVfx(
 						sprite(
 							camera,
 							1,
-							Math.cos(phi) * (0.15 + t * 2.4),
-							0.24 + Math.sin((Math.PI * t) / 0.55) * (0.4 + 0.09 * i),
-							Math.sin(phi) * t * 2,
-							0.18 + t * 0.33,
-							0.13,
+							Math.cos(phi) * (0.57 + t * 2.3),
+							0.62 + Math.sin((Math.PI * t) / 0.55) * (0.48 + 0.09 * i),
+							0.89 + Math.sin(phi) * t * 0.45,
+							0.54 + t * 0.25,
+							0.44,
 							phi,
 							spark,
 							(1 - t / 0.55) * 0.96,
@@ -159,11 +159,11 @@ export function createContactVfx(
 					sprite(
 						camera,
 						1,
-						Math.cos(a) * (0.34 + 0.65 * t),
-						t * 0.7 + Math.sin(a) * (0.24 + 0.4 * t),
+						Math.cos(a) * (0.83 + 0.82 * t),
+						0.16 + t * 0.8 + Math.sin(a) * (0.55 + 0.55 * t),
 						0,
-						0.46 - t * 0.24,
-						0.29,
+						0.72 - t * 0.25,
+						0.57,
 						i * 0.76,
 						glint,
 						(1 - t) * 0.96,
