@@ -1,0 +1,254 @@
+{
+  "stage": "light",
+  "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+  "texture_bytes_estimate_before_after": [
+    {
+      "estimatedTexturePayloadBytes": 48179056,
+      "countedTextures": 26,
+      "unmeasuredTextures": 0,
+      "note": "Format \u00d7 dimensions for scene-referenced texture mips/faces. Includes reachable color shadow render-target texture, not depth/MSAA, buffers, swapchain, driver overhead, CSS panorama or actual device VRAM."
+    },
+    {
+      "estimatedTexturePayloadBytes": 48179056,
+      "countedTextures": 26,
+      "unmeasuredTextures": 0,
+      "note": "Format \u00d7 dimensions for scene-referenced texture mips/faces. Includes reachable color shadow render-target texture, not depth/MSAA, buffers, swapchain, driver overhead, CSS panorama or actual device VRAM."
+    }
+  ],
+  "equal_properties_in_each_pair": [
+    "fov",
+    "cameraWorld",
+    "vehicleWorld",
+    "playerX",
+    "rivalDistances",
+    "seconds",
+    "metres",
+    "turbo",
+    "drawingBuffer",
+    "css",
+    "dpr",
+    "view",
+    "calls",
+    "triangles",
+    "textureCount"
+  ],
+  "observed_page_or_asset_errors": 0,
+  "replay": [
+    {
+      "view": "01-grid",
+      "m": 8.050000000000004,
+      "fov": 45,
+      "width": 1920,
+      "height": 1080,
+      "calls": 114,
+      "triangles": 85166,
+      "mean_rgb_absolute_difference_8bit": 3.276,
+      "near_white_percent_before_after": [
+        0.0114,
+        0.0113
+      ],
+      "source_png_sha256": [
+        "1bcbbfc66f60eccafef25f54402bf856fbcbbe2f34168fac0f50f021117a10ad",
+        "521af708cc110359673f92e4fa7950ab7d63fcf114962178597136adcfd81b78"
+      ]
+    },
+    {
+      "view": "02-retail-straight",
+      "m": 26.496671189938755,
+      "fov": 49.54223762257069,
+      "width": 1920,
+      "height": 1080,
+      "calls": 112,
+      "triangles": 83224,
+      "mean_rgb_absolute_difference_8bit": 3.612,
+      "near_white_percent_before_after": [
+        0.0419,
+        0.0296
+      ],
+      "source_png_sha256": [
+        "c730a0d87a859d93be857386842fc595a3dcfcecc0b87732805fb7a92eb33709",
+        "3f571138b1a93005bdc0e70bff7c8ceab876d41db35f79a926be52af8440e906"
+      ]
+    },
+    {
+      "view": "11-car",
+      "m": 26.496671189938755,
+      "fov": 32,
+      "width": 1920,
+      "height": 1080,
+      "calls": 110,
+      "triangles": 83100,
+      "mean_rgb_absolute_difference_8bit": 4.434,
+      "near_white_percent_before_after": [
+        1.2285,
+        1.1433
+      ],
+      "source_png_sha256": [
+        "268b2df30085c54866d88b1332770e72f0b2584e8ec6a79bfaf41070a75eabe8",
+        "a7b7fa585ee36a6bd384fe4eb5639633dad57c2c0079be63b58f80bc051bb3bc"
+      ]
+    },
+    {
+      "view": "12-architecture",
+      "m": 26.496671189938755,
+      "fov": 52,
+      "width": 1920,
+      "height": 1080,
+      "calls": 114,
+      "triangles": 83318,
+      "mean_rgb_absolute_difference_8bit": 3.28,
+      "near_white_percent_before_after": [
+        0.026,
+        0.0232
+      ],
+      "source_png_sha256": [
+        "b792c1c250bb41f38d236c6712f3f3d116e2904c16b5358cfb35152a9a6dd0d4",
+        "5c78550a0075f4ad2af929bc3ccb78c54b068b559c71a0c0ac0b6b33987857f7"
+      ]
+    },
+    {
+      "view": "03-active-nitro",
+      "m": 39.39487769934956,
+      "fov": 51.291579545368904,
+      "width": 1920,
+      "height": 1080,
+      "calls": 108,
+      "triangles": 80370,
+      "mean_rgb_absolute_difference_8bit": 2.682,
+      "near_white_percent_before_after": [
+        0.04,
+        0.0388
+      ],
+      "source_png_sha256": [
+        "afec0a6913cb89b035be824d182c10d808d00d61aed58960fca87db040e6243b",
+        "6702f3572ccc8a2129b7fd9fecb0ed5a5905649c92b71535a7c5b521ef8cb806"
+      ]
+    },
+    {
+      "view": "04-panorama",
+      "m": 67.17782719654055,
+      "fov": 51.495024342832366,
+      "width": 1920,
+      "height": 1080,
+      "calls": 99,
+      "triangles": 74632,
+      "mean_rgb_absolute_difference_8bit": 2.647,
+      "near_white_percent_before_after": [
+        0.0688,
+        0.0673
+      ],
+      "source_png_sha256": [
+        "84e3ed4981443e239016f001306aa2deb8e2a8b62d26239402f9d1d135db9954",
+        "3bb5f093412d3c9734635684766a0830038c7317c192d5be4029f4230bfb9481"
+      ]
+    },
+    {
+      "view": "13-reverse-panorama",
+      "m": 67.17782719654055,
+      "fov": 51.495024342832366,
+      "width": 1920,
+      "height": 1080,
+      "calls": 53,
+      "triangles": 35580,
+      "mean_rgb_absolute_difference_8bit": 2.99,
+      "near_white_percent_before_after": [
+        0.0,
+        0.0
+      ],
+      "source_png_sha256": [
+        "4b52fa4d36d33bb1d8d073add3948a4e491bd8f49b93980abe5ae070f653cef4",
+        "d1c64af33d93890a28181e13ab1f38f5c12d4f2a6a34d5b58f6d384f829b10d2"
+      ]
+    },
+    {
+      "view": "05-turn",
+      "m": 87.30313514627778,
+      "fov": 46.143439152761204,
+      "width": 1920,
+      "height": 1080,
+      "calls": 104,
+      "triangles": 73548,
+      "mean_rgb_absolute_difference_8bit": 3.213,
+      "near_white_percent_before_after": [
+        0.0092,
+        0.0092
+      ],
+      "source_png_sha256": [
+        "32ea76b01c5812b1bb20802e47be30c116bd149c5a753596c7e6f24d15b6240e",
+        "a7e3674ee878704d38d7a03fb741fed1b1625530942c5db5551f9c76db857334"
+      ]
+    },
+    {
+      "view": "06-distant-quarter",
+      "m": 130.80313514627778,
+      "fov": 45.00908837205821,
+      "width": 1920,
+      "height": 1080,
+      "calls": 103,
+      "triangles": 72402,
+      "mean_rgb_absolute_difference_8bit": 3.385,
+      "near_white_percent_before_after": [
+        0.0089,
+        0.0089
+      ],
+      "source_png_sha256": [
+        "b3dbb776b20690cc5cc756be50e55edc2e47dd1c9e4dcd0a2b17a739d9691240",
+        "533cd356fa6235df6682e6ad2c9d535624c405d8df1501decc14f9604c528c30"
+      ]
+    },
+    {
+      "view": "07-before-seam",
+      "m": 157.30313514627778,
+      "fov": 45.00045611778638,
+      "width": 1920,
+      "height": 1080,
+      "calls": 100,
+      "triangles": 65944,
+      "mean_rgb_absolute_difference_8bit": 3.841,
+      "near_white_percent_before_after": [
+        0.008,
+        0.008
+      ],
+      "source_png_sha256": [
+        "e96518edf688dab5335f168f9b1e0577572f01a20b23b85875c7f236a2eb32ce",
+        "2a4aa8016100016fc5a5f57cdf0543a907ad6c878750b8c28e3fa878989ec238"
+      ]
+    },
+    {
+      "view": "08-after-seam",
+      "m": 164.30313514627778,
+      "fov": 45.00045611778638,
+      "width": 1920,
+      "height": 1080,
+      "calls": 95,
+      "triangles": 62784,
+      "mean_rgb_absolute_difference_8bit": 3.803,
+      "near_white_percent_before_after": [
+        0.0087,
+        0.0087
+      ],
+      "source_png_sha256": [
+        "48da7f74ee3cfdda321f0428d2df4785c13b6dbf71808247ae9a0ebe0af4a407",
+        "1ba3a47c7c80e13338bdf12fbddb5d2640b27ac35af7533c75bc8fd7bf0f63b9"
+      ]
+    },
+    {
+      "view": "09-return-straight",
+      "m": 202.77674625738894,
+      "fov": 45.00045611778638,
+      "width": 1920,
+      "height": 1080,
+      "calls": 97,
+      "triangles": 60700,
+      "mean_rgb_absolute_difference_8bit": 4.185,
+      "near_white_percent_before_after": [
+        0.009,
+        0.0094
+      ],
+      "source_png_sha256": [
+        "2a241db7785f2aa0f28401a95a7b354f2e43aaa29a2480e14fb35dec2765bf7e",
+        "669d3cf31d87618fe9a7a7da04714de7ad04754313a4209546f703b6a391eb85"
+      ]
+    }
+  ]
+}
