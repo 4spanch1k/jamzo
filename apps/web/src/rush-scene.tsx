@@ -1,3 +1,4 @@
+import { installCityHorizon } from "./rush-city-horizon";
 import { facadeProbe } from "./rush-facade-probe";
 import { rushDiagnosticEnabled } from "./rush-diagnostics";
 import { installDistrictLight } from "./rush-district-light";
@@ -742,6 +743,7 @@ export function Circuit({
 				needsDraw = true;
 			});
 		}
+		const stopHorizon = installCityHorizon(scene, gl, () => { needsDraw = true; });
 		const districtLight = installDistrictLight(scene, gl);
 		const updatePromenade = addRushPromenade(scene, place);
 		if (rushDiagnosticEnabled("vegetation")) addTreeWells(scene, place, heroCitySites);
@@ -993,6 +995,7 @@ export function Circuit({
 			node.removeChild(markerLayer);
 			heroCity.dispose();
 			districtLight.dispose();
+			stopHorizon();
 			stopCarModels();
 			const geometries = new Set<T.BufferGeometry>(),
 				materials = new Set<T.Material>();
