@@ -39,7 +39,7 @@ describe("Authored street access", () => {
 			expect(Number.isFinite(uv.getX(i))).toBe(true);
 			expect(Number.isFinite(uv.getY(i))).toBe(true);
 			if (Math.abs(p.y - datum) < 0.0001)
-				corners.add(hash(p.x) + ":" + hash(p.z));
+				corners.add(`${hash(p.x)}:${hash(p.z)}`);
 			expect(
 				Math.min(...track.map((q) => Math.hypot(q.x - p.x, q.z - p.z))),
 			).toBeGreaterThan(7.2);
@@ -58,7 +58,7 @@ describe("Authored street access", () => {
 			for (const x of [7.56, 12.63]) {
 				place(end, m, x * side);
 				expect(
-					corners.has(hash(end.position.x) + ":" + hash(end.position.z)),
+					corners.has(`${hash(end.position.x)}:${hash(end.position.z)}`),
 				).toBe(true);
 			}
 		}
