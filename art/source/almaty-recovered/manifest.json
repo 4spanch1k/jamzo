@@ -1,0 +1,82 @@
+[
+  {
+    "path": "panoramas/north-skyline.png",
+    "archive": "01-panorama.zip",
+    "bytes": 2082818,
+    "width": 2172,
+    "height": 724,
+    "mode": "RGB",
+    "sha256": "1b1b32d84cc6b58fb084fa9c953ad9e34f4d4e138b24ae8967da608761d3b75d",
+    "origin": "Previously generated with OpenAI ImageGen; restored unchanged."
+  },
+  {
+    "path": "panoramas/mid-city.png",
+    "archive": "01-panorama.zip",
+    "bytes": 1860587,
+    "width": 2172,
+    "height": 724,
+    "mode": "RGBA",
+    "sha256": "b18f48380fd87304bf54e0006eb97d296cef244d431cfc5780dc6b1cf51ee019",
+    "origin": "Previously generated with OpenAI ImageGen; restored unchanged."
+  },
+  {
+    "path": "vegetation/elm-bough.png",
+    "archive": "02-street-materials.zip",
+    "bytes": 2498709,
+    "width": 1254,
+    "height": 1254,
+    "mode": "RGBA",
+    "sha256": "f446469e98b76f129e931a4b9171e59c29f3322eaa6671581f18db00b55f3ca9",
+    "origin": "Previously generated with OpenAI ImageGen; restored unchanged."
+  },
+  {
+    "path": "architecture/apartment-facade.png",
+    "archive": "02-street-materials.zip",
+    "bytes": 2977329,
+    "width": 1254,
+    "height": 1254,
+    "mode": "RGB",
+    "sha256": "42bdfbefab38d7070ceec491fd82f4b5b12f3222a58429e140848a42cd57ad84",
+    "origin": "Previously generated with OpenAI ImageGen; restored unchanged."
+  },
+  {
+    "path": "vfx/haze.png",
+    "archive": "03-race-effects.zip",
+    "bytes": 909851,
+    "width": 1254,
+    "height": 1254,
+    "mode": "RGBA",
+    "sha256": "76c0a94b4d335d8f049bc6179eec6e9947a641379f08d32ea4b2a1aa4fd21840",
+    "origin": "Previously generated with OpenAI ImageGen; restored unchanged."
+  },
+  {
+    "path": "vfx/plume.png",
+    "archive": "03-race-effects.zip",
+    "bytes": 580536,
+    "width": 2172,
+    "height": 724,
+    "mode": "RGBA",
+    "sha256": "65804ffd10237e62e96ca230e9b01696fa3f93ea96408b711b45e2fbd6a58c49",
+    "origin": "Previously generated with OpenAI ImageGen; restored unchanged."
+  },
+  {
+    "path": "vfx/accelerator.png",
+    "archive": "03-race-effects.zip",
+    "bytes": 3523346,
+    "width": 1024,
+    "height": 1536,
+    "mode": "RGB",
+    "sha256": "4043ccf3f68946265bb3381cdc693109f35c489bd343d3a1adb7403c171e8923",
+    "origin": "Previously generated with OpenAI ImageGen; restored unchanged."
+  },
+  {
+    "path": "materials/granite-pavers.png",
+    "archive": "04-pavement.zip",
+    "bytes": 4101132,
+    "width": 1254,
+    "height": 1254,
+    "mode": "RGB",
+    "sha256": "0d26ace0f6e3b936160449e4f66c3babcb78dda148d79acbcc1773472e9bad31",
+    "origin": "Previously generated with OpenAI ImageGen; restored unchanged."
+  }
+]
