@@ -67,3 +67,21 @@ describe("Almaty hero architecture", () => {
 		}
 	});
 });
+
+it("grounds the return-quarter homes, keeps the mountain sightline, and shares a cheap opaque mesh", () => {
+	const siteName = "AlmalyMews";
+	const homes = heroCitySites.filter(([name]) => name === siteName);
+	const node = scene.nodes.find((n) => n.name === siteName);
+	if (!node) throw Error("No lower-city courtyard mesh");
+	const primitives = scene.meshes[node.mesh].primitives;
+	expect(primitives.map((p) => scene.materials[p.material].name)).toEqual([
+		"Mineral and oak",
+	]);
+	const apron = scene.accessors[primitives[0].attributes.POSITION];
+	expect(homes.length).toBeGreaterThanOrEqual(12);
+	for (const [, meter, , base, , scale] of homes) {
+		const y = circuit.getPointAt(meter / 240).y + base;
+		expect(y + apron.min[1] * scale).toBeLessThan(-12.05);
+		expect(y + apron.max[1] * scale).toBeLessThan(3.2);
+	}
+});
