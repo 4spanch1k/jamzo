@@ -202,31 +202,6 @@ export function coupeBatches(scene: T.Object3D, details = true) {
 	return batches;
 }
 
-function boostTexture() {
-	const w = 32;
-	const h = 128;
-	const pixels = new Uint8Array(w * h * 4);
-	for (let y = 0; y < h; y++) {
-		const t = y / (h - 1);
-		for (let x = 0; x < w; x++) {
-			const dx = Math.abs((x + 0.5) / (w / 2) - 1);
-			const decay = (1 - t) ** 1.6;
-			const shell = Math.exp(-(dx ** 2) / (0.12 + t * 0.13)) * 0.68;
-			const core = Math.exp(-(dx ** 2) / 0.023) * decay * 0.46;
-			const k = 4 * (y * w + x);
-			pixels[k] = pixels[k + 1] = pixels[k + 2] = 255;
-			pixels[k + 3] = Math.round(
-				255 * Math.min(1, (shell + core) * decay * Math.min(t * 30, 1)),
-			);
-		}
-	}
-	const texture = new T.DataTexture(pixels, w, h);
-	texture.magFilter = T.LinearFilter;
-	texture.minFilter = T.LinearFilter;
-	texture.needsUpdate = true;
-	return texture;
-}
-
 function plumeGeometry() {
 	const positions: number[] = [];
 	const uv: number[] = [];
@@ -235,10 +210,10 @@ function plumeGeometry() {
 	for (const x of [-0.38, 0.38]) {
 		// Two intersecting fins per jet remain visible near the road or in chase cam.
 		for (const [dx, dy, height, start, end, width, brightness] of [
-			[0.21, 0, 0.338, 2.31, 5.62, 0.38, 1],
-			[0, 0.155, 0.338, 2.31, 5.62, 0.38, 1],
+			[0.37, 0, 0.338, 2.18, 6.24, 0.49, 1],
+			[0, 0.24, 0.338, 2.18, 6.24, 0.49, 1],
 			// A wider dim streak on the asphalt, in the same draw as the two jets.
-			[0.55, 0, 0.015, 2.14, 5.2, 0.7, 0.18],
+			[0.98, 0, 0.025, 2.1, 6.52, 0.79, 0.22],
 		]) {
 			const base = positions.length / 3;
 			positions.push(
@@ -346,7 +321,8 @@ export function installRushCarModels(
 				const batches = coupeBatches(scene, details);
 				const glass = rushDiagnosticEnabled("glass");
 				const jets = plumeGeometry();
-				const jetMap = boostTexture();
+				const jetMap = new T.TextureLoader().load("/rush-art/feel-jets.webp", () => { if (!disposed) onReady(); });
+				jetMap.colorSpace = T.SRGBColorSpace;
 				const fascia = rearFasciaGeometry();
 				const fasciaMap = new T.TextureLoader().load(
 					"/rush-art/rear-fascia.webp",

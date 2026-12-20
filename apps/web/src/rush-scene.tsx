@@ -1,3 +1,4 @@
+import { createContactVfx, type ContactState } from "./rush-contact-vfx";
 import { facadeProbe } from "./rush-facade-probe";
 import { rushDiagnosticEnabled } from "./rush-diagnostics";
 import { installDistrictLight } from "./rush-district-light";
@@ -579,32 +580,9 @@ function buildScenery(scene: T.Scene, redraw: () => void) {
 
 	// The pad is one real world-space surface with a baked luminous face. The
 	// chevrons point forward along -Z and intensify on an actual turbo crossing.
-	const padFace = canvasMap(128, 192, (ctx) => {
-		const bg = ctx.createLinearGradient(0, 0, 128, 192);
-		bg.addColorStop(0, "#123056");
-		bg.addColorStop(0.55, "#1c498a");
-		bg.addColorStop(1, "#101a3c");
-		ctx.fillStyle = bg;
-		ctx.fillRect(0, 0, 128, 192);
-		ctx.strokeStyle = "#4da0ff";
-		ctx.lineWidth = 4;
-		ctx.strokeRect(2, 2, 124, 188);
-		ctx.shadowBlur = 12;
-		ctx.shadowColor = "#0fbcff";
-		ctx.fillStyle = "#75f8ff";
-		for (const y of [21, 66, 111]) {
-			ctx.beginPath();
-			ctx.moveTo(17, y + 28);
-			ctx.lineTo(64, y);
-			ctx.lineTo(111, y + 28);
-			ctx.lineTo(111, y + 42);
-			ctx.lineTo(64, y + 18);
-			ctx.lineTo(17, y + 42);
-			ctx.closePath();
-			ctx.fill();
-		}
-	});
-	const flatPad = new T.PlaneGeometry(3.5, 5.2).rotateX(-Math.PI / 2);
+	const padFace = loader.load("/rush-art/feel-accelerator.webp", redraw);
+	padFace.colorSpace = T.SRGBColorSpace;
+	padFace.anisotropy = 4;
 	const boostPads = pads
 		.filter(({ distance }) => distance < lapLength)
 		.map((pad) => {
@@ -612,8 +590,13 @@ function buildScenery(scene: T.Scene, redraw: () => void) {
 				map: padFace,
 				toneMapped: false,
 			});
-			const base = part(scene, flatPad, panel);
-			place(base, pad.distance - 0.15, pad.lane * 4.3, 0.06);
+			// Sample the identical closed curve and lateral frame used by the road;
+			// a flat rotated rectangle otherwise sinks into the sloped deck.
+			const center = pad.distance - 0.15, side = pad.lane * 4.3;
+			const face = ribbon(scene, center - 2.6, center + 2.6, side - 1.75, side + 1.75, 0.036, panel);
+			const uv = face.getAttribute("uv");
+			for (let i = 0; i < uv.count; i++) uv.setXY(i, i % 2, (i >> 1) / (uv.count / 2 - 1));
+			uv.needsUpdate = true;
 			return { ...pad, panel };
 		});
 	const lightTiles: T.Matrix4[] = [],
@@ -675,6 +658,7 @@ export function Circuit({
 	present,
 	focusSlot = 0,
 	focusPickups,
+	contactStates,
 	boosting,
 }: {
 	race: Race;
@@ -685,6 +669,7 @@ export function Circuit({
 	onFailed: (failed: boolean) => void;
 	focusSlot?: number;
 	focusPickups?: readonly number[];
+	contactStates?: readonly (ContactState | undefined)[];
 	present?: readonly boolean[];
 	boosting?: readonly boolean[];
 }) {
@@ -693,12 +678,14 @@ export function Circuit({
 		liveFocus = useRef(focusSlot),
 		livePickups = useRef(focusPickups),
 		livePresence = useRef(present),
+		liveContacts = useRef(contactStates),
 		liveBoosts = useRef(boosting);
 	live.current = race;
 	liveFocus.current = focusSlot;
 	livePickups.current = focusPickups;
 	livePresence.current = present;
 	liveBoosts.current = boosting;
+	liveContacts.current = contactStates;
 	useEffect(() => {
 		const node = host.current;
 		if (!node) return;
@@ -776,6 +763,7 @@ export function Circuit({
 			return mark;
 		});
 		node.appendChild(markerLayer);
+		const contacts = createContactVfx(scene, () => { if (!disposed) needsDraw = true; }, place);
 		const stopCarModels = installRushCarModels(cars, () => {
 			needsDraw = true;
 		});
@@ -952,6 +940,13 @@ export function Circuit({
 					cars[liveFocus.current]?.flame.visible === true,
 					motionPreference.matches,
 				);
+				contacts.begin();
+				for (let i = 0; i < cars.length; i++) {
+					const state = liveContacts.current?.[i] ?? (i === 0 ? r : undefined);
+					const driver = i === 0 ? r : r.rivals[i - 1];
+					if (state && driver && cars[i].car.visible) contacts.emit(state, driver.distance, camera, motionPreference.matches);
+				}
+				contacts.end();
 				updatePromenade(camera.position, r.seconds);
 				heroCity.update(camera, gl.domElement.height, gl.shadowMap.enabled && gl.shadowMap.needsUpdate);
 				gl.render(scene, camera);
@@ -989,6 +984,7 @@ export function Circuit({
 			node.removeChild(markerLayer);
 			heroCity.dispose();
 			districtLight.dispose();
+			contacts.dispose();
 			stopCarModels();
 			const geometries = new Set<T.BufferGeometry>(),
 				materials = new Set<T.Material>();
