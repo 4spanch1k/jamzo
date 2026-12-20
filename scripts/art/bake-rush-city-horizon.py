@@ -34,6 +34,9 @@ def main():
     out = np.empty((H,W,4), dtype='uint8')
     # Give the less distant, original southern ridge 1/2 of the horizontal texels.
     yaw = np.interp((np.arange(W)+.5)/W, [0,.25,.75,1], [-180,-52,52,180])[None,:]
+    # Keep southern landmarks away from the lap HUD. Place the physical hill above
+    # the midground roofline rather than enlarging an antenna floating above shops.
+    south_u = np.interp(yaw,[-62,-40,-25,25,47,62],[0,.13,.34,.81,.94,1])
     # One asymmetric exposure around the circuit. No reflection/reversal of the city or the sky.
     north_u = (np.mod(yaw,360)-40)/280
     sky_cycle = ((yaw+132)/360+.37)%1
@@ -43,7 +46,7 @@ def main():
         row = np.arange(y,min(FAR,y+24))[:,None]
         elevation = 46 - row/(FAR-1)*62
         n = sample(north, north_u, (.655 - elevation/33))
-        s = sample(snow, yaw/124+.5, (.39-elevation/41))
+        s = sample(snow, south_u, (.615-elevation/26))
         edge = smooth((62-np.abs(yaw))/17)[...,None]
         # The source ends above the ridge. Extend with an actual angular sky gradient and
         # the northern plate's cloud field, not columns of its uppermost scanline.
@@ -51,7 +54,7 @@ def main():
         cloud_v = np.clip(.60-elevation/85,0,.60)
         cloud = sample(north, sky_u, cloud_v)*(1-sky_blend) + sample(north, np.maximum(0,sky_u-.84), cloud_v)*sky_blend
         cap = cloud*.62+zenith*.38
-        south_weight = smooth((17.2-elevation)/3.2)[...,None]
+        south_weight = smooth((15.95-elevation)/1.20)[...,None]
         north_weight = smooth((23-elevation)/4.5)[...,None]
         s = cap*(1-south_weight)+s*south_weight
         n = cap*(1-north_weight)+n*north_weight
