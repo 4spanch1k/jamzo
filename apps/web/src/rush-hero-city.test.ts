@@ -75,7 +75,7 @@ it("grounds the return-quarter homes, keeps the mountain sightline, and shares a
 	if (!node) throw Error("No lower-city courtyard mesh");
 	const primitives = scene.meshes[node.mesh].primitives;
 	expect(primitives.map((p) => scene.materials[p.material].name)).toEqual([
-		"Mineral and oak",
+		"Courtyard masonry and windows",
 	]);
 	const apron = scene.accessors[primitives[0].attributes.POSITION];
 	expect(homes.length).toBeGreaterThanOrEqual(12);

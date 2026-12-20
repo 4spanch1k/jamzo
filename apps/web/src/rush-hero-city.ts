@@ -130,7 +130,10 @@ export function addRushHeroCity(
 						}
 					}
 
-					const material = display
+					const court = original.name === "Courtyard masonry and windows";
+					const material = court
+						? new T.MeshLambertMaterial({ map: retail, vertexColors: true })
+						: display
 						? new T.MeshBasicMaterial({
 								map: retail,
 								vertexColors: true,
