@@ -1,4 +1,5 @@
 import * as T from "three";
+import { addBendGrove } from "./rush-bend-grove";
 import { promenadeSites } from "./rush-promenade";
 
 type Place = (o: T.Object3D, m: number, offset: number, h?: number) => void;
@@ -92,6 +93,7 @@ export function addRecoveredBeds(
 				"#include <begin_vertex>\ntransformed.x += 0.027 * uv.y * uv.y * sin(elmPhase + instanceMatrix[3].x * 0.73);",
 			);
 	};
+	const updateGrove = addBendGrove(scene, place, redraw);
 	const matrices = recoveredBedMatrices(place);
 	const geom = branchGeometry();
 	// All the crowns share one draw. Cull nine terrace bounds and only upload
@@ -116,6 +118,7 @@ export function addRecoveredBeds(
 	return (camera: T.PerspectiveCamera, seconds: number) => {
 		t.value = seconds * 1.2;
 		camera.updateMatrixWorld();
+		updateGrove(camera, seconds);
 		frustum.setFromProjectionMatrix(
 			pv.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse),
 		);
