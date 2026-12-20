@@ -95,6 +95,7 @@ export default function AlmatyRushRoomScene({ room, language }: GameSceneProps) 
     <div style={{ position: "relative", aspectRatio: "16 / 9", overflow: "hidden", borderRadius: 12 }}>
       <Circuit race={visual} failed={failed} onFailed={setFailed} unavailable={t.no3d} label={t.track}
         focusSlot={focusSlot} focusPickups={slots[focusSlot]?.collected}
+        contactStates={slots}
         present={slots.map((car) => !!car && visibleCars.includes(car))}
         boosting={slots.map((car) => !!car && car.turbo > 0)} />
       <div className="rush-overlay">

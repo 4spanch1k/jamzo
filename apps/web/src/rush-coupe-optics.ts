@@ -122,7 +122,7 @@ export function exhaustOptics(material: T.MeshBasicMaterial, input: Inputs) {
 		float axis=abs(vMapUv.x*2.-1.), plume=vMapUv.y;
 		float bands=.76+.24*cos(plume*32.-uRushAttitude.w);
 		float hot=(1.-smoothstep(.04,.59,axis))*(1.-smoothstep(.03,.61,plume))*bands;
-		diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.93,.97,1.),hot*step(.25,vColor.r)*.85);
+		diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.72,.96,1.),hot*step(.25,vColor.r)*.90);
 		`,
 			);
 	};
