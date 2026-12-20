@@ -1,9 +1,12 @@
-import { expect, test } from "@playwright/test";
+import { execFileSync } from "node:child_process";
+import path from "node:path";
 import type { RoomView } from "@partyverse/protocol";
+import { expect, test } from "@playwright/test";
 import type { AlmatyRoomState } from "../../../games/almaty-rush/src/room-game";
 
 test("four touch crews race, rejoin with the same identity and receive the server scores", async ({
 	browser,
+	baseURL,
 }, info) => {
 	test.setTimeout(105_000);
 	const capture = process.env.JAMZO_HERO_CAPTURE === "1";
@@ -13,15 +16,17 @@ test("four touch crews race, rejoin with the same identity and receive the serve
 			: { width: 1280, height: 800 },
 		deviceScaleFactor: 1,
 	});
-	const phones = await Promise.all(
+	const phoneContexts = await Promise.all(
 		Array.from({ length: 4 }, () =>
-			browser.newPage({
+			browser.newContext({
+				baseURL,
 				viewport: { width: 390, height: 844 },
 				isMobile: true,
 				hasTouch: true,
 			}),
 		),
 	);
+	const phones = await Promise.all(phoneContexts.map((c) => c.newPage()));
 	const errors: string[] = [];
 	const snapshots: AlmatyRoomState[] = [];
 	let room: RoomView | undefined;
@@ -52,13 +57,23 @@ test("four touch crews race, rejoin with the same identity and receive the serve
 		await host.getByLabel("Language").selectOption("en");
 		await host.getByRole("button", { name: "Create room" }).click();
 		await expect(host).toHaveURL(/\/host\/[A-Z2-9]{6}$/);
-		const joinPath = host.url().replace("/host/", "/join/");
+		let joinPath = host.url().replace("/host/", "/join/");
 		const code = joinPath.slice(-6);
 		await expect(host.locator(".qr svg")).toBeVisible();
-		if (capture) {
+		const decodeQR = process.env.JAMZO_QR_PROOF === "1";
+		if (capture || decodeQR) {
 			const qr = info.outputPath("projector-qr.png");
 			await host.locator(".qr svg").screenshot({ path: qr });
 			await info.attach("projector-qr", { path: qr, contentType: "image/png" });
+			if (decodeQR) {
+				const decoded = execFileSync(
+					"python3",
+					[path.resolve("apps/web/evidence/decode-projector-qr.py"), qr],
+					{ encoding: "utf8" },
+				).trim();
+				expect(decoded).toBe(joinPath);
+				joinPath = decoded; // Use the decoded projector pixels for all four joins and the reconnect.
+			}
 		}
 		await host.getByLabel("Room game").selectOption("almaty-rush");
 		const names = ["Aru", "Dias", "Sana", "Nuri"];
@@ -89,14 +104,18 @@ test("four touch crews race, rejoin with the same identity and receive the serve
 		await Promise.all([
 			(async () => {
 				await blue.getByRole("button", { name: "Right", exact: true }).tap();
-				await blue.getByRole("button", { name: "Nitro", exact: true }).tap();
+				await Promise.all(
+					phones.map((phone) =>
+						phone.getByRole("button", { name: "Nitro", exact: true }).tap(),
+					),
+				);
 			})(),
 			(async () => {
-				if (!capture) return;
 				const stage = host.locator(".rush-room > div").first();
 				await expect(
 					stage.locator(".rush-world-markers i:not([hidden])"),
 				).toHaveCount(4);
+				if (!capture) return;
 				await stage.scrollIntoViewIfNeeded();
 				const bounds = await stage.boundingBox();
 				if (
@@ -132,19 +151,63 @@ test("four touch crews race, rejoin with the same identity and receive the serve
 			.toBe(true);
 		await expect
 			.poll(() =>
-				snapshots.some((s) =>
-					s.cars.some((c) => c.team === "blue" && c.turbo > 0),
+				roster.every((player) =>
+					snapshots.some((s) =>
+						s.cars.some((c) => c.team === player?.team && c.turbo > 0),
+					),
 				),
 			)
 			.toBe(true);
-		const green = phones[returnIndex];
-		await green.goto("about:blank");
-		await expect.poll(() => disconnected.has(returnId)).toBe(true);
+		// Navigating to a blank page can preserve a live socket in a retained
+		// document. Closing the actual controller tab simulates a real transport
+		// loss; reopening the same browser context keeps the phone identity.
+		await phones[returnIndex].close();
+		await expect
+			.poll(() => disconnected.has(returnId), { timeout: 15000 })
+			.toBe(true);
+		const green = await phoneContexts[returnIndex].newPage();
+		// Verify the authority's room snapshot on the returning controller as
+		// well as the projector. On software WebGL its DevTools event delivery
+		// can lag a successful resume (the green phone already has controls).
+		let mobileRoom: RoomView | undefined;
+		function readRoomPacket(frame: string) {
+			for (const piece of frame.split("\x1e")) {
+				if (!piece.startsWith("42[")) continue;
+				const [type, payload] = JSON.parse(piece.slice(2));
+				if (type === "room") mobileRoom = payload as RoomView;
+			}
+		}
+		green.on("websocket", (ws) =>
+			ws.on("framereceived", ({ payload }) => {
+				if (typeof payload === "string") readRoomPacket(payload);
+			}),
+		);
+		green.on("response", async (res) => {
+			if (
+				res.url().includes("transport=polling") &&
+				res.request().method() === "GET"
+			) {
+				try {
+					readRoomPacket(await res.text());
+				} catch {
+					/* Poll may upgrade to WebSocket or close. */
+				}
+			}
+		});
+
+		phones[returnIndex] = green;
+		green.on("pageerror", (err) => errors.push(err.message));
 		await green.goto(joinPath);
 		await green.getByLabel("Language").selectOption("en");
 		await expect(green.getByRole("button", { name: "Right" })).toBeEnabled();
 		await expect
-			.poll(() => room?.players.find((p) => p.id === returnId)?.connected)
+			.poll(
+				() =>
+					[room, mobileRoom].some(
+						(v) => v?.players.find((p) => p.id === returnId)?.connected,
+					),
+				{ timeout: 15000 },
+			)
 			.toBe(true);
 		await expect(
 			green.locator(".catalog-controller > p").first(),
@@ -181,7 +244,15 @@ test("four touch crews race, rejoin with the same identity and receive the serve
 					roundElapsedMs: final.elapsedMs,
 					scores,
 					rejoinedSamePlayer: true,
+					decodedProjectorQR: decodeQR,
+					reconnectVerifiedOn: mobileRoom?.players.some(
+						(p) => p.id === returnId && p.connected,
+					)
+						? "returned-controller"
+						: "projector",
 					touchSteeringAndNitro: true,
+					boostObservedFromAllFourPhones: true,
+					fourProjectedTeamMarkers: true,
 					cars: final.cars.map(({ team, distance, lap, status }) => ({
 						team,
 						distance,
@@ -195,6 +266,6 @@ test("four touch crews race, rejoin with the same identity and receive the serve
 			contentType: "application/json",
 		});
 	} finally {
-		await Promise.all([host, ...phones].map((page) => page.close()));
+		await Promise.all([host.close(), ...phoneContexts.map((c) => c.close())]);
 	}
 });

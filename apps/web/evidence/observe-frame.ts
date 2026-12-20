@@ -1,8 +1,8 @@
 // Injected only by vite.capture.config.ts. Keep the same renderer, assets,
 // race state and HUD. Inspection cameras are explicitly labelled non-gameplay.
 import * as T from "three";
-import { textureInventory } from "./texture-inventory";
 import type { Race } from "../../../games/almaty-rush/src/race";
+import { textureInventory } from "./texture-inventory";
 
 type Place = (o: T.Object3D, m: number, x: number, y: number) => void;
 export type EvidenceView =
@@ -32,6 +32,12 @@ export interface FrameFacts {
 }
 declare global {
 	interface Window {
+		jamzoPresented?: (
+			canvas: HTMLCanvasElement,
+			metres: number,
+			seconds: number,
+			turbo: number,
+		) => void;
 		jamzoEvidence?: {
 			read(): FrameFacts;
 			textureInventory(): ReturnType<typeof textureInventory>;
@@ -47,6 +53,14 @@ export function observeEvidenceFrame(
 	vehicle: T.Object3D,
 	place: Place,
 ) {
+	// Optional live recording callback, after the real WebGL draw and before
+	// the compositor discards the default framebuffer. This file is QA-build only.
+	window.jamzoPresented?.(
+		renderer.domElement,
+		race.distance,
+		race.seconds,
+		race.turbo,
+	);
 	let view: EvidenceView = "gameplay";
 	let usedFov = camera.fov;
 	let usedCamera = camera;

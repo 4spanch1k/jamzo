@@ -1,0 +1,16 @@
+{
+  "browser": "Chromium 158.0.8127.0",
+  "physicalDevicesTested": false,
+  "casesMs": {
+    "four touch crews race, rejoin with the same identity and receive the server scores": 33369,
+    "Almaty Rush opens from the lobby and responds to the keyboard": 18621,
+    "touch steering works without the room server and a crash can be replayed": 16233
+  },
+  "softwareRenderer": true,
+  "priorAttempts": [
+    "Original 5-second host-only disconnect wait expired (keyboard and touch solo tests passed).",
+    "Hard-close an actual controller tab; host-only resume observation expired even though returning controller already displayed enabled controls.",
+    "Additional returning-controller observer initially attempted to parse the Socket.IO event prefix as JSON; fixed test observer, no changes to server, protocol, or reconnect behavior."
+  ],
+  "infraNotes": "Local isolated production server+dist, independent touch browser contexts; authoritative responses over real Socket.IO. QR read from projector screenshot, not a physical phone camera. Final suites ran after isolated benchmark."
+}
