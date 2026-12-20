@@ -509,19 +509,25 @@ function buildScenery(scene: T.Scene, redraw: () => void) {
 		heads: T.Matrix4[] = [],
 		lenses: T.Matrix4[] = [],
 		pools: T.Matrix4[] = [];
+	const poleAnchors: number[] = [], headAnchors: number[] = [], lensAnchors: number[] = [];
 	for (let m = 7; m < lapLength; m += 21) {
 		for (const side of [-1, 1]) {
 			poles.push(
 				matrix(m, side * 7.82, 3.05, 0.13, 6.1, 0.14),
 				matrix(m, side * 7.34, 5.95, 1.18, 0.12, 0.14),
 			);
+			// Use one footprint for the complete fixture, including the arm and LEDs.
+			const footprint = poles[poles.length - 2].elements;
+			const x = footprint[12], z = footprint[14];
+			poleAnchors.push(x, z, x, z);
+			headAnchors.push(x, z);
+			lensAnchors.push(x, z, x, z);
 			heads.push(matrix(m, side * 6.89, 5.85, 0.48, 0.21, 0.31));
 			for (const bank of [-1, 1])
 				lenses.push(matrix(m, side * 6.89 + bank * 0.162, 5.744, 0.267, 0.078, 0.42));
 			if (!hasBakedLamp(m)) pools.push(matrix(m, side * 5.12, 0.048, 4.8, 1, 8.8));
 		}
 	}
-	instances(scene, box, matte(0x635466), poles);
 	// One stamped aluminium head, two LED banks. No per-fixture point lights.
 	const housing = new T.LatheGeometry([
 		new T.Vector2(0, -0.42), new T.Vector2(0.83, -0.42),
@@ -530,19 +536,49 @@ function buildScenery(scene: T.Scene, redraw: () => void) {
 	], 8, Math.PI / 8);
 	const shell = matte(0x464957);
 	const diffuser = new T.MeshBasicMaterial({ color: new T.Color(2.35, 1.63, 0.91) });
-	// At full boost the chase boom briefly passes under a fitting. Fold only
-	// that fitting out of the camera's near field; the street and its light stay put.
-	for (const material of [shell, diffuser]) {
+	// The chase boom can overhang the outside curb. Fade the complete fixture
+	// together only within the camera's clearance zone; keep the actual street
+	// placement and baked pools, and don't add a transparent draw or shadow pass.
+	const clearance = (
+		geometry: T.BufferGeometry,
+		material: T.Material,
+		anchors: number[],
+	) => {
+		geometry.setAttribute(
+			"fixtureFootprint",
+			new T.InstancedBufferAttribute(new Float32Array(anchors), 2),
+		);
 		material.onBeforeCompile = (shader) => {
-			shader.vertexShader = shader.vertexShader.replace("#include <begin_vertex>", `
+			shader.vertexShader = `
+				attribute vec2 fixtureFootprint;
+				varying float fixtureVisibility;
+			` + shader.vertexShader.replace("#include <begin_vertex>", `
 				#include <begin_vertex>
-				vec3 lampCenter = (modelMatrix * instanceMatrix[3]).xyz;
-				transformed *= smoothstep(1.45, 3.5, distance(lampCenter, cameraPosition));
+				float fixtureDistance = distance(
+					(modelMatrix * vec4(fixtureFootprint.x, 0.0, fixtureFootprint.y, 1.0)).xz,
+					cameraPosition.xz
+				);
+				fixtureVisibility = smoothstep(3.1, 5.5, fixtureDistance);
+			`);
+			shader.fragmentShader = `
+				varying float fixtureVisibility;
+			` + shader.fragmentShader.replace("#include <alphatest_fragment>", `
+				#include <alphatest_fragment>
+				if (fixtureVisibility <= 0.0) discard;
+				if (fixtureVisibility < 1.0) {
+					float screenCoverage = fract(52.9829189 * fract(
+						dot(floor(gl_FragCoord.xy), vec2(0.06711056, 0.00583715))
+					));
+					if (screenCoverage >= fixtureVisibility) discard;
+				}
 			`);
 		};
-	}
-	instances(scene, housing, shell, heads);
-	instances(scene, box, diffuser, lenses);
+		return geometry;
+	};
+	const supports = matte(0x635466);
+	instances(scene, clearance(box.clone(), supports, poleAnchors), supports, poles);
+	instances(scene, clearance(housing, shell, headAnchors), shell, heads);
+	instances(scene, clearance(box.clone(), diffuser, lensAnchors), diffuser, lenses);
 	// Light projected onto the road without a per-lamp shadow or point-light pass.
 	const lightPatch = new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
 	const lightMap = canvasMap(48, 48, (ctx) => {
