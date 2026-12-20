@@ -24,3 +24,22 @@ derivatives only. The private visual reference is not part of this repository.
 After each meaningful stage, record the reachable remote SHA and test/artifact
 links here (or in the branch-specific report). Never count a local-only commit,
 concept image, synthetic speed or unmeasured device as a verified deliverable.
+
+## Verified remote checkpoints
+
+| Stage | Durable ref / commit | Status |
+| --- | --- | --- |
+| Source recovery | [25ed08a](https://github.com/4spanch1k/jamzo/commit/25ed08a5b115f3f19ccfe9296be075a530276e96) | Eight original files, verified in a fresh checkout. |
+| First integration + light/VFX | [09011ec](https://github.com/4spanch1k/jamzo/commit/09011ec7650c91b04035e44ea4a72a1c326ef8e5) | 134 tests, production client/server build; first two comparison stages below. |
+| Skyline | [e4d5088](https://github.com/4spanch1k/jamzo/commit/e4d5088dc3956848cda59b7e71dce4ee42dfa181) | Both recovered plates, the mountain ridge, grounded tower and reverse-view checks. |
+| Architecture | [0b70f82](https://github.com/4spanch1k/jamzo/commit/0b70f82594a8bcf6e7cd9e9ff6a5e2ccaed0f3e3) | Grounded granitic walks, stairs/railings and restored window material. |
+| Vegetation | [4c3cd33](https://github.com/4spanch1k/jamzo/commit/4c3cd339c6d7bbb2bd4c6af430e75e0679d938f4) | Textured elms, planter beds, canopy shelters and licensed rigged walkers. |
+| Effects | [cf09bc9](https://github.com/4spanch1k/jamzo/commit/cf09bc94f72110f08de58b1f044394f884acae2e) | Three recovered assets; verified nitro, pickup, collision and pad events. |
+| Lighting | [a4337da](https://github.com/4spanch1k/jamzo/commit/a4337da092b74669a08ee1859a2f55f516a2549d) | Matched evening road light, warm practicals and native comparisons. |
+| Independent QA | [1700041](https://github.com/4spanch1k/jamzo/commit/1700041edb3d682347305cb44e6e71bf39401739) | Baseline and I1/I2 gallery, camera/vehicle pose checks and metadata. |
+
+Git history now preserves the inputs and every component's work. The high-resolution
+source PNGs stay outside the client build. Durable component galleries are under
+[art/reports](art/reports/); production footage and final gated stats are recorded
+there once verified. Use the active review/QA branch for any missing artifacts, not
+an assumption that a temporary cloud path will be available after the turn.
