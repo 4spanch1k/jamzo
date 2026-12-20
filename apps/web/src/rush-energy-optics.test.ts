@@ -4,8 +4,10 @@ import { addEnergyOptics } from "./rush-energy-optics";
 
 it("keeps light tied to collected IDs and fits all five practicals in one depth-tested draw", () => {
 	const scene = new T.Scene();
-	const fx = addEnergyOptics(scene, (object, m, x, h) =>
-		object.position.set(x, m * 0.11 + h, m),
+	const fx = addEnergyOptics(
+		scene,
+		(object, m, x, h) => object.position.set(x, m * 0.11 + h, m),
+		null,
 	);
 	const mesh = scene.children[0] as T.Mesh<T.BufferGeometry, T.ShaderMaterial>;
 	expect(scene.children.length).toBe(1);

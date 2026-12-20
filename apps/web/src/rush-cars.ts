@@ -18,7 +18,7 @@ type RacerVisual = {
 };
 
 const palette = [0x1457d3, 0xcf182e, 0xf3aa11, 0x22903d];
-const plumeColors = [0x3eabff, 0xff5672, 0xffb62f, 0x50ee7f];
+const plumeColors = [0x2294ff, 0xff3b5c, 0xffaf20, 0x30e96c];
 const rotate = new T.Matrix4().makeRotationY(Math.PI);
 
 type CoupeBatch = {

@@ -10,7 +10,11 @@ type Place = (
 
 // These five anchored practicals need no point lights, bloom pass or scene-color
 // reads. Sample the sloping road at the actual lane centres, not a flat XZ plane.
-export function addEnergyOptics(scene: T.Scene, place: Place) {
+export function addEnergyOptics(
+	scene: T.Scene,
+	place: Place,
+	roadNormal: T.Texture | null,
+) {
 	const objects = [
 		...pickups.filter((p) => p.distance < lapLength),
 		...pads.filter((p) => p.distance < lapLength),
@@ -20,6 +24,7 @@ export function addEnergyOptics(scene: T.Scene, place: Place) {
 	const pos: number[] = [],
 		uv: number[] = [],
 		tags: number[] = [],
+		roadUvs: number[] = [],
 		indices: number[] = [];
 	function strip(
 		id: number,
@@ -33,14 +38,11 @@ export function addEnergyOptics(scene: T.Scene, place: Place) {
 		for (let row = 0; row <= rows; row++) {
 			const v = row / rows;
 			for (const u of [0, 1]) {
-				if (kind === 0) place(anchor, source.distance, source.lane * 4.3, 1.16);
-				else
-					place(
-						anchor,
-						source.distance + (v - 0.5) * length - (kind === 2 ? 0.15 : 0),
-						source.lane * 4.3 + (u - 0.5) * width,
-						0.05,
-					);
+				const meter =
+					source.distance + (v - 0.5) * length - (kind === 2 ? 0.15 : 0);
+				const lateral = source.lane * 4.3 + (u - 0.5) * width;
+				place(anchor, meter, lateral, kind === 0 ? 1.16 : 0.05);
+				roadUvs.push((lateral + 7.2) / 5, meter / 5);
 				pos.push(anchor.position.x, anchor.position.y, anchor.position.z);
 				uv.push(u, v);
 				tags.push(kind, id);
@@ -61,6 +63,7 @@ export function addEnergyOptics(scene: T.Scene, place: Place) {
 	geometry.setAttribute("position", new T.Float32BufferAttribute(pos, 3));
 	geometry.setAttribute("uv", new T.Float32BufferAttribute(uv, 2));
 	geometry.setAttribute("tag", new T.Float32BufferAttribute(tags, 2));
+	geometry.setAttribute("roadUv", new T.Float32BufferAttribute(roadUvs, 2));
 	geometry.setIndex(indices);
 	const intensity = new Float32Array(objects.length).fill(1);
 	const bob = new Float32Array(pickupCount);
@@ -71,13 +74,18 @@ export function addEnergyOptics(scene: T.Scene, place: Place) {
 		side: T.DoubleSide,
 		forceSinglePass: true,
 		toneMapped: false,
-		uniforms: { energy: { value: intensity }, crystalY: { value: bob } },
+		defines: roadNormal ? { HAS_ASPHALT_NORMAL: 1 } : {},
+		uniforms: {
+			asphaltNormal: { value: roadNormal },
+			energy: { value: intensity },
+			crystalY: { value: bob },
+		},
 		vertexShader: `
-			attribute vec2 tag;
+			attribute vec2 tag,roadUv; varying vec2 deckUv;
 			uniform float energy[${objects.length}]; uniform float crystalY[${pickupCount}];
 			varying vec2 p; varying float mode; varying float power;
 			void main() {
-				p=uv*2.-1.;mode=tag.x;power=energy[int(tag.y)];
+				p=uv*2.-1.;deckUv=roadUv;mode=tag.x;power=energy[int(tag.y)];
 				if(power<.001){gl_Position=vec4(2.,2.,2.,1.); return;}
 				vec3 wp=position;
 				if(mode<.5) wp.y+=crystalY[int(tag.y)];
@@ -86,6 +94,7 @@ export function addEnergyOptics(scene: T.Scene, place: Place) {
 				gl_Position=projectionMatrix*eye;
 			}`,
 		fragmentShader: `
+			uniform sampler2D asphaltNormal; varying vec2 deckUv;
 			varying vec2 p; varying float mode; varying float power;
 			void main(){
 				vec3 tint=vec3(.73,.17,1.); float strength;
@@ -104,6 +113,14 @@ export function addEnergyOptics(scene: T.Scene, place: Place) {
 						*(1.-smoothstep(.87,1.,max(abs(p.x),abs(p.y))));
 					tint=vec3(.08,.72,1.);
 				}
+				#ifdef HAS_ASPHALT_NORMAL
+					// Reuse the physical road's normal tile and mip filtering. Only
+					// illuminated ground fragments pay this fetch, not the road pass.
+					if(mode>.5) {
+						vec2 grain=texture2D(asphaltNormal,deckUv).rg*2.-1.;
+						strength*=clamp(.92+dot(grain,vec2(.95,-.68)),.58,1.24);
+					}
+				#endif
 				gl_FragColor=vec4(tint,strength*power);
 				#include <colorspace_fragment>
 			}`,
