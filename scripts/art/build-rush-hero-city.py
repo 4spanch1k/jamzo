@@ -179,6 +179,27 @@ class Building:
                 xx=x+j*w*.25
                 self.rod((xx,h-.32,z-.33),(xx,h*.67,z-.33),.025,DARK)
                 self.rod((xx,h*.62,z-.33),(xx,h*.70,z-.33),.22,"edc290",r2=.088)
+        # Independent, illuminated tenant windows behind real counters, racks,
+        # or doors. Use the original lower retail floor, not sky/reflection
+        # details from the upper rows of the photograph.
+        panel_y=.63*h
+        rear=z-1.082 if design in (2,3) else z-1.255
+        left,right=x-.43*w,x+.43*w
+        u0=(.03,.282,.536,.754)[design]*.5
+        u1=u0+.101
+        uv=[(u0,.055),(u1,.055),(u1,.292),(u0,.292)]
+        self.face([(left,panel_y-.26*h,rear),(right,panel_y-.26*h,rear),
+                   (right,panel_y+.25*h,rear),(left,panel_y+.25*h,rear)],
+                  ("f3d3b0","e6ddd3","f0d2bd","ecd9b9")[design],5,[.80,.85,.98,.90],uv)
+        # A small projecting blade light makes the entrance legible from an
+        # oblique race camera without distant text, more transparent glass,
+        # or point lights.
+        if design in (1,3):
+            xx=x-.4*w
+            self.box(xx,h*.76,z+.38,.09,.13,.58,BRONZE)
+            self.box(xx,h*.68,z+.57,.12,.52,.50,DARK)
+            self.box(xx-.064,h*.68,z+.57,.017,.26,.26,"ffc782",2)
+            self.box(xx+.064,h*.68,z+.57,.017,.26,.26,"ffcb8e",2)
         # High ribbon in alternating shop bays catches actual street reflections.
         if design == 3:
             self.portal(x,z+.27,w,h-.29)

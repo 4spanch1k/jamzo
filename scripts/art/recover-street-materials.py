@@ -12,6 +12,7 @@ stone = Image.open(SRC / "materials/granite-pavers.png").convert("RGB")
 # The archive contains seven staggered courses. Keep six so repeating the tile
 # continues the bond and doesn't put two short headers on the same corner.
 stone = stone.crop((1, 4, 1253, 1167)).resize((512, 512), Image.Resampling.LANCZOS)
+stone = ImageEnhance.Contrast(stone).enhance(.72)
 stone.save(OUT / "promenade-granite.webp", quality=80, method=6)
 
 # Orthographic parcelling for the existing lower-city plane (420 m square).
@@ -50,7 +51,7 @@ for x in range(0,size,256):
         base.paste(Image.blend(piece,grain.convert("RGB"),.07),(x,y))
 base.save(OUT / "district-courts.webp", quality=80, method=6)
 # A single shared material for recessed retail and residential windows: no
-# draw call per tenant. Leave a four-pixel gutter between the two rooflines.
+# draw call per tenant. Sampling stays inside each tile.
 atlas = Image.new("RGB", (1024,512))
 retail = Image.open(OUT / "dusk-glass.webp").convert("RGB").resize((512,512),Image.Resampling.LANCZOS)
 atlas.paste(retail,(0,0))

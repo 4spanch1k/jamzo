@@ -164,6 +164,80 @@ export function addAccessWalks(
 			0xb6a798,
 			through.clone().multiplyScalar(k ? 1 : -1),
 		);
+	// A continuous lower arcade meets the front plinth all along the shops;
+	// previously the stair alone reached a narrow shelf above the bare city.
+	const shopWidth = 13.02;
+	const arcade = [
+		portal(-shopWidth, 5.62),
+		portal(shopWidth, 5.62),
+		portal(shopWidth, 7.32),
+		portal(-shopWidth, 7.32),
+	];
+	// Below landing height so that the shared strip does not z-fight at the entry.
+	for (const q of arcade) q.y -= 0.027;
+	quad(arcade[0], arcade[1], arcade[2], arcade[3], 0xdcd3c5, up);
+	const center = arcade
+		.reduce((a, q) => a.add(q), new T.Vector3())
+		.multiplyScalar(0.25);
+	for (const i of [1, 2, 3]) {
+		const a = arcade[i],
+			b = arcade[(i + 1) % 4];
+		quad(
+			a,
+			b,
+			lower(b, footing),
+			lower(a, footing),
+			0xaa9b8b,
+			a.clone().lerp(b, 0.5).sub(center),
+		);
+	}
+
+	// Slim pinned handrails: square-section brass rail and charcoal steel posts
+	// with actual gaps between. Geometry shares the street's existing batch.
+	const rail = (a: T.Vector3, b: T.Vector3, width: number, tint: number) => {
+		const axis = b.clone().sub(a).normalize();
+		const side = new T.Vector3(0, 0, 1).cross(axis);
+		if (side.lengthSq() < 0.01) side.copy(up).cross(axis);
+		side.normalize().multiplyScalar(width / 2);
+		const depth = axis
+			.clone()
+			.cross(side)
+			.normalize()
+			.multiplyScalar(width / 2);
+		const corners = [
+			side.clone().add(depth),
+			side.clone().negate().add(depth),
+			side.clone().negate().sub(depth),
+			side.clone().sub(depth),
+		];
+		for (let i = 0; i < 4; i++) {
+			const c = corners[i],
+				d = corners[(i + 1) % 4];
+			quad(
+				a.clone().add(c),
+				a.clone().add(d),
+				b.clone().add(d),
+				b.clone().add(c),
+				tint,
+				c.clone().add(d),
+			);
+		}
+	};
+	for (const k of [0, 1]) {
+		const start = top[k].clone().lerp(top[1 - k], 0.055),
+			end = landing[k].clone().lerp(landing[1 - k], 0.055);
+		for (const i of [0, 0.25, 0.5, 0.75, 1]) {
+			const p = start.clone().lerp(end, i);
+			rail(lower(p, p.y - 0.02), lower(p, p.y + 0.92), 0.052, 0x777b78);
+		}
+		rail(lower(start, start.y + 0.9), lower(end, end.y + 0.9), 0.078, 0xe3be86);
+		rail(
+			lower(start, start.y + 0.48),
+			lower(end, end.y + 0.48),
+			0.038,
+			0xa39887,
+		);
+	}
 	const g = new T.BufferGeometry();
 	g.setIndex(indices);
 	g.setAttribute("position", new T.Float32BufferAttribute(xyz, 3));

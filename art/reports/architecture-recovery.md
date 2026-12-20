@@ -19,3 +19,18 @@ road, racing rules, or network layer was changed.
   Rebuild GLB: `blender -b -t 2 --python scripts/art/build-rush-hero-city.py`.
   Both archived PNGs are unchanged; SHA-256 and origin are in the source
   manifest. No third-party or newly generated imagery.
+
+## Second visual pass
+
+The matching 1920×1080 street inspection revealed an unprotected stair edge,
+over-contrasting stone courses and dark, nearly empty lower tenant windows.
+The second pass adds proper post-supported handrails, a grounded continuous
+lower arcade, varied illuminated retail back walls behind the existing stock
+and projecting entry lanterns. The granite keeps its scale and stagger; the
+contrast reduction is baked into the image. No additional light, shadow
+caster or transparent glazing material was introduced. Both passes passed
+`pnpm check` (128 tests, typecheck and production client/server builds).
+
+Manual scope: this is the ARQA/ARBAT demo district, not a citywide upgrade.
+Existing mannequins and far silhouettes are still stylized. Smooth water-like
+reflections and new car geometry are not part of this recovery.
