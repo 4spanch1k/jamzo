@@ -42,6 +42,7 @@ declare global {
 			read(): FrameFacts;
 			textureInventory(): ReturnType<typeof textureInventory>;
 			inspect(view: EvidenceView): void;
+			traceAt(x: number, y: number): unknown;
 		};
 	}
 }
@@ -67,6 +68,43 @@ export function observeEvidenceFrame(
 	let usedCamera = camera;
 	window.jamzoEvidence = {
 		textureInventory: () => textureInventory(scene),
+		traceAt(x, y) {
+			const ray = new T.Raycaster();
+			ray.near = usedCamera.near;
+			ray.far = 16;
+			ray.setFromCamera(new T.Vector2(x * 2 - 1, 1 - y * 2), usedCamera);
+			const visible: T.Object3D[] = [];
+			scene.traverseVisible((object) => {
+				if ((object as T.Mesh).isMesh) visible.push(object);
+			});
+			return ray
+				.intersectObjects(visible, false)
+				.slice(0, 5)
+				.map((hit) => {
+					const object = hit.object as T.Mesh;
+					const mats = Array.isArray(object.material)
+						? object.material
+						: [object.material];
+					const m = mats[hit.face?.materialIndex ?? 0] ?? mats[0];
+					let path = "";
+					for (let o: T.Object3D | null = object; o; o = o.parent)
+						path = (o.name || o.type) + "/" + path;
+					return {
+						path,
+						instance: hit.instanceId,
+						distance: hit.distance,
+						material: m?.name || m?.type,
+						color: (m as T.MeshStandardMaterial)?.color?.getHexString(),
+						world: hit.point.toArray(),
+						geometry: object.geometry.name || object.geometry.type,
+						bounds: object.geometry.boundingBox
+							?.getSize(new T.Vector3())
+							.toArray(),
+						opacity: m?.opacity,
+						visible: object.visible,
+					};
+				});
+		},
 		read() {
 			const gl = renderer.getContext();
 			const canvas = renderer.domElement;

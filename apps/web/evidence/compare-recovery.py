@@ -14,7 +14,8 @@ a = p.parse_args()
 a.out.mkdir(parents=True, exist_ok=True)
 sources = [json.loads((d / "gallery.json").read_text()) for d in [a.before, a.after]]
 before, after = (s["samples"] for s in sources)
-assert set(before) == set(after) and len(before) >= 10
+assert set(before) == set(after) and len(before) >= 1, "supply two matching nonempty galleries"
+assert not any(s["errors"] for s in sources), "gallery contains failed requests or page errors"
 results = {}
 for pose in sorted(before):
     rows = [before[pose], after[pose]]
@@ -34,7 +35,7 @@ for pose in sorted(before):
     diff=ImageChops.difference(*images)
     results[pose]={"metres":n["metres"],"meanAbsoluteRGBDifference":ImageStat.Stat(diff).mean,
                    "draws":[b["calls"],n["calls"]],"triangles":[b["triangles"],n["triangles"]]}
-    if pose in ["01-grid","03-active-nitro","05-turn","12-architecture","13-reverse-panorama"]:
+    if pose.startswith("m") or pose in ["01-grid","03-active-nitro","05-turn","12-architecture","13-reverse-panorama"]:
         canvas=Image.new("RGB",(1920,562),"#121317")
         draw=ImageDraw.Draw(canvas)
         for i,(label,img) in enumerate(zip(["BEFORE","AFTER"],images)):
@@ -44,6 +45,8 @@ for pose in sorted(before):
 # This central region is above buildings and outside the gameplay UI in baseline.
 box=(420,120,1420,310)
 for label, directory in [("before",a.before),("after",a.after)]:
+    if "04-panorama" not in before or "13-reverse-panorama" not in before:
+        continue
     views=[Image.open(directory/(n+".png")).convert("RGB").crop(box) for n in ["04-panorama","13-reverse-panorama"]]
     results[label+"ReverseSkyROI"]={"bounds":box,"meanAbsoluteRGBDifference":ImageStat.Stat(ImageChops.difference(*views)).mean}
 (a.out/"match.json").write_text(json.dumps({"matchedPoses":len(before),"revisions":[s["revision"] for s in sources],"notes":"Image differences are not a quality score. All camera, hero and rival poses checked before comparing pixels.","results":results},indent=2))

@@ -9,9 +9,10 @@ test("four touch crews race, rejoin with the same identity and receive the serve
 	baseURL,
 }, info) => {
 	test.setTimeout(105_000);
-	const capture = process.env.JAMZO_HERO_CAPTURE === "1";
+	const fullHD = process.env.JAMZO_HERO_CAPTURE === "1";
+	const capture = fullHD || process.env.JAMZO_ROOM_PROOF === "1";
 	const host = await browser.newPage({
-		viewport: capture
+		viewport: fullHD
 			? { width: 2146, height: 1640 }
 			: { width: 1280, height: 800 },
 		deviceScaleFactor: 1,
@@ -120,23 +121,29 @@ test("four touch crews race, rejoin with the same identity and receive the serve
 				const bounds = await stage.boundingBox();
 				if (
 					!bounds ||
-					Math.round(bounds.width) !== 1920 ||
-					Math.round(bounds.height) !== 1080
+					(fullHD &&
+						(Math.round(bounds.width) !== 1920 ||
+							Math.round(bounds.height) !== 1080))
 				)
 					throw Error("Expected a full 1920×1080 host broadcast");
 				const atStart = snapshots.at(-1)?.elapsedMs;
 				const shot = info.outputPath("live-host.png");
 				const mobile = info.outputPath("live-controller.png");
-				const drawingBuffer = await stage.locator("canvas").evaluate((canvas) => {
-					const gl = (canvas as HTMLCanvasElement).getContext("webgl2");
-					return gl ? [gl.drawingBufferWidth, gl.drawingBufferHeight] : null;
-				});
+				const drawingBuffer = await stage
+					.locator("canvas")
+					.evaluate((canvas) => {
+						const gl = (canvas as HTMLCanvasElement).getContext("webgl2");
+						return gl ? [gl.drawingBufferWidth, gl.drawingBufferHeight] : null;
+					});
 				expect(drawingBuffer?.every((v) => v > 0)).toBe(true);
 				await Promise.all([
 					host.screenshot({ path: shot, clip: bounds }),
 					blue.screenshot({ path: mobile }),
 				]);
-				await info.attach("live-controller", { path: mobile, contentType: "image/png" });
+				await info.attach("live-controller", {
+					path: mobile,
+					contentType: "image/png",
+				});
 				const atEnd = snapshots.at(-1)?.elapsedMs;
 				await info.attach("live-host", {
 					path: shot,
@@ -147,6 +154,7 @@ test("four touch crews race, rejoin with the same identity and receive the serve
 						atStart,
 						atEnd,
 						drawingBuffer,
+						cssBox: [bounds.width, bounds.height],
 						clock: "wall time; four separate touch browsers",
 					}),
 					contentType: "application/json",
