@@ -36,7 +36,8 @@ def mat(name, metal, rough):
 
 MATS = [mat("Mineral and oak", 0, .81), mat("Glazed ceramic and spandrel", .34, .23),
         mat("Architectural light", 0, .56), mat("Elm leaf sprays",0,.9),
-        mat("Low iron shopfront", .14, .14), mat("Lit retail interior",0,.72)]
+        mat("Low iron shopfront", .14, .14), mat("Lit retail interior",0,.72),
+        mat("Courtyard masonry and windows",0,.86)]
 STONE = "cba693"
 SAND = "e8c6a1"
 BRONZE = "956a47"
@@ -53,6 +54,12 @@ class Building:
         self.practicals=[]
 
     def face(self, verts, color, slot=0, gradients=None, uv=None):
+        if self.name == "AlmalyMews":
+            slot=6
+            if uv is None:
+                # Reserve a small neutral island for painted roofs/balconies.
+                # Windows use explicit UVs from the apartment half of the atlas.
+                uv=[(.9902,.9805)]*len(verts)
         first = len(self.verts)
         self.verts.extend((x, -z, y) for x, y, z in verts)
         self.faces.append(tuple(range(first, first + len(verts))))
@@ -228,7 +235,7 @@ class Building:
     def bake_ambient(self):
         # Vertex AO in local model space: reusable on every rotated instance.
         # Directions weighted towards the face normal; no expensive runtime SSAO.
-        opaque=[f for f,slot in zip(self.faces,self.slots) if slot in (0,1)]
+        opaque=[f for f,slot in zip(self.faces,self.slots) if slot in (0,1,6)]
         if not opaque: return
         bvh=BVHTree.FromPolygons(self.verts, opaque)
         probes=[]
@@ -239,7 +246,7 @@ class Building:
             probes.append((r*math.cos(angle),r*math.sin(angle),z))
         v=[Vector(p) for p in self.verts]
         for face,slot in zip(self.faces,self.slots):
-            if slot != 0: continue
+            if slot not in (0,6): continue
             edge=v[face[1]]-v[face[0]]
             n=edge.cross(v[face[2]]-v[face[0]]).normalized()
             tangent=edge.normalized(); bitangent=n.cross(tangent)
@@ -533,6 +540,12 @@ def microdistrict():
     for the entire district: inset lodgia bands, separate sloped roofs and
     tree-lined gaps change the silhouette without glass passes per floor."""
     m=Building("AlmalyMews")
+    def window_uv(bay,floor):
+        # Unique crops of occupied units and recessed loggias in the recovered
+        # apartment photograph. glTF export flips V once, as for the shop atlas.
+        x0,x1=[(.025,.145),(.165,.329),(.359,.486),(.513,.634),(.672,.830),(.852,.968)][bay%6]
+        y0,y1=[(.024,.129),(.159,.261),(.305,.404),(.459,.55),(.592,.7),(.734,.81)][floor%6]
+        return [(.5+x0*.5,1-y1),(.5+x1*.5,1-y1),(.5+x1*.5,1-y0),(.5+x0*.5,1-y0)]
     for x,z,w,d,n,wall in [(-2.5,-.8,8.4,6.5,4,"b79479"),
                             (3.15,2.45,6.1,5.0,3,"a28f83")]:
         floor=2.56; wall_top=n*floor
@@ -544,16 +557,17 @@ def microdistrict():
                 yy=.69+floor*j
                 for k in range(4):
                     x0=x+w*(-.44+.225*k); x1=x0+w*.207
-                    color=("776f6b","687c80","a99178","5d696c","a79c83")[(k+2*j+(1 if side==1 else 3))%5]
+                    color=("efdfc7","d4dce1","ffebc9","d8d9d6")[(k+j)%4]
+                    uv=window_uv(k+2*j+(3 if side==-1 else 0),j+k)
                     m.face([(x0,yy,zz),(x1,yy,zz),(x1,yy+1.48,zz),
-                            (x0,yy+1.48,zz)][::side],color)
+                            (x0,yy+1.48,zz)][::side],color,uv=uv[::side])
                 if (j+1)%2==0:
                     m.box(x+w*.18,yy-.18,zz+.22*side,w*.56,.21,.62,"d1b496")
                     m.box(x+w*.18,yy+.20,zz+.5*side,w*.56,.53,.08,"ad9684")
             for j in range(n):
                 xx=x+side*(w/2+.018); yy=.80+floor*j
                 panel=[(xx,yy,z-d*.36),(xx,yy,z+d*.35),(xx,yy+1.35,z+d*.35),(xx,yy+1.35,z-d*.36)]
-                m.face(panel[::-side],"818c89" if j%3 else "aa9578")
+                m.face(panel[::-side],"e8e3d7",uv=window_uv(j*2+1,j+2)[::-side])
         m.box(x,wall_top+.13,z,w+.28,.26,d+.28,"bda995")
         # Zinc hip roof; front/back slopes and warm lip remain visible
         # from above instead of a featureless flat rooftop.
