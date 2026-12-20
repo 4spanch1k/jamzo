@@ -31,7 +31,11 @@ parser.add_argument(
 )
 parser.add_argument("--return-leg", action="store_true",
                     help="Bake the existing 61.5-m return pavement; preserve the authored hero maps.")
+parser.add_argument("--output-dir", type=Path, default=ART,
+                    help="Stage both atlas charts outside the shipping assets for A/B inspection.")
 args = parser.parse_args()
+output = args.output_dir.resolve()
+output.mkdir(parents=True, exist_ok=True)
 START, END = -18, 160.5
 if args.return_leg:
     START, END = END, START + 240
@@ -118,7 +122,10 @@ def join_edges(pixels, suffix):
         return
     # Both atlas charts clamp along the ribbon. Mirror a narrow apron of the
     # real neighbouring texels, then taper to the independently ray-baked strip.
-    hero = np.asarray(Image.open(ART / f"hero-tarmac{suffix}.webp").convert("RGBA"))[::-1]
+    hero_path = output / f"hero-tarmac{suffix}.webp"
+    if not hero_path.exists():
+        hero_path = ART / hero_path.name
+    hero = np.asarray(Image.open(hero_path).convert("RGBA"))[::-1]
     count = round(0.8 * len(pixels) / (END - START))
     t = np.linspace(1, 0, count)[:, None, None]
     w = t * t * (3 - 2 * t)
@@ -127,7 +134,7 @@ def join_edges(pixels, suffix):
 
 join_edges(surface, "")
 Image.fromarray(surface[::-1]).save(
-    ART / f"{prefix}.webp", quality=82, method=6, alpha_quality=68
+    output / f"{prefix}.webp", quality=82, method=6, alpha_quality=68
 )
 
 # Sample the exact game curve. Cast an orthographic sun ray from each lightmap
@@ -228,15 +235,13 @@ if not args.fixtures_only:
         stage = Path(tmp)
         (stage / "locations.json").write_text(json.dumps(locations))
         # Match the atlas used by the GLB runtime in the selected checkout.
-        leaf_ref = re.search(r'loadMap\("(/rush-art/hero-elm[^"]*\.webp)"', city_module.read_text())
+        leaf_ref = re.search(r'\bconst foliage\s*=[^;]*?loadMap\(\s*"(/rush-art/[\w.-]+\.webp)"\s*,\s*true\s*\)', city_module.read_text())
         if not leaf_ref:
             parser.error("Cannot determine the runtime elm cutout atlas from the district source.")
         leaf_file = city_root / "apps/web/public" / leaf_ref[1].lstrip("/")
-        if leaf_file.exists():
-            np.save(
-                stage / "foliage.npy",
-                np.asarray(Image.open(leaf_file).convert("RGBA"))[:, :, 3],
-            )
+        if not leaf_file.is_file():
+            parser.error(f"Missing runtime elm cutout atlas: {leaf_ref[1]}")
+        np.save(stage / "foliage.npy", np.asarray(Image.open(leaf_file).convert("RGBA"))[:, :, 3])
         np.save(
             stage / "samples.npy",
             np.stack(np.broadcast_arrays(X, Y, Z), axis=2).astype("float32"),
@@ -301,7 +306,7 @@ packed = np.sqrt(np.clip((sky + bounce + pools) / 2, 0, 1))
 light = np.dstack([byte(packed * 255), byte(light_sun * 255)])
 join_edges(light, "-light")
 Image.fromarray(light[::-1]).save(
-    ART / f"{prefix}-light.webp", lossless=True, method=6
+    output / f"{prefix}-light.webp", lossless=True, method=6
 )
 print(
     f"direct-sun occlusion {(1 - light_sun).mean():.3f}; roughness {rough.min():.3f}–{rough.max():.3f}"

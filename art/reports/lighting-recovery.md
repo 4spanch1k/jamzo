@@ -23,3 +23,18 @@ Iteration 1 exposed the dark stamped cap but nearly hid the two light sources at
 | Arqa, fixed inspection lens | [Image](lighting-recovery/12-architecture-before.webp) | [Image](lighting-recovery/12-architecture-after.webp) |
 
 [Raw draw counters, original screenshot fingerprints, and all four sampled poses](lighting-recovery/native-comparison.json). In the four inspected poses, +1 call and +1,824 submitted triangles; no additional texture. Scene texture estimate remained 22,964,252 bytes (not actual VRAM). City density, sidewalks, leaf quality, skyline and vehicle VFX in these isolated lighting comparisons are deliberately still the previous assets. Team/vehicle readability was preserved. This lighting pass alone is not a photorealism or 60 FPS claim.
+
+## Tone-map holdout and repeatable re-baking
+
+Kept **ACES** after an actual [fixed-camera ACES (left) / AgX (right) holdout](lighting-recovery/aces-agx.webp). Only the native browser test build substituted the Three.js tone mapper. Both 1920×1080 renders were at 8.050 m, exposure 1.1, identical FOV and visible teams; both used 108 calls/80,830 triangles. The version with AgX lifts dark vehicle trim and makes the four teams less distinct. At identical coloured pixels, median channel span (max−min, 8-bit) fell from 78 to 69 on blue, 70 to 65 on red, and 79 to 74 on gold. Sample each paint using the ACES mask in rectangles blue (860,761)–(1063,913), red (662,630)–(800,701), gold (1120,633)–(1271,704). Blue/red require the target channel >28 above both others; gold requires R−B>45, G−B>24 and R>G. This is a colour-separation decision, not a renderer speed claim.
+
+To check a new architecture/elm revision without replacing the accepted road atlas, run both commands against that **same** checkout and staging directory (Pillow, NumPy, SciPy, Blender, installed pnpm workspace):
+
+```sh
+python docs/art-pipeline/bake-hero-road.py --city-root /path/to/integrated --output-dir /tmp/rush-light-review
+python docs/art-pipeline/bake-hero-road.py --city-root /path/to/integrated --output-dir /tmp/rush-light-review --return-leg
+```
+
+The baker reads the actual cutout selected in the scene instead of assuming a filename. The return chart stitches to the newly staged hero map, not a stale copy in production.
+
+For the original district, rebuilding both into an empty staging directory produced all four existing shipping WebPs byte-for-byte, including the two untouched surface atlases.
