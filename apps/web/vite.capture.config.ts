@@ -10,7 +10,19 @@ const probe: Plugin = {
 		if (!id.split("?")[0].endsWith("/src/rush-scene.tsx")) return;
 		const policy = "const sampleQuality = renderQuality(baseRatio);";
 		const draw = "gl.render(scene, camera);";
-		if (code.split(policy).length !== 2 || code.split(draw).length !== 2) {
+		// Reapply the production pre-draw visibility block to each inspection
+		// camera. Otherwise GPU batches are still culled for the previous lens.
+		const visibilityStart = "updatePromenade(camera.position, r.seconds);";
+		const start = code.indexOf(visibilityStart);
+		const end = code.indexOf(draw);
+		const prepareView = code.slice(start, end);
+		if (
+			code.split(policy).length !== 2 ||
+			code.split(draw).length !== 2 ||
+			start < 0 ||
+			start >= end ||
+			!prepareView.includes("heroCity.update(camera,")
+		) {
 			this.error(
 				"Renderer entry changed: review capture instrument before claiming native 1080p.",
 			);
@@ -26,7 +38,7 @@ const probe: Plugin = {
 					.replace(
 						draw,
 						draw +
-							"\n observeEvidenceFrame(gl, scene, camera, r, cars[0].car, place);",
+							`\n observeEvidenceFrame(gl, scene, camera, r, cars[0].car, place, (camera: T.PerspectiveCamera) => { ${prepareView} });`,
 					),
 			map: null,
 		};

@@ -52,6 +52,7 @@ export function observeEvidenceFrame(
 	race: Race,
 	vehicle: T.Object3D,
 	place: Place,
+	prepareView: (lens: T.PerspectiveCamera) => void,
 ) {
 	// Optional live recording callback, after the real WebGL draw and before
 	// the compositor discards the default framebuffer. This file is QA-build only.
@@ -96,6 +97,7 @@ export function observeEvidenceFrame(
 			if (next === "gameplay") {
 				usedFov = camera.fov;
 				usedCamera = camera;
+				prepareView(camera);
 				renderer.render(scene, camera);
 				return;
 			}
@@ -127,6 +129,7 @@ export function observeEvidenceFrame(
 			lens.updateProjectionMatrix();
 			usedFov = lens.fov;
 			usedCamera = lens;
+			prepareView(lens);
 			renderer.render(scene, lens);
 		},
 	};
