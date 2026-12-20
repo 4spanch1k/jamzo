@@ -1,0 +1,157 @@
+{
+  "method": "Same scripted solo inputs/time/camera config and same observed metres on every captured pose. PNG, CSS, drawing buffer = 1920x1080 and frozen frame asserted by gallery at each capture. Baseline and I have all 13 views, identical measured matrices; Seven completed II frames are included. The next screenshot returned a CDP capture failure under shared cloud load; the second gallery was not restarted so integrated QA could use the GPU. No hardware timing inference.",
+  "columns": [
+    "restored-baseline",
+    "cinematic-I",
+    "cinematic-II"
+  ],
+  "drawingBuffer": [
+    1920,
+    1080
+  ],
+  "completedBaselineAndIGalleryErrors": [
+    [],
+    []
+  ],
+  "partialIIShaderErrorsLogged": 0,
+  "rendererEstablishedInI": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+  "estimatedTexturePayloadBytesBaselineAndI": [
+    48179056,
+    48179056
+  ],
+  "samples": {
+    "01-grid": {
+      "metres": 8.05,
+      "baseline_fov": 45,
+      "calls": [
+        114,
+        115,
+        115
+      ],
+      "triangles": [
+        85166,
+        85228,
+        85324
+      ],
+      "pngSha256": [
+        "c22d2a1a9fd30f318860c6d13a4188a2ad5295883e2a9e42228e8fe18ed9c55d",
+        "14df227236f57824c0ab28f81fc7e91ed7fefa2586eb76885d9f11fa8f9f9066",
+        "2723479e94e40ebec548d99c62154ea4ab326681f65b4a996bbdea3807262263"
+      ]
+    },
+    "02-retail-straight": {
+      "metres": 26.497,
+      "baseline_fov": 49.5422,
+      "calls": [
+        112,
+        113,
+        113
+      ],
+      "triangles": [
+        83224,
+        83286,
+        83382
+      ],
+      "pngSha256": [
+        "c730a0d87a859d93be857386842fc595a3dcfcecc0b87732805fb7a92eb33709",
+        "0a9a0380c332940eeba895f2f9f250b38ac5937b7e1b995c96dc54d010c948a4",
+        "bcbd3342c85619dfe7d35e406742943b51cd057da068f5b75eea2fbe52bcc5e1"
+      ]
+    },
+    "11-car": {
+      "metres": 26.497,
+      "baseline_fov": 32,
+      "calls": [
+        110,
+        111,
+        111
+      ],
+      "triangles": [
+        83100,
+        83162,
+        83258
+      ],
+      "pngSha256": [
+        "268b2df30085c54866d88b1332770e72f0b2584e8ec6a79bfaf41070a75eabe8",
+        "f861bb3ee3952d3bd6e9a2c0e3a3b5e4e82cfa3317b882e2cba6661618c69074",
+        "454b14b49f5fb40d582ec8930d7a95abaeb985ba0b220d0a7a4ef1a5802798c0"
+      ]
+    },
+    "12-architecture": {
+      "metres": 26.497,
+      "baseline_fov": 52,
+      "calls": [
+        114,
+        115,
+        115
+      ],
+      "triangles": [
+        83318,
+        83380,
+        83572
+      ],
+      "pngSha256": [
+        "b792c1c250bb41f38d236c6712f3f3d116e2904c16b5358cfb35152a9a6dd0d4",
+        "e6cfa8381495adf6494afd5409d5de2dc4bef01ac147dc7cffefb3f6bcb873c0",
+        "d323ffc98c6bb668f3d9bb2e323cb26b33a31708216928048c89d0aa705780e7"
+      ]
+    },
+    "03-active-nitro": {
+      "metres": 39.395,
+      "baseline_fov": 51.2916,
+      "calls": [
+        108,
+        109,
+        109
+      ],
+      "triangles": [
+        80370,
+        80432,
+        80432
+      ],
+      "pngSha256": [
+        "b33f561b9b697139ea03abf8186d02d5fece10e696d6150c77e9cf6de9fa72a9",
+        "53b10aecf3f0ff410a71435c104c46b63042591a52a1e3ceea3ce03de36bd0fb",
+        "5b68ad3e6785e10a52434cebff4f7125313aa4d82ba211433355a57830cbc2b0"
+      ]
+    },
+    "04-panorama": {
+      "metres": 67.178,
+      "baseline_fov": 51.495,
+      "calls": [
+        99,
+        100,
+        100
+      ],
+      "triangles": [
+        74632,
+        74694,
+        74694
+      ],
+      "pngSha256": [
+        "84e3ed4981443e239016f001306aa2deb8e2a8b62d26239402f9d1d135db9954",
+        "3ca06b244438ea000c0d735d8a77cece0e816173bd46f4d891718518ee5d1b52",
+        "7f3f30014991193dfa847ee48149f3b8fe38986c00d0cec373068a2ceff1ff37"
+      ]
+    },
+    "13-reverse-panorama": {
+      "metres": 67.178,
+      "baseline_fov": 51.495,
+      "calls": [
+        53,
+        54,
+        54
+      ],
+      "triangles": [
+        35580,
+        35642,
+        35642
+      ],
+      "pngSha256": [
+        "4b52fa4d36d33bb1d8d073add3948a4e491bd8f49b93980abe5ae070f653cef4",
+        "4b52fa4d36d33bb1d8d073add3948a4e491bd8f49b93980abe5ae070f653cef4",
+        "4b52fa4d36d33bb1d8d073add3948a4e491bd8f49b93980abe5ae070f653cef4"
+      ]
+    }
+  }
+}
