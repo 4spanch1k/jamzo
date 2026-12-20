@@ -22,9 +22,7 @@ export const promenadeSites = [
 type Point = [number, number, number];
 const v = (p: Point) => new T.Vector3(...p);
 const box = new T.BoxGeometry(),
-	head = new T.SphereGeometry(1, 7, 5),
 	oval = new T.SphereGeometry(1, 6, 3),
-	torso = new T.CylinderGeometry(0.8, 1, 1, 7),
 	rod = new T.CylinderGeometry(0.8, 1, 1, 6);
 
 /** Bake original coloured solids into a single opaque prototype; once per scene,
@@ -98,58 +96,6 @@ class Sculpt {
 	}
 }
 
-function spectator(
-	s: Sculpt,
-	x: number,
-	z: number,
-	shirt: number,
-	skin: number,
-	pose: boolean,
-) {
-	// Profile faces local +X (inward on both verges). Knees and elbows are bent;
-	// the camera meets a raised palm or phone instead of repeated T-pose dolls.
-	const at = (a: number, b: number, c: number): Point => [x + a, b, z + c];
-	const limb = (a: Point, b: Point, r: number, color: number) =>
-		s.beam(at(...a), at(...b), r, color);
-	const jeans = 0x334553,
-		hair = pose ? 0x4e362d : 0x2b282c;
-	for (const k of [-1, 1]) {
-		const step = k * (pose ? 0.065 : 0.045);
-		limb([0, 0.82, k * 0.105], [step, 0.44, k * 0.105], 0.088, jeans);
-		limb([step, 0.44, k * 0.105], [-step, 0.12, k * 0.13], 0.066, jeans);
-		s.add(
-			oval,
-			at(0.063 - step, 0.08, k * 0.13),
-			[0.15, 0.073, 0.085],
-			0xccc2ac,
-		);
-	}
-	s.add(torso, at(0, 1.08, 0), [0.17, 0.56, 0.235], shirt);
-	s.add(oval, at(0, 1.44, 0), [0.075, 0.09, 0.08], skin);
-	s.add(head, at(0.018, 1.59, 0), [0.119, 0.148, 0.102], skin);
-	s.add(oval, at(-0.012, 1.672, -0.004), [0.125, 0.097, 0.107], hair);
-	if (pose) {
-		limb([0, 1.31, -0.18], [0.12, 1.15, -0.27], 0.065, shirt);
-		limb([0.12, 1.15, -0.27], [0.25, 1.49, -0.18], 0.044, skin);
-		s.add(box, at(0.26, 1.52, -0.17), [0.028, 0.11, 0.059], 0x20343c);
-		limb([0, 1.31, 0.18], [0.03, 1.04, 0.24], 0.068, shirt);
-		limb([0.03, 1.04, 0.24], [0.14, 0.91, 0.2], 0.05, skin);
-	} else {
-		limb([0, 1.31, 0.18], [0.09, 1.49, 0.29], 0.065, shirt);
-		limb([0.09, 1.49, 0.29], [0.17, 1.76, 0.36], 0.043, skin);
-		s.add(oval, at(0.17, 1.8, 0.36), [0.043, 0.067, 0.052], skin);
-		limb([0, 1.31, -0.18], [-0.025, 1.06, -0.22], 0.065, shirt);
-		limb([-0.025, 1.06, -0.22], [0.065, 0.91, -0.23], 0.047, skin);
-		// Soft textile end attached at the collar rather than waving the head.
-		s.triangle(
-			at(0.11, 1.39, -0.12),
-			at(0.1, 1.36, 0.03),
-			at(0.23, 1.09, -0.085),
-			0xb78c4d,
-			0.024,
-		);
-	}
-}
 function promenadePrototype(variant: number, vegetation: boolean) {
 	const base = new Sculpt();
 	// The walkway is carried by a real pier and capped with a pale coping edge.
@@ -164,7 +110,7 @@ function promenadePrototype(variant: number, vegetation: boolean) {
 	for (const z of [-0.83, 0.83])
 		base.add(box, [-0.7, 0.21, z], [0.42, 0.4, 0.08], 0x414c50);
 	for (const x of [-0.86, -0.7, -0.54])
-		base.add(box, [x, 0.46, 0], [0.13, 0.085, 2.02], 0x99724f);
+		base.add(box, [x, 0.46, 0], [0.13, 0.085, 2.02], variant ? 0x9b7955 : 0x99724f);
 	for (const h of [0.7, 0.86])
 		base.add(box, [-0.92, h, 0], [0.075, 0.12, 2.05], 0xa27c53);
 	for (const z of [-2.46, 2.53]) {
@@ -178,41 +124,15 @@ function promenadePrototype(variant: number, vegetation: boolean) {
 			base.add(oval, [-0.60 + k * 0.62, 0.47, z], [0.48, 0.066, 0.35], 0x514739);
 
 	}
-	spectator(
-		base,
-		0.75,
-		-0.65,
-		variant ? 0x7b5982 : 0x307f84,
-		variant ? 0xc28d6b : 0xba896b,
-		true,
-	);
-	spectator(
-		base,
-		0.53,
-		0.71,
-		variant ? 0x5f7365 : 0x9c6054,
-		variant ? 0xa6795d : 0xd8a989,
-		false,
-	);
-	// Beyond the plaza, preserve the same profile (including spectators): no
-	// tiny per-finger, bench-slat or leaf geometry. No overlap/double draw.
+	// The authored walkers replace the old stick-figure crowd at both LODs.
 	const far = new Sculpt();
 	far.add(box, [0, -0.21, 0], [3.55, 0.42, 7.5], 0x8f8990);
 	far.add(box, [-1.25, -6.1, 0], [0.52, 12, 1], 0x797582);
 	far.beam([-1.68, 0.93, -3.54], [-1.68, 0.93, 3.54], 0.041, 0x867c6d);
-	far.add(box, [-0.7, 0.46, 0], [0.45, 0.1, 2.02], 0x99724f);
+	far.add(box, [-0.7, 0.46, 0], [0.45, 0.1, 2.02], variant ? 0x9b7955 : 0x99724f);
 	for (const z of [-2.46, 2.53]) {
 		far.add(box, [0.06, 0.21, z], [2.24, 0.42, 1.39], 0x867c6d);
 		if (vegetation) far.add(box, [0.06, 0.447, z], [2.12, 0.04, 1.27], 0x514739);
-	}
-	for (const [x, z, shirt, skin] of [
-		[0.75, -0.65, variant ? 0x7b5982 : 0x307f84, 0xba896b],
-		[0.53, 0.71, variant ? 0x5f7365 : 0x9c6054, 0xd0a082],
-	]) {
-		far.add(torso, [x, 0.54, z], [0.11, 0.8, 0.13], 0x334553);
-		far.add(torso, [x, 1.08, z], [0.17, 0.56, 0.235], shirt);
-		far.add(oval, [x, 1.405, z], [0.081, 0.102, 0.079], skin);
-		far.add(oval, [x, 1.59, z], [0.119, 0.15, 0.102], skin);
 	}
 	return [far.mesh(), base.mesh()] as const;
 }

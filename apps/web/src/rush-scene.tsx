@@ -13,6 +13,7 @@ import { DDSLoader } from "three/addons/loaders/DDSLoader.js";
 import { coupeInputs } from "./rush-coupe-optics";
 import { createSuspension } from "./rush-suspension";
 import { installRushCarModels } from "./rush-cars";
+import { addCityWalkers } from "./rush-city-walkers";
 import { addRecoveredBeds,addTreeWells } from "./rush-planted-verges";
 import { addRushPromenade } from "./rush-promenade";
 import { addRushHeroCity,heroCitySites } from "./rush-hero-city";
@@ -750,6 +751,7 @@ export function Circuit({
 		granite.wrapS = granite.wrapT = T.RepeatWrapping;
 		granite.anisotropy = 4;
 		const updatePromenade = addRushPromenade(scene, place, rushDiagnosticEnabled("vegetation"), granite);
+		const cityWalkers = addCityWalkers(scene, place, () => { needsDraw = true; });
 		if (rushDiagnosticEnabled("vegetation")) addTreeWells(scene, place, heroCitySites);
 		const updateBeds = rushDiagnosticEnabled("vegetation") ? addRecoveredBeds(scene, place, () => { needsDraw = true; }) : undefined;
 		const heroCity = addRushHeroCity(scene, place, (castersChanged) => {
@@ -971,6 +973,7 @@ export function Circuit({
 				contacts.end();
 				updatePromenade(camera.position, r.seconds);
 				updateBeds?.(r.seconds);
+				cityWalkers.update(camera.position, r.seconds);
 				heroCity.update(camera, gl.domElement.height, gl.shadowMap.enabled && gl.shadowMap.needsUpdate);
 				gl.render(scene, camera);
 				for (let i = 0; i < cars.length; i++) {
@@ -1006,6 +1009,7 @@ export function Circuit({
 			node.removeChild(gl.domElement);
 			node.removeChild(markerLayer);
 			heroCity.dispose();
+			cityWalkers.dispose();
 			districtLight.dispose();
 			stopHorizon();
 			contacts.dispose();
