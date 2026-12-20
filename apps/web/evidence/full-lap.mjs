@@ -2,7 +2,7 @@
 import { chromium } from "@playwright/test";
 import { build, preview } from "vite";
 import { execFileSync } from "node:child_process";
-import { mkdtemp, mkdir, writeFile, rm } from "node:fs/promises";
+import { mkdtemp, mkdir, rename, writeFile, rm } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -22,6 +22,10 @@ assert(
 		(v) => Number.isInteger(v) && v >= 320 && v <= 3840,
 	),
 );
+const revision = execFileSync("git", ["rev-parse", "HEAD"], {
+	cwd: root,
+	encoding: "utf8",
+}).trim();
 const getHash = (s) => createHash("sha256").update(s).digest("hex");
 await build({
 	root,
@@ -49,8 +53,7 @@ const browser = await chromium.launch({
 });
 try {
 	const page = await browser.newPage({ viewport, deviceScaleFactor: 1 });
-	const errors = [],
-		frames = [];
+	const errors = [];
 	page.on("pageerror", (e) => errors.push(e.message));
 	page.on("console", (m) => {
 		if (m.type() === "error") errors.push(m.text());
@@ -80,27 +83,54 @@ try {
 		});
 	const first = await pose();
 	assert(first.m === 0 && first.phase === "ready");
-	const capture = async () => {
-		const start = performance.now();
-		const bytes = await page.screenshot({
-			type: "jpeg",
-			quality: 92,
-			timeout: 20000,
+	// Capture the production WebGL canvas on its own presentation path. The
+	// DOM HUD is intentionally excluded and documented; no copying of CSS/HUD.
+	const stream = await page.evaluate(() => {
+		const source = document.querySelector(".rush-scene canvas"),
+			stream = source.captureStream(30);
+		const mimeType = [
+			"video/webm;codecs=vp8",
+			"video/webm;codecs=vp9",
+			"video/webm",
+		].find((v) => MediaRecorder.isTypeSupported(v));
+		if (!mimeType) throw Error("No native WebM video encoder");
+		const rec = new MediaRecorder(stream, {
+			mimeType,
+			videoBitsPerSecond: 4500000,
 		});
-		const end = performance.now(),
-			sample = await pose(),
-			id = String(frames.length).padStart(4, "0") + ".jpg";
-		await writeFile(path.join(run, id), bytes);
-		frames.push({
-			id,
-			t: (end + start) / 2000,
-			uncertaintySeconds: (end - start) / 2000,
-			sha256: getHash(bytes),
-			...sample,
-		});
-		return sample;
-	};
-	await capture();
+		const chunks = [];
+		rec.ondataavailable = (event) => {
+			if (event.data.size) chunks.push(event.data);
+		};
+		window.__stopMovie = () =>
+			new Promise((resolve, reject) => {
+				rec.onerror = (e) => reject(Error(e.message));
+				rec.onstop = async () => {
+					try {
+						const blob = new Blob(chunks, { type: mimeType });
+						const reader = new FileReader();
+						reader.onload = () => resolve(String(reader.result).split(",")[1]);
+						reader.onerror = reject;
+						reader.readAsDataURL(blob);
+					} catch (e) {
+						reject(e);
+					} finally {
+						for (const t of stream.getTracks()) t.stop();
+					}
+				};
+				rec.stop();
+			});
+		rec.start(500);
+		return {
+			mimeType,
+			source: [source.width, source.height],
+			track: {
+				width: stream.getVideoTracks()[0].getSettings().width,
+				height: stream.getVideoTracks()[0].getSettings().height,
+				requestedMaxFPS: 30,
+			},
+		};
+	});
 	// Exercise production input handlers using the actual HUD, without setting race state.
 	await page.evaluate(() => {
 		const meter = () =>
@@ -119,8 +149,18 @@ try {
 			[202, "Space"],
 		];
 		window.__lapInputs = [];
+		window.__lapHistory = [];
 		function step() {
 			const m = meter();
+			const canvas = document.querySelector(".rush-scene canvas"),
+				gl = canvas.getContext("webgl2");
+			window.__lapHistory.push({
+				time: Date.now() / 1000,
+				m,
+				phase: document.querySelector(".rush-page").dataset.phase,
+				lap: document.querySelector(".rush-stage b").textContent,
+				buffer: [gl.drawingBufferWidth, gl.drawingBufferHeight],
+			});
 			while (events.length && m >= events[0][0]) {
 				const [, code] = events.shift();
 				window.dispatchEvent(
@@ -132,7 +172,7 @@ try {
 				);
 				window.__lapInputs.push({ metres: m, code });
 			}
-			if (m < 248) requestAnimationFrame(step);
+			if (m < 290) requestAnimationFrame(step);
 		}
 		requestAnimationFrame(step);
 	});
@@ -141,48 +181,53 @@ try {
 		.dispatchEvent("click");
 	await page.evaluate(() => document.activeElement?.blur?.());
 	const begin = performance.now();
-	for (;;) {
-		const s = await capture();
-		if (s.m >= 244) break;
-		assert(
-			s.phase !== "wrecked" && s.phase !== "finished",
-			"round stopped early",
-		);
-		assert(performance.now() - begin < 70000, "lap timeout");
-	}
+	await page.waitForFunction(
+		() =>
+			parseInt(
+				document.querySelector('.rush-leaderboard [data-driver="0"] b')
+					.textContent,
+				10,
+			) >= 253,
+		{},
+		{ timeout: 60000 },
+	);
+	const last = await pose();
+	const bytes = Buffer.from(
+			await page.evaluate(() => window.__stopMovie()),
+			"base64",
+		),
+		elapsed = (performance.now() - begin) / 1000;
+	const history = await page.evaluate(() => window.__lapHistory);
+	assert(
+		first.m === 0 &&
+			last.m >= 240 &&
+			history.some((x) => x.lap.startsWith("2")),
+		"full race lap not covered",
+	);
+	console.log(
+		"Source",
+		stream,
+		"HUD metres:",
+		first.m,
+		last.m,
+		"wall recording:",
+		elapsed,
+	);
 	const inputs = await page.evaluate(() => window.__lapInputs);
 	assert(
 		inputs.some((i) => i.code === "Space") &&
 			inputs.some((i) => i.code === "ArrowLeft"),
 	);
 	assert.deepEqual(errors, []);
-	assert(frames.length >= 12, "too few actual presentations for footage");
-	const gaps = frames.slice(1).map((f, i) => f.t - frames[i].t);
-	assert(gaps.every((g) => g > 0));
-	assert(frames.every((f, i) => !i || f.m >= frames[i - 1].m));
-	const distinct = new Set(frames.map((f) => f.sha256)).size;
-	assert(distinct >= 12);
-	const elapsed = frames.at(-1).t - frames[0].t;
-	const lines = ["ffconcat version 1.0"];
-	for (let i = 0; i < frames.length; i++)
-		lines.push(
-			"file '" + frames[i].id + "'",
-			"duration " + (gaps[i] || 0.04).toFixed(6),
-		);
-	lines.push("file '" + frames.at(-1).id + "'");
-	const manifest = path.join(run, "frames.ffconcat");
-	await writeFile(manifest, lines.join("\n") + "\n");
-	const video = path.join(out, "almaty-full-lap.mp4");
+	const raw = path.join(run, "source.webm"),
+		video = path.join(run, "almaty-full-lap.mp4");
+	await writeFile(raw, bytes);
 	execFileSync("ffmpeg", [
 		"-v",
 		"error",
 		"-y",
-		"-f",
-		"concat",
-		"-safe",
-		"1",
 		"-i",
-		manifest,
+		raw,
 		"-fps_mode",
 		"vfr",
 		"-threads",
@@ -212,30 +257,68 @@ try {
 			{ encoding: "utf8" },
 		),
 	).streams[0];
-	assert.equal(encoded.width, viewport.width);
-	assert.equal(encoded.height, viewport.height);
-	assert(Math.abs(Number(encoded.duration) - elapsed) < 0.22);
+	const signatures = execFileSync(
+		"ffmpeg",
+		["-v", "error", "-i", video, "-map", "0:v:0", "-f", "framemd5", "-"],
+		{ encoding: "utf8" },
+	)
+		.split("\n")
+		.filter((l) => l && !l.startsWith("#"))
+		.map((l) => l.split(",").at(-1).trim());
+	const distinct = new Set(signatures).size;
+	const pts = JSON.parse(
+		execFileSync(
+			"ffprobe",
+			[
+				"-v",
+				"error",
+				"-show_entries",
+				"frame=best_effort_timestamp_time",
+				"-of",
+				"json",
+				video,
+			],
+			{ encoding: "utf8" },
+		),
+	).frames.map((x) => Number(x.best_effort_timestamp_time));
+	const gaps = pts.slice(1).map((v, i) => v - pts[i]);
+	console.log(
+		"encoded",
+		encoded,
+		distinct,
+		"unique frames; max gap",
+		Math.max(...gaps),
+	);
+	assert(
+		distinct >= 12 && encoded.duration >= 6,
+		"not enough real time/pictures for a full lap",
+	);
+	assert(
+		Math.abs(Number(encoded.duration) - elapsed) < 2.5,
+		"encoder did not cover actual race",
+	);
+	await rename(video, path.join(out, "almaty-full-lap.mp4"));
 	const gpu = await (await browser.newBrowserCDPSession()).send(
 		"SystemInfo.getInfo",
 	);
 	const summary = {
-		revision: execFileSync("git", ["rev-parse", "HEAD"], {
-			cwd: root,
-			encoding: "utf8",
-		}).trim(),
-		mode: "Unmodified production solo /rush. One continuous wall-clock take. No fake clock, no cuts, no interpolation, no scene overrides; each JPEG is a real browser screenshot. This is not a benchmark. Approximate screenshot time is the midpoint of each capture; metres read from HUD immediately after.",
+		revision,
+		mode: "Uncut, wall-clock capture directly from the real WebGL canvas of the unmodified production game; original presentation timestamps, no fake clock or interpolation. The HTML HUD is not in this video. HUD progress and inputs are logged, not composited. Not a speed benchmark.",
 		viewport,
 		browser: browser.version(),
 		gpu: gpu.gpu.devices?.map((x) => x.deviceString),
 		start: first.m,
-		end: frames.at(-1).m,
+		end: last.m,
 		elapsed,
 		unique: distinct,
 		maxSampleGapSeconds: Math.max(...gaps),
 		encoded,
 		errors,
 		inputs,
-		frames: frames.map((f) => ({ ...f, t: f.t - frames[0].t })),
+		stream,
+		sourceFrames: Number(encoded.nb_frames),
+		sourceSha256: getHash(bytes),
+		hud: history.map((h) => ({ ...h, time: h.time - history[0].time })),
 	};
 	await writeFile(
 		path.join(out, "full-lap.json"),
@@ -244,10 +327,10 @@ try {
 	console.log(
 		JSON.stringify({
 			elapsed,
-			frames: frames.length,
+			frames: Number(encoded.nb_frames),
 			distinct,
 			start: first.m,
-			end: frames.at(-1).m,
+			end: last.m,
 			maxGap: Math.max(...gaps),
 			encoded,
 		}),

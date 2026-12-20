@@ -18,6 +18,10 @@ const opts = {
 	logLevel: "warn",
 	build: { outDir: dist, emptyOutDir: true },
 };
+const revision = execFileSync("git", ["rev-parse", "HEAD"], {
+	cwd: web,
+	encoding: "utf8",
+}).trim();
 await build(opts);
 const server = await preview({
 	...opts,
@@ -166,10 +170,7 @@ try {
 		path.join(out, "gallery.json"),
 		JSON.stringify(
 			{
-				revision: execFileSync("git", ["rev-parse", "HEAD"], {
-					cwd: web,
-					encoding: "utf8",
-				}).trim(),
+				revision,
 				method:
 					"Frozen solo gameplay with real inputs. 11/12/13 alternate inspection cameras, HUD hidden only for inspections. Native 1920×1080, adaptive off. Not a performance benchmark.",
 				browser: browser.version(),
