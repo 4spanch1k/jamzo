@@ -429,10 +429,13 @@ function buildScenery(scene: T.Scene, redraw: () => void) {
 	instances(scene, box, facadeProbe(matte(0x5f5068)), roofs, buildings);
 	instances(scene, box, facadeProbe(matte(0x55465b)), plinths, buildings);
 	instances(scene, box, facadeProbe(matte(0x796779)), balconies, buildings);
+	const landUse = loader.load("/rush-art/district-courts.webp", redraw);
+	landUse.colorSpace = T.SRGBColorSpace;
+	landUse.anisotropy = 4;
 	const ground = part(
 		scene,
 		new T.PlaneGeometry(420, 420),
-		matte(0x5c4c5e),
+		new T.MeshLambertMaterial({ map: landUse, color: 0xb6adbb }),
 		15,
 		-12.05,
 		-28,
@@ -742,7 +745,11 @@ export function Circuit({
 			});
 		}
 		const districtLight = installDistrictLight(scene, gl);
-		const updatePromenade = addRushPromenade(scene, place);
+		const granite = new T.TextureLoader().load("/rush-art/promenade-granite.webp", () => { needsDraw = true; });
+		granite.colorSpace = T.SRGBColorSpace;
+		granite.wrapS = granite.wrapT = T.RepeatWrapping;
+		granite.anisotropy = 4;
+		const updatePromenade = addRushPromenade(scene, place, rushDiagnosticEnabled("vegetation"), granite);
 		const heroCity = addRushHeroCity(scene, place, (castersChanged) => {
 			if (!disposed) {
 				if (castersChanged) districtLight.assetsChanged();
