@@ -119,6 +119,17 @@ export function addRushHeroCity(
 						return;
 					}
 					const display = original.name === "Lit retail interior";
+					if (display && model.name === "ArqaAtrium") {
+						// Lift the occupied lower arcade casts, not the roof glass,
+						// sign, or upper windows. Same authored panes and draw call.
+						const positions = part.geometry.getAttribute("position");
+						const colors = part.geometry.getAttribute("color");
+						for (let i = 0; i < colors.count; i++) {
+							const gain = 1 + 0.34 * (1 - T.MathUtils.smoothstep(positions.getY(i), 2.7, 4.6));
+							colors.setXYZ(i, colors.getX(i) * gain, colors.getY(i) * gain, colors.getZ(i) * gain);
+						}
+					}
+
 					const material = display
 						? new T.MeshBasicMaterial({
 								map: retail,
