@@ -150,8 +150,7 @@ function spectator(
 	}
 }
 function promenadePrototype(variant: number, vegetation: boolean) {
-	const base = new Sculpt(),
-		sprays = base;
+	const base = new Sculpt();
 	// The walkway is carried by a real pier and capped with a pale coping edge.
 	base.add(box, [0, -0.21, 0], [3.55, 0.42, 7.5], 0x8f8990);
 	base.add(box, [0.02, -0.03, 0], [3.58, 0.09, 7.52], 0xb5aa9a);
@@ -172,49 +171,11 @@ function promenadePrototype(variant: number, vegetation: boolean) {
 		base.add(box, [0.06, 0.41, z], [2.32, 0.075, 1.45], 0xb09f86);
 		base.add(box, [0.06, 0.455, z], [2.16, 0.026, 1.29], 0x423f34);
 		if (!vegetation) continue;
-		// Deliberately nonuniform underplanting: willow-like branching, arching
-		// leaves and violet/gold flower heads, with depth and open silhouettes.
-		for (let k = 0; k < 13; k++) {
-			const a = k * 2.39996 + variant * 1.25,
-				dx = Math.cos(a) * 0.84,
-				dz = Math.sin(a) * 0.43;
-			const y = 0.76 + 0.19 * Math.sin(a * 1.6),
-				center: Point = [0.06 + dx, y, z + dz];
-			base.add(
-				oval,
-				center,
-				[0.285 + 0.06 * Math.sin(a), 0.21, 0.23],
-				k % 3 === 0 ? 0x53664d : 0x636f4a,
-			);
-			for (let j = 0; j < 8; j++) {
-				const b = j * 2.39996 + a,
-					ss = Math.sin(b),
-					cc = Math.cos(b),
-					r = 0.17 + 0.07 * (j % 3);
-				const fx = center[0] + cc * 0.15,
-					fz = center[2] + ss * 0.12,
-					top = y + 0.15 + 0.19 * ((j + 1) % 3);
-				const tip: Point = [fx + cc * r, top, fz + ss * r],
-					wid = 0.033;
-				sprays.triangle(
-					[fx - ss * wid, y - 0.04, fz + cc * wid],
-					[fx + ss * wid, y - 0.04, fz - cc * wid],
-					tip,
-					[0x80905c, 0x879568, 0x6e8050, 0xa4a565][j % 4],
-					0.031,
-				);
-				if (j % 4 === 1) {
-					const color = k % 3 === 0 ? 0xb48eab : 0xc0a15a;
-					sprays.triangle(
-						[tip[0] - 0.024, top - 0.055, tip[2]],
-						[tip[0] + 0.024, top - 0.055, tip[2]],
-						[tip[0] + cc * 0.018, top + 0.044, tip[2] + 0.007],
-						color,
-						0.032,
-					);
-				}
-			}
-		}
+		// Soil plugs below the actual recovered boughs; these stop light from
+		// passing underneath the roots. No block shrubs or synthetic petals.
+		for (let k = 0; k < 3; k++)
+			base.add(oval, [-0.60 + k * 0.62, 0.47, z], [0.48, 0.066, 0.35], 0x514739);
+
 	}
 	spectator(
 		base,
@@ -241,7 +202,7 @@ function promenadePrototype(variant: number, vegetation: boolean) {
 	far.add(box, [-0.7, 0.46, 0], [0.45, 0.1, 2.02], 0x99724f);
 	for (const z of [-2.46, 2.53]) {
 		far.add(box, [0.06, 0.21, z], [2.24, 0.42, 1.39], 0x867c6d);
-		if (vegetation) far.add(oval, [0.06, 0.75, z], [1.08, 0.43, 0.61], 0x65754f);
+		if (vegetation) far.add(box, [0.06, 0.447, z], [2.12, 0.04, 1.27], 0x514739);
 	}
 	for (const [x, z, shirt, skin] of [
 		[0.75, -0.65, variant ? 0x7b5982 : 0x307f84, 0xba896b],

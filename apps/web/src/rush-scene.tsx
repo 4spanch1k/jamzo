@@ -11,8 +11,9 @@ import { DDSLoader } from "three/addons/loaders/DDSLoader.js";
 import { coupeInputs } from "./rush-coupe-optics";
 import { createSuspension } from "./rush-suspension";
 import { installRushCarModels } from "./rush-cars";
+import { addRecoveredBeds,addTreeWells } from "./rush-planted-verges";
 import { addRushPromenade } from "./rush-promenade";
-import { addRushHeroCity } from "./rush-hero-city";
+import { addRushHeroCity,heroCitySites } from "./rush-hero-city";
 import { addRushWayfinding } from "./rush-wayfinding";
 import {
 	gates,
@@ -743,6 +744,8 @@ export function Circuit({
 		}
 		const districtLight = installDistrictLight(scene, gl);
 		const updatePromenade = addRushPromenade(scene, place);
+		if (rushDiagnosticEnabled("vegetation")) addTreeWells(scene, place, heroCitySites);
+		const updateBeds = rushDiagnosticEnabled("vegetation") ? addRecoveredBeds(scene, place, () => { needsDraw = true; }) : undefined;
 		const heroCity = addRushHeroCity(scene, place, (castersChanged) => {
 			if (!disposed) {
 				if (castersChanged) districtLight.assetsChanged();
@@ -953,6 +956,7 @@ export function Circuit({
 					motionPreference.matches,
 				);
 				updatePromenade(camera.position, r.seconds);
+				updateBeds?.(r.seconds);
 				heroCity.update(camera, gl.domElement.height, gl.shadowMap.enabled && gl.shadowMap.needsUpdate);
 				gl.render(scene, camera);
 				for (let i = 0; i < cars.length; i++) {
