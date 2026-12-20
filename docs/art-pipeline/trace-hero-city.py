@@ -16,6 +16,7 @@ bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.ops.import_scene.gltf(filepath=str(glb), import_pack_images=False)
 locations = json.loads((stage / "locations.json").read_text())
 vertices, triangles, leaf_uv, diffuse = [], [], {}, []
+retail_emitters = []
 leaf_map = stage / "foliage.npy"
 alpha = np.load(leaf_map) if leaf_map.exists() else None
 for name, px, py, pz, yaw, scale in locations:
@@ -34,6 +35,13 @@ for name, px, py, pz, yaw, scale in locations:
             vertices.append((px + co * x + si * z, py + y, pz - si * x + co * z))
         for tri in mesh.loop_triangles:
             material = mesh.materials[tri.material_index].name
+            if material == "Lit retail interior":
+                # Actual textured showroom triangles, not a guessed line of new point lights.
+                a, b, c = (np.asarray(vertices[base + k]) for k in tri.vertices)
+                cross = np.cross(b - a, c - a)
+                area = np.linalg.norm(cross) / 2
+                if area > 0.08:
+                    retail_emitters.append(((a + b + c) / 3, cross / (2 * area), area))
             if material in {"Low iron shopfront", "Lit retail interior", "Architectural light"}:
                 continue  # optically thin clear glazing is not a solid wall
             ids = tuple(base + i for i in tri.vertices)
@@ -114,3 +122,19 @@ for row, samples in enumerate(coarse):
 gi /= len(directions)
 np.save(stage / "indirect.npy", gi)
 print(f"Diffuse gather: {coarse.shape[0]*coarse.shape[1]*len(directions)} sky rays, mean sky visibility {gi[:,:,3].mean():.3f}, reflected RGB energy {gi[:,:,:3].mean():.4f}")
+
+# Project luminous displays onto the coarse receiving chart. Actual walls and
+# trees occlude the finite light patches; clear facade glass transmits them.
+receivers = coarse.reshape(-1, 3)
+irradiance = np.zeros(len(receivers))
+for center, normal, area in retail_emitters:
+    ray = center - receivers
+    dist = np.linalg.norm(ray, axis=1)
+    direction = ray / np.maximum(dist[:, None], 0.01)
+    cosine = np.maximum(0, direction[:, 1]) * np.abs(direction @ normal)
+    solid_angle = area * cosine / (dist * dist + area * 0.25)
+    for i in np.flatnonzero((solid_angle > 0.00025) & (dist < 35)):
+        if first_hit(receivers[i], Vector(direction[i]), dist[i] - 0.04) is None:
+            irradiance[i] += solid_angle[i]
+np.save(stage / "retail.npy", irradiance.reshape(coarse.shape[:2]).astype(np.float32))
+print(f"Visible showroom irradiance: {len(retail_emitters)} luminous patches, max {irradiance.max():.5f}, {np.count_nonzero(irradiance)} receivers")

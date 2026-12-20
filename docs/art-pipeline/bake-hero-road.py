@@ -31,7 +31,11 @@ parser.add_argument(
 )
 parser.add_argument("--return-leg", action="store_true",
                     help="Bake the existing 61.5-m return pavement; preserve the authored hero maps.")
+parser.add_argument("--output-dir", type=Path, default=ART,
+                    help="Stage both atlas charts outside the shipping assets for A/B inspection.")
 args = parser.parse_args()
+output = args.output_dir.resolve()
+output.mkdir(parents=True, exist_ok=True)
 START, END = -18, 160.5
 if args.return_leg:
     START, END = END, START + 240
@@ -118,7 +122,10 @@ def join_edges(pixels, suffix):
         return
     # Both atlas charts clamp along the ribbon. Mirror a narrow apron of the
     # real neighbouring texels, then taper to the independently ray-baked strip.
-    hero = np.asarray(Image.open(ART / f"hero-tarmac{suffix}.webp").convert("RGBA"))[::-1]
+    hero_path = output / f"hero-tarmac{suffix}.webp"
+    if not hero_path.exists():
+        hero_path = ART / hero_path.name
+    hero = np.asarray(Image.open(hero_path).convert("RGBA"))[::-1]
     count = round(0.8 * len(pixels) / (END - START))
     t = np.linspace(1, 0, count)[:, None, None]
     w = t * t * (3 - 2 * t)
@@ -127,7 +134,7 @@ def join_edges(pixels, suffix):
 
 join_edges(surface, "")
 Image.fromarray(surface[::-1]).save(
-    ART / f"{prefix}.webp", quality=82, method=6, alpha_quality=68
+    output / f"{prefix}.webp", quality=82, method=6, alpha_quality=68
 )
 
 # Sample the exact game curve. Cast an orthographic sun ray from each lightmap
@@ -192,6 +199,7 @@ city_module = city_root / "apps/web/src/rush-hero-city.ts"
 glb = city_root / "apps/web/public/rush-art/hero-city.glb"
 indirect = np.zeros((H, W, 4))
 indirect[:, :, 3] = 1
+retail = np.zeros((H, W))
 if not args.fixtures_only:
     if not city_module.is_file() or not glb.is_file():
         parser.error(
@@ -228,15 +236,13 @@ if not args.fixtures_only:
         stage = Path(tmp)
         (stage / "locations.json").write_text(json.dumps(locations))
         # Match the atlas used by the GLB runtime in the selected checkout.
-        leaf_ref = re.search(r'loadMap\("(/rush-art/hero-elm[^"]*\.webp)"', city_module.read_text())
+        leaf_ref = re.search(r'\bconst foliage\s*=[^;]*?loadMap\(\s*"(/rush-art/[\w.-]+\.webp)"\s*,\s*true\s*\)', city_module.read_text())
         if not leaf_ref:
             parser.error("Cannot determine the runtime elm cutout atlas from the district source.")
         leaf_file = city_root / "apps/web/public" / leaf_ref[1].lstrip("/")
-        if leaf_file.exists():
-            np.save(
-                stage / "foliage.npy",
-                np.asarray(Image.open(leaf_file).convert("RGBA"))[:, :, 3],
-            )
+        if not leaf_file.is_file():
+            parser.error(f"Missing runtime elm cutout atlas: {leaf_ref[1]}")
+        np.save(stage / "foliage.npy", np.asarray(Image.open(leaf_file).convert("RGBA"))[:, :, 3])
         np.save(
             stage / "samples.npy",
             np.stack(np.broadcast_arrays(X, Y, Z), axis=2).astype("float32"),
@@ -258,6 +264,8 @@ if not args.fixtures_only:
             check=True,
         )
         covered |= np.load(stage / "occlusion.npy")
+        retail_gi = np.load(stage / "retail.npy")
+        retail = zoom(retail_gi, (H / retail_gi.shape[0], W / retail_gi.shape[1]), order=1, mode="nearest")
         gi = np.load(stage / "indirect.npy")
         indirect = zoom(gi, (H / gi.shape[0], W / gi.shape[1], 1), order=1, mode="nearest")
 else:
@@ -279,29 +287,21 @@ for lm in range(3, 240, 16):
 # Pack diffuse bounce, visible sky and pools in linear irradiance. Square root
 # encoding retains detail in low-light asphalt at eight bits per channel. Alpha
 # isolates the low sun so paint/aggregate highlights also disappear in shade.
-sky = indirect[:, :, 3, None] * np.array([0.42, 0.53, 0.74])
-bounce = indirect[:, :, :3] * np.array([1.43, 0.78, 0.46])
+sky = indirect[:, :, 3, None] * np.array([0.32, 0.47, 0.79])
+bounce = indirect[:, :, :3] * np.array([1.55, 0.81, 0.42])
 pools = warm[:, :, None] * [0.85, 0.34, 0.095] + cool[:, :, None] * [0.38, 0.12, 0.93]
-# Broad, low-energy shopfront bounce and sharper violet spill under the actual
-# LED plates. Bake at their road station, not in camera space. The accepted
-# direct-visibility channel and both stitch aprons must remain untouched.
+# One warm showroom term replaces the former hand-painted shop station
+# masks. Keep the violet rail shoulders narrow; neither needs a runtime light.
+pools += retail[:, :, None] * [10.5, 4.7, 1.55]
 if not args.return_leg and not args.fixtures_only:
-    for name, station, offset, _, _, scale in sites:
-        if name not in {"ArbatArcade", "ArqaAtrium"}:
-            continue
-        side = np.sign(offset)
-        shoulder = np.exp(-((7.2 - side * u) / 2.95) ** 2)
-        along_front = np.exp(-((M - station) / (7.5 * scale)) ** 4)
-        pools += (shoulder * along_front)[:, :, None] * [0.46, 0.19, 0.05]
     rail_spill = np.exp(-((np.abs(u) - 6.73) / 0.60) ** 2) * cool
-    # Leave the existing edge pixels and mirror apron unchanged at both joins.
     apron = np.clip(np.minimum(M - START, END - M) - 1.0, 0, 1)
     pools += (rail_spill * apron)[:, :, None] * [0.20, 0.05, 0.39]
 packed = np.sqrt(np.clip((sky + bounce + pools) / 2, 0, 1))
 light = np.dstack([byte(packed * 255), byte(light_sun * 255)])
 join_edges(light, "-light")
 Image.fromarray(light[::-1]).save(
-    ART / f"{prefix}-light.webp", lossless=True, method=6
+    output / f"{prefix}-light.webp", lossless=True, method=6
 )
 print(
     f"direct-sun occlusion {(1 - light_sun).mean():.3f}; roughness {rough.min():.3f}–{rough.max():.3f}"

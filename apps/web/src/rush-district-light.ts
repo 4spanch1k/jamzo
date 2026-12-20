@@ -3,7 +3,7 @@ import { lapLength } from "../../../games/almaty-rush/src/race";
 import { rushDiagnosticEnabled } from "./rush-diagnostics";
 import { roadEnd, roadStart } from "./rush-hero-road";
 
-// Only the authored approach changes grade. Preserve the rest of the circuit and the CSS panorama.
+// The authored approach blends to the quieter return, never to another time of day.
 export function districtLightMix(metres: number) {
 	const m = T.MathUtils.euclideanModulo(metres - roadStart, lapLength) + roadStart;
 	return T.MathUtils.smoothstep(m, roadStart, roadStart + 9)
@@ -17,12 +17,14 @@ export function installDistrictLight(
 ) {
 	const fill = new T.HemisphereLight();
 	const sun = new T.DirectionalLight();
-	const sky = new T.Color(0xfbdce7), duskSky = new T.Color(0xbecfed);
-	const ground = new T.Color(0x68709c), duskGround = new T.Color(0x686587);
-	const formerSun = new T.Color(0xffbd91), amber = new T.Color(0xffc58a);
-	const oldFog = new T.Color(0xae8c9b), duskFog = new T.Color(0xe5b69f);
+	const sky = new T.Color(0xc6cae8), duskSky = new T.Color(0xa6b9e4);
+	const ground = new T.Color(0x5e6182), duskGround = new T.Color(0x6e657e);
+	const formerSun = new T.Color(0xffcb9d), amber = new T.Color(0xffb97a);
+	const oldFog = new T.Color(0xaaa2b5), duskFog = new T.Color(0xc9a8a6);
 	// This fixed frustum fits the authored district, not the entire city panorama.
 	sun.target.position.set(8, 3, -26);
+	// Match the static road/city bake on both charts; a lap cannot move the sun.
+	sun.position.set(41, 15, -55).multiplyScalar(2).add(sun.target.position);
 	sun.castShadow = allowShadows;
 	sun.shadow.mapSize.set(1024, 1024);
 	Object.assign(sun.shadow.camera, { left: -76, right: 76, top: 42, bottom: -42, near: 5, far: 245 });
@@ -52,14 +54,13 @@ export function installDistrictLight(
 				last = t;
 				fill.color.lerpColors(sky, duskSky, t);
 				fill.groundColor.lerpColors(ground, duskGround, t);
-				fill.intensity = 1.82 - t * 0.53;
+				fill.intensity = 1.58 - t * 0.38;
 				sun.color.lerpColors(formerSun, amber, t);
-				sun.intensity = 2.9 + t * 1.68;
-				sun.position.set(41, 25 - 10 * t, -55).multiplyScalar(2).add(sun.target.position);
-				sun.shadow.intensity = 0.75 * t;
+				sun.intensity = 3.35 + t * 1.82;
+				sun.shadow.intensity = 0.84 * t;
 				if (scene.fog instanceof T.FogExp2) {
 					scene.fog.color.lerpColors(oldFog, duskFog, t);
-					scene.fog.density = 0.0091 - 0.0022 * t;
+					scene.fog.density = 0.0087 - 0.0018 * t;
 				}
 			}
 			// Only the static city casts into this map. Moving cars receive it, but never dirty it.
