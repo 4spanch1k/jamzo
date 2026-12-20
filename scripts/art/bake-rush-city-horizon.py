@@ -4,7 +4,7 @@ import gzip
 import struct
 import etcpak
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageFilter
 
 ROOT = Path(__file__).resolve().parents[2]
 SRC = ROOT / 'art/source/almaty-recovered/panoramas'
@@ -27,8 +27,44 @@ def sample(im, u, v):
     return ((1-fx)*im[y0,x0]+fx*im[y0,x1])*(1-fy) + ((1-fx)*im[y1,x0]+fx*im[y1,x1])*fy
 
 
+def ridge_matte(image):
+    # Trace the photographed skyline, not a vertical crossfade through solid cliffs.
+    # Points in half-resolution source pixels constrain the edge detector at saddles.
+    pins = [(0,117),(40,107),(84,93),(124,102),(162,97),(205,82),(249,92),
+            (281,84),(318,75),(355,69),(388,81),(428,69),(456,65),(482,49),
+            (503,54),(539,76),(568,70),(600,78),(637,82),(674,88),(700,93),
+            (728,80),(762,89),(799,95)]
+    h, w = image.shape[:2]
+    center = np.interp(np.arange(w)/2,*np.transpose(pins))*2
+    rows = np.arange(30,280)
+    rgb = image.astype(np.float32)
+    change = np.sqrt(np.sum((rgb[rows+2]-rgb[rows-2])**2,axis=2))
+    cost = .09*(rows[:,None]-center[None,:])**2 - np.minimum(change,100)
+    path = np.zeros(cost.shape,dtype=np.int8)
+    total = cost[:,0]
+    for x in range(1,w):
+        prior = np.pad(total,2,constant_values=np.inf)
+        options = np.stack([prior[d:d+len(rows)]+abs(d-2)*2 for d in range(5)])
+        choice = options.argmin(0)
+        path[:,x] = choice-2
+        total = cost[:,x] + options[choice,np.arange(len(rows))]
+    edge = np.empty(w,dtype=int)
+    j = int(total.argmin())
+    for x in range(w-1,-1,-1):
+        edge[x] = rows[j]
+        j += int(path[j,x])
+    return np.clip((np.arange(h)[:,None]-edge[None,:]+1.5)/3,0,1)[:,:,None]
+
+
 def main():
     snow = np.array(Image.open(DEST / 'almaty-dusk.webp').convert('RGB'))
+    matte = ridge_matte(snow)
+    # Sharpen the granite/snow boundaries without turning the sky into grain.
+    detail = np.asarray(Image.fromarray(snow).filter(ImageFilter.UnsharpMask(2,80,3))).astype(float)
+    hi = smooth((detail[:,:,0]-99)/102)
+    detail[:,:,1] += hi*12
+    detail[:,:,2] += 3-hi*4
+    snow = np.clip(snow*(1-matte)+detail*matte,0,255)
     north = np.array(Image.open(SRC / 'north-skyline.png').convert('RGB'))
     mid = np.array(Image.open(SRC / 'mid-city.png').convert('RGBA'))
     out = np.empty((H,W,4), dtype='uint8')
@@ -36,7 +72,15 @@ def main():
     yaw = np.interp((np.arange(W)+.5)/W, [0,.25,.75,1], [-180,-52,52,180])[None,:]
     # Keep southern landmarks away from the lap HUD. Place the physical hill above
     # the midground roofline rather than enlarging an antenna floating above shops.
-    south_u = np.interp(yaw,[-62,-40,-25,25,47,62],[0,.13,.34,.81,.94,1])
+    # The unrolled sides descend into the plain, while the central range keeps
+    # its scale and the real Kok-Tobe hill stays beneath its original tower.
+    south_u = np.interp(yaw,[-97,-58,-26,24,62,94],[0,.08,.24,.84,.96,1])
+    flank = smooth((np.abs(yaw)-30)/68)
+    height = 1 - .94*flank
+    base = -.3 - .85*flank
+    # Both ends of the photographed ridge pass physically behind city roofs.
+    city_recedes = smooth((96-np.abs(yaw))/19)[...,None]
+    plate_sky = (1-smooth((np.abs(yaw)-23)/16))[...,None]
     # One asymmetric exposure around the circuit. No reflection/reversal of the city or the sky.
     north_u = (np.mod(yaw,360)-40)/280
     sky_cycle = ((yaw+132)/360+.37)%1
@@ -46,8 +90,14 @@ def main():
         row = np.arange(y,min(FAR,y+24))[:,None]
         elevation = 46 - row/(FAR-1)*62
         n = sample(north, north_u, (.655 - elevation/33))
-        s = sample(snow, south_u, (.615-elevation/26))
-        edge = smooth((62-np.abs(yaw))/17)[...,None]
+        south_v = .615 - (elevation-base)/(29.5*height)
+        s = sample(snow, south_u, south_v)
+        ridge = sample(matte,south_u,south_v)
+        # Behind the north/east-facing flats, the range becomes a distant blue
+        # silhouette rather than a second semi-transparent horizon.
+        distance = .44*flank[...,None]
+        s = s*(1-distance) + np.array([114,109,143])*distance
+        land = ridge*city_recedes
         # The source ends above the ridge. Extend with an actual angular sky gradient and
         # the northern plate's cloud field, not columns of its uppermost scanline.
         zenith = np.array([91,106,160]) + 8*np.cos(np.deg2rad(yaw+88))[...,None]
@@ -60,7 +110,10 @@ def main():
         n = cap*(1-north_weight)+n*north_weight
         earth = smooth((-9-elevation)/2.3)[...,None]
         n = n*(1-earth)+np.array([60,63,57])*earth
-        rgb = s*edge+n*(1-edge)
+        mountains = s*land+n*(1-land)
+        # Keep the native southern sky (including the original antenna). The
+        # feather operates above the traced rock, never across the rock face.
+        rgb = mountains + (s-n)*(1-land)*plate_sky
         out[y:y+len(row),:,:3] = np.rint(rgb).clip(0,255)
         out[y:y+len(row),:,3] = 255
     out[FAR:MID] = out[FAR-1]
