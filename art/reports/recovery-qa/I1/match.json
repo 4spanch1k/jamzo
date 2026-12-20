@@ -1,0 +1,244 @@
+{
+  "matchedPoses": 13,
+  "revisions": [
+    "c9f32ca31e945712306424975993cfe32e323810",
+    "c7f8c9d720535d1e4cc959e75ea87dcdc17bc6c9"
+  ],
+  "notes": "Image differences are not a quality score. All camera, hero and rival poses checked before comparing pixels.",
+  "results": {
+    "01-grid": {
+      "metres": 8.050000000000004,
+      "meanAbsoluteRGBDifference": [
+        11.519724151234568,
+        7.270003375771605,
+        5.579969618055555
+      ],
+      "draws": [
+        107,
+        112
+      ],
+      "triangles": [
+        79006,
+        81952
+      ]
+    },
+    "02-retail-straight": {
+      "metres": 26.496671189938755,
+      "meanAbsoluteRGBDifference": [
+        13.753817515432099,
+        8.06760368441358,
+        6.618559510030864
+      ],
+      "draws": [
+        105,
+        110
+      ],
+      "triangles": [
+        79962,
+        81476
+      ]
+    },
+    "03-active-nitro": {
+      "metres": 39.39487769934956,
+      "meanAbsoluteRGBDifference": [
+        16.365154803240742,
+        10.302995273919754,
+        8.614516300154321
+      ],
+      "draws": [
+        100,
+        105
+      ],
+      "triangles": [
+        78703,
+        79293
+      ]
+    },
+    "04-panorama": {
+      "metres": 67.17782719654055,
+      "meanAbsoluteRGBDifference": [
+        27.020578221450616,
+        14.671920331790124,
+        9.677532793209876
+      ],
+      "draws": [
+        92,
+        96
+      ],
+      "triangles": [
+        71618,
+        71644
+      ]
+    },
+    "05-turn": {
+      "metres": 87.30313514627778,
+      "meanAbsoluteRGBDifference": [
+        28.831743827160494,
+        15.872393904320989,
+        9.901731288580248
+      ],
+      "draws": [
+        97,
+        100
+      ],
+      "triangles": [
+        70540,
+        70086
+      ]
+    },
+    "06-distant-quarter": {
+      "metres": 130.80313514627778,
+      "meanAbsoluteRGBDifference": [
+        17.509481095679014,
+        9.846331983024692,
+        7.378444733796297
+      ],
+      "draws": [
+        96,
+        99
+      ],
+      "triangles": [
+        69864,
+        69970
+      ]
+    },
+    "07-before-seam": {
+      "metres": 157.30313514627778,
+      "meanAbsoluteRGBDifference": [
+        17.055288869598765,
+        9.75222125771605,
+        7.316105806327161
+      ],
+      "draws": [
+        93,
+        96
+      ],
+      "triangles": [
+        60826,
+        61596
+      ]
+    },
+    "08-after-seam": {
+      "metres": 164.30313514627778,
+      "meanAbsoluteRGBDifference": [
+        16.478036747685184,
+        8.978863329475308,
+        6.862640817901235
+      ],
+      "draws": [
+        90,
+        93
+      ],
+      "triangles": [
+        58402,
+        59172
+      ]
+    },
+    "09-return-straight": {
+      "metres": 202.77674625738894,
+      "meanAbsoluteRGBDifference": [
+        18.80521556712963,
+        10.703206500771605,
+        7.620738811728395
+      ],
+      "draws": [
+        92,
+        95
+      ],
+      "triangles": [
+        58426,
+        60836
+      ]
+    },
+    "10-lap-line": {
+      "metres": 242.8045240351667,
+      "meanAbsoluteRGBDifference": [
+        11.94044463734568,
+        7.639254918981481,
+        5.889704378858025
+      ],
+      "draws": [
+        108,
+        113
+      ],
+      "triangles": [
+        79018,
+        81964
+      ]
+    },
+    "11-car": {
+      "metres": 26.496671189938755,
+      "meanAbsoluteRGBDifference": [
+        2.8974686535493825,
+        2.2339583333333333,
+        2.176344521604938
+      ],
+      "draws": [
+        103,
+        108
+      ],
+      "triangles": [
+        79838,
+        81352
+      ]
+    },
+    "12-architecture": {
+      "metres": 26.496671189938755,
+      "meanAbsoluteRGBDifference": [
+        29.596809413580246,
+        16.364770447530866,
+        12.409812885802468
+      ],
+      "draws": [
+        107,
+        112
+      ],
+      "triangles": [
+        80056,
+        81570
+      ]
+    },
+    "13-reverse-panorama": {
+      "metres": 67.17782719654055,
+      "meanAbsoluteRGBDifference": [
+        37.81720679012346,
+        21.36038773148148,
+        21.042495177469135
+      ],
+      "draws": [
+        46,
+        50
+      ],
+      "triangles": [
+        32572,
+        32598
+      ]
+    },
+    "beforeReverseSkyROI": {
+      "bounds": [
+        420,
+        120,
+        1420,
+        310
+      ],
+      "meanAbsoluteRGBDifference": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "afterReverseSkyROI": {
+      "bounds": [
+        420,
+        120,
+        1420,
+        310
+      ],
+      "meanAbsoluteRGBDifference": [
+        51.06316842105263,
+        15.159863157894737,
+        15.957357894736843
+      ]
+    }
+  }
+}
