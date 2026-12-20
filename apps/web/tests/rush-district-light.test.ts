@@ -35,3 +35,15 @@ it("keeps the static depth map cached across real camera motion and omits PCF at
 	expect(shadowMap.enabled && sun.castShadow && shadowMap.needsUpdate).toBe(true);
 	light.dispose();
 });
+
+it("keeps the sun at the world-space bearing baked into both road charts", () => {
+	const scene = new T.Scene();
+	const shadowMap = { enabled: false, autoUpdate: true, needsUpdate: false };
+	const light = installDistrictLight(scene, { shadowMap } as T.WebGLRenderer);
+	const sun = scene.children.find((node): node is T.DirectionalLight => node instanceof T.DirectionalLight)!;
+	for (const metres of [8, 154, 161, 207, 229, 246]) {
+		light.update(metres);
+		expect(sun.position.clone().sub(sun.target.position).toArray()).toEqual([82, 30, -110]);
+	}
+	light.dispose();
+});
