@@ -53,7 +53,7 @@ base.save(OUT / "district-courts.webp", quality=80, method=6)
 # A single shared material for recessed retail and residential windows: no
 # draw call per tenant. Sampling stays inside each tile.
 atlas = Image.new("RGB", (1024,512))
-retail = Image.open(OUT / "dusk-glass.webp").convert("RGB").resize((512,512),Image.Resampling.LANCZOS)
+retail = Image.open(ROOT / "art/source/cinematic-architecture/retail-interiors.png").convert("RGB").resize((512,512),Image.Resampling.LANCZOS)
 atlas.paste(retail,(0,0))
 atlas.paste(facade.resize((512,512),Image.Resampling.LANCZOS),(512,0))
 atlas.save(OUT / "street-windows.webp",quality=81,method=6)

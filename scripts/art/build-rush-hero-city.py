@@ -94,10 +94,11 @@ class Building:
     def shop_display(self, x, y, z, w, h, ix):
         # Set the project-owned retail art into individual window recesses. Use
         # disjoint details rather than repeating an image of the whole facade.
-        uv_bounds=[(.05,.04,.41,.37),(.34,.32,.71,.64),(.54,.05,.96,.36),
-                   (.04,.34,.35,.67),(.60,.36,.99,.65),(.23,.09,.55,.39)]
-        u0,v0,u1,v1=uv_bounds[ix%len(uv_bounds)]
-        u0,u1=u0*.5,u1*.5
+        # Atlas quarters: atrium, fashion, ceramics, café. A half-texel
+        # inset keeps adjacent room walls from bleeding into the mip chain.
+        ix %= 4
+        u0=.006+(ix%2)*.25; u1=u0+.238
+        v0=.012+(ix//2)*.5; v1=v0+.474
         self.face([(x-w/2,y-h/2,z),(x+w/2,y-h/2,z),(x+w/2,y+h/2,z),(x-w/2,y+h/2,z)],
                   "fbdebf",5,[.81,.91,1,.96],[(u0,v0),(u1,v0),(u1,v1),(u0,v1)])
 
@@ -185,9 +186,9 @@ class Building:
         panel_y=.63*h
         rear=z-1.082 if design in (2,3) else z-1.255
         left,right=x-.43*w,x+.43*w
-        u0=(.03,.282,.536,.754)[design]*.5
-        u1=u0+.101
-        uv=[(u0,.055),(u1,.055),(u1,.292),(u0,.292)]
+        u0=.006+(design%2)*.25; u1=u0+.238
+        v0=.012+(design//2)*.5
+        uv=[(u0,v0),(u1,v0),(u1,v0+.474),(u0,v0+.474)]
         self.face([(left,panel_y-.26*h,rear),(right,panel_y-.26*h,rear),
                    (right,panel_y+.25*h,rear),(left,panel_y+.25*h,rear)],
                   ("f3d3b0","e6ddd3","f0d2bd","ecd9b9")[design],5,[.80,.85,.98,.90],uv)
@@ -334,12 +335,44 @@ def mall():
             m.rod((x-1.39,4.42,mid+.41),(x-.62,7.88,mid+.22),.068,"918777",sides=4)
         m.box(x,7.72,mid+.25,3.18,.055,.25,"cdaf97")
         m.box(x,7.97,mid-.07,3.22,.33,.74,"c29c86")
-        # Sloping folded roof with cut silhouette and brass soffit.
-        h=8.22+1.75*math.cos((i-3.5)*.45)
-        m.face([(x-1.60,8.14,mid-.55),(x+1.60,8.14,mid-.55),
-                (x+1.60,h,-.25),(x-1.60,h,-.25)],"a39a99")
-        m.face([(x-1.60,h,-.25),(x+1.60,h,-.25),
-                (x+1.60,8.45,-6),(x-1.60,8.45,-6)],"837d83")
+    # A continuous warm-brass eyelid wraps the convex plan of the atrium.
+    # The gallery reads as a single designed volume at race speed; each pane
+    # has an actual recess and a view through to the amber clerestory.
+    def edge(x):
+        return 4.42+1.27*(1-(x/13)**2)
+    def crown(x):
+        return 8.08+.57*math.cos(x/9)
+    for i in range(16):
+        x=-12.8+1.6*i; xx=x+1.6
+        z,zz=edge(x),edge(xx)
+        h,hh=crown(x),crown(xx)
+        for dz0,dy0,dz1,dy1,color,slot in [
+            (.13,.08,.13,.43,"ab754b",0),(.13,.43,-.05,.54,"ecc395",0),
+            (-.05,.54,-3.83,.63,"a59e98",0),(.10,.075,-.03,.02,"ffda9c",2),
+            (-.03,.02,-1.9,-.21,"8e7463",0)]:
+            m.face([(x,h+dy0,z+dz0),(xx,hh+dy0,zz+dz0),
+                    (xx,hh+dy1,zz+dz1),(x,h+dy1,z+dz1)],color,slot)
+        if i%2==0:
+            m.rod((x,h-.20,z-1.05),(x+.33,h+.03,z-.05),.062,BRONZE,sides=4)
+    # Barrel-vaulted clerestory with a low step-back and deep side reveals.
+    # Opaque coloured insulated glass panels need no extra reflection pass.
+    for j in range(8):
+        z0=-4.73+j*.86; z1=z0+.86
+        def roof(z): return 8.37+2.65*max(0,1-((z+1.29)/3.44)**2)
+        for i in range(8):
+            x=-11.6+i*2.9; xx=x+2.9
+            a=(x,roof(z0),z0); b=(xx,roof(z0),z0)
+            c=(xx,roof(z1),z1); d=(x,roof(z1),z1)
+            m.face([d,c,b,a],("908f8e","727f89","a39688","798a90")[(i//2+j)%4],1)
+            m.rod(a,d,.047,"c5aa88",sides=4)
+            if i in (0,7):
+                end=(-11.6 if i==0 else 11.6)
+                wave=[(end,8.3,z0),(end,8.3,z1),(end,roof(z1),z1),(end,roof(z0),z0)]
+                m.face(wave[::(1 if i==0 else -1)],"70818a",1)
+                if j in (2,4,6):
+                    m.rod((end,8.33,z0),(end,roof(z0),z0),.06,BRONZE,sides=4)
+        if j in (0,3,6):
+            m.rod((-11.61,roof(z0)+.018,z0),(11.61,roof(z0)+.018,z0),.046,"d4b395",sides=4)
     # Prominent tenant name and mountain skyline emblem above independent shops.
     m.box(1.6,6.49,4.405,8.28,1.68,.22,"354650")
     m.box(1.6,7.32,4.54,8.3,.046,.071,"bc9e73")
@@ -412,6 +445,27 @@ def arcade():
             m.face(pts[::-side],"d7cab9",5,[.69,.91,.92,.71],uv[::-side])
             m.box(side*9.98,.99,z,.30,.21,1.38,STONE)
             m.box(side*9.98,4.0,z,.34,.13,1.44,"977e6d")
+    # An upper dining loggia makes the arcade a different building to
+    # ARQA's low glass vault. The asymmetrical corner terrace has depth,
+    # individually modelled shutters and a copper shade floating on posts.
+    m.box(-3.35,7.27,-.62,11.4,.34,4.85,"b8a188")
+    m.box(-3.35,8.55,-2.49,11.05,2.55,1.03,"665a53")
+    for j in range(4):
+        x=-7.48+j*2.71
+        m.shop_display(x,8.57,-1.95,2.58,2.14,2+j)
+        m.box(x-1.34,8.53,.94,.092,2.46,.11,"465053")
+        m.pane(x,8.54,.88,2.62,2.28)
+        m.box(x,8.98,.99,2.64,.052,.10,"c6ad8b")
+    m.box(-3.35,9.88,-.60,11.64,.19,4.85,"cba58d")
+    m.box(-3.35,9.73,1.83,11.68,.19,.14,"715f54")
+    m.box(-3.35,9.66,1.85,11.65,.042,.13,"ffd294",2)
+    for j in range(15):
+        x=-8.92+j*.8
+        m.rod((x,9.76,1.62),(x+.095,9.52,2.6),.073,"a67856",sides=4)
+    for j in range(5):
+        x=2.71+j*1.43
+        m.box(x,7.78,.80,.07,1.13,.07,"6c7472")
+    m.box(5.55,8.33,.8,5.80,.066,.068,"cbaf91")
     m.save()
 
 
@@ -474,6 +528,46 @@ def courtyard():
     b.save()
 
 
+def microdistrict():
+    """Two linked brick residences and a one-storey court. One opaque batch
+    for the entire district: inset lodgia bands, separate sloped roofs and
+    tree-lined gaps change the silhouette without glass passes per floor."""
+    m=Building("AlmalyMews")
+    for x,z,w,d,n,wall in [(-2.5,-.8,8.4,6.5,4,"b79479"),
+                            (3.15,2.45,6.1,5.0,3,"a28f83")]:
+        floor=2.56; wall_top=n*floor
+        m.box(x,wall_top/2,z,w,wall_top,d,wall)
+        # Each face is independent for natural baked shading on the return.
+        for side in (-1,1):
+            zz=z+side*(d/2+.018)
+            for j in range(n):
+                yy=.69+floor*j
+                for k in range(4):
+                    x0=x+w*(-.44+.225*k); x1=x0+w*.207
+                    color=("776f6b","687c80","a99178","5d696c","a79c83")[(k+2*j+(1 if side==1 else 3))%5]
+                    m.face([(x0,yy,zz),(x1,yy,zz),(x1,yy+1.48,zz),
+                            (x0,yy+1.48,zz)][::side],color)
+                if (j+1)%2==0:
+                    m.box(x+w*.18,yy-.18,zz+.22*side,w*.56,.21,.62,"d1b496")
+                    m.box(x+w*.18,yy+.20,zz+.5*side,w*.56,.53,.08,"ad9684")
+            for j in range(n):
+                xx=x+side*(w/2+.018); yy=.80+floor*j
+                panel=[(xx,yy,z-d*.36),(xx,yy,z+d*.35),(xx,yy+1.35,z+d*.35),(xx,yy+1.35,z-d*.36)]
+                m.face(panel[::-side],"818c89" if j%3 else "aa9578")
+        m.box(x,wall_top+.13,z,w+.28,.26,d+.28,"bda995")
+        # Zinc hip roof; front/back slopes and warm lip remain visible
+        # from above instead of a featureless flat rooftop.
+        zz=z+1.08
+        a=(x-w/2,wall_top+.26,z+d/2); b=(x+w/2,wall_top+.26,z+d/2)
+        c=(x+w/2,wall_top+.26,z-d/2); e=(x-w/2,wall_top+.26,z-d/2)
+        g=(x-w*.31,wall_top+1.04,zz); h=(x+w*.31,wall_top+1.04,zz)
+        m.face([a,b,h,g],"82746b"); m.face([h,c,e,g],"68737a")
+        m.face([a,g,e],"9f8974"); m.face([b,c,h],"767979")
+        m.box(x+w*.19,wall_top+1.09,z-.94,.58,1.05,.62,"a78d75")
+    m.box(-3,-.21,0,10.22,.42,10.64,"a29687")
+    m.save()
+
+
 def elm():
     e=Building("SteppeElm")
     e.rod((0,0,0),(.12,2.9,-.10),.21,"705e49",r2=.125)
@@ -507,6 +601,7 @@ arcade()
 skyline("BronzeTerraces",False)
 skyline("BalconyHouse",True)
 courtyard()
+microdistrict()
 elm()
 bpy.ops.export_scene.gltf(filepath=str(OUT),export_format='GLB',export_yup=True,
                           export_texcoords=True,export_normals=True,export_vertex_color="ACTIVE",
