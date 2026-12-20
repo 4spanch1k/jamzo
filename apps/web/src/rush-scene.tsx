@@ -519,8 +519,21 @@ function buildScenery(scene: T.Scene, redraw: () => void) {
 		new T.Vector2(1, -0.10),
 		new T.Vector2(0.57, 0.48), new T.Vector2(0, 0.48),
 	], 8, Math.PI / 8);
-	instances(scene, housing, matte(0x464957), heads);
-	instances(scene, box, new T.MeshBasicMaterial({ color: new T.Color(2.35, 1.63, 0.91) }), lenses);
+	const shell = matte(0x464957);
+	const diffuser = new T.MeshBasicMaterial({ color: new T.Color(2.35, 1.63, 0.91) });
+	// At full boost the chase boom briefly passes under a fitting. Fold only
+	// that fitting out of the camera's near field; the street and its light stay put.
+	for (const material of [shell, diffuser]) {
+		material.onBeforeCompile = (shader) => {
+			shader.vertexShader = shader.vertexShader.replace("#include <begin_vertex>", `
+				#include <begin_vertex>
+				vec3 lampCenter = (modelMatrix * instanceMatrix[3]).xyz;
+				transformed *= smoothstep(1.45, 3.5, distance(lampCenter, cameraPosition));
+			`);
+		};
+	}
+	instances(scene, housing, shell, heads);
+	instances(scene, box, diffuser, lenses);
 	// Light projected onto the road without a per-lamp shadow or point-light pass.
 	const lightPatch = new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
 	const lightMap = canvasMap(48, 48, (ctx) => {
