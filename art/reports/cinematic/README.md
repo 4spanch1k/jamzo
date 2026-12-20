@@ -106,3 +106,50 @@ folder and checked at /health, /rush and via a Socket.IO polling handshake.
 Archive SHA-256:
 `fc9e4a51d3af4b4932e79536e27d56af2df7576939a9f591afb2870986963504`.
 It was built from tree `be65fa66a9cdf4075900649482d09623cbce5612`.
+
+## Final I3 rerun
+
+An independent new set of three A/B pairs used cold processes in
+A1 / B1 / B2 / A2 / A3 / B3 order; each passed 12 warmup and 36 measured
+samples, with fingerprint `7d9a7811` and end pose 243.304524 m.
+Same Full-HD SwiftShader setup, all eight features enabled. Percentages
+compare elapsed frame times, so higher is slower.
+
+| Pair | FPS A → B | Mean ms A → B | p95 ms A → B |
+| --- | ---: | ---: | ---: |
+| 1 | 1.14 → 1.10 | 875.08 → 907.84 (+3.7%) | 1681.23 → 1183.53 |
+| 2, reverse order | 1.15 → 0.99 | 872.26 → 1012.44 (+16.1%) | 1128.20 → 1841.62 |
+| 3 | 1.21 → 1.27 | 824.47 → 786.97 (−4.5%) | 1230.72 → 1048.42 |
+
+Median change in mean time: +3.7%; median draw calls 103.5 → 106.5,
+median triangles 74,083 → 73,982. The software runs do not demonstrate a
+reliable speedup. Do not interpret their CPU or GL timer data as Apple GPU
+performance. On the available cloud computer no hardware GPU was reported,
+and the MacBook Air was offline. For hardware verification use the benchmark
+from a source checkout on the Mac, with Chrome, no software renderer override,
+and confirm both its WebGL renderer and actual drawing buffer:
+
+```sh
+pnpm benchmark:almaty --all-on --through-lap --modes=1080p --warmup=30 --frames=120 --repeats=3
+```
+
+[Independent visual audit in Russian](https://github.com/4spanch1k/jamzo/blob/52fb7ef56b01c6ee81238eceac756404b926ede2/art/reports/cinematic-qa/sector-audit-ru.md).
+
+## Lobby, projector and controller validation
+
+Three production browser scenarios passed on the exact I3 runtime: lobby to
+desktop solo with keyboard, standalone touch steering/replay, and a local
+multiplayer room. The graphic projector QR was decoded; four independent
+390×844 touch-browser clients joined four teams and fired nitro. The green
+controller reconnected with the original ID. There were 211 authoritative
+snapshots across 21.233 s and the clients agreed with the server on
+292 / 623 / 578 / 623 points. The scenario concluded on eliminations, not four
+individual lap completions. Projector drawing buffer 1098×618. These are local
+browser clients, not physical phones or an Internet load test.
+
+The full-lap film is an uninterrupted controlled-clock export of the actual
+game with its HUD: 129 distinct frames at 960×540 from 0 to 243.305 m, 8.6 s at
+15 frames per second for playback. The media decoded end-to-end with zero
+game errors. This is not an edited concept animation or a wall-clock FPS
+result. MP4 SHA-256:
+`42512f5d0a0899f36b92252556d786624206e569c648cd2e99d9cebaeda9ad86`.
