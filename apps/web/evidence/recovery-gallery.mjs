@@ -18,6 +18,10 @@ const opts = {
 	logLevel: "warn",
 	build: { outDir: dist, emptyOutDir: true },
 };
+const revision = execFileSync("git", ["rev-parse", "HEAD"], {
+	cwd: web,
+	encoding: "utf8",
+}).trim();
 await build(opts);
 const server = await preview({
 	...opts,
@@ -127,6 +131,9 @@ try {
 		[5230, "07-before-seam"],
 		[5460, "08-after-seam"],
 		[6900, "09-return-straight"],
+		[7050, "14-bend-7.05s"],
+		[7550, "15-bend-7.55s"],
+		[7990, "16-bend-7.99s"],
 		[8520, "10-lap-line"],
 	];
 	for (const [t, action] of tape) {
@@ -166,10 +173,7 @@ try {
 		path.join(out, "gallery.json"),
 		JSON.stringify(
 			{
-				revision: execFileSync("git", ["rev-parse", "HEAD"], {
-					cwd: web,
-					encoding: "utf8",
-				}).trim(),
+				revision,
 				method:
 					"Frozen solo gameplay with real inputs. 11/12/13 alternate inspection cameras, HUD hidden only for inspections. Native 1920×1080, adaptive off. Not a performance benchmark.",
 				browser: browser.version(),
