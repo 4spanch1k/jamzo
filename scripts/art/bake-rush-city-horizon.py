@@ -76,7 +76,15 @@ def main():
     # its scale and the real Kok-Tobe hill stays beneath its original tower.
     south_u = np.interp(yaw,[-97,-58,-26,24,62,94],[0,.08,.24,.84,.96,1])
     flank = smooth((np.abs(yaw)-30)/68)
-    height = 1 - .94*flank
+    # Individual saddles interrupt the two shoulders; a single circular falloff
+    # produces an artificial dome when approaching the lap line from the west.
+    knots = [-97,-85,-77,-68,-58,-49,-38,-26,28,39,49,57,70,77,87,94]
+    relief = [.06,.19,.16,.44,.52,.78,.83,1,1,.94,.69,.78,.34,.38,.13,.06]
+    i = np.clip(np.searchsorted(knots,yaw)-1,0,len(knots)-2)
+    bounds = np.asarray(knots)
+    relief = np.asarray(relief)
+    local = smooth((yaw-bounds[i])/(bounds[i+1]-bounds[i]))
+    height = relief[i]*(1-local) + relief[i+1]*local
     base = -.3 - .85*flank
     # Both ends of the photographed ridge pass physically behind city roofs.
     city_recedes = smooth((96-np.abs(yaw))/19)[...,None]
@@ -90,7 +98,10 @@ def main():
         row = np.arange(y,min(FAR,y+24))[:,None]
         elevation = 46 - row/(FAR-1)*62
         n = sample(north, north_u, (.655 - elevation/33))
-        south_v = .615 - (elevation-base)/(29.5*height)
+        altitude = elevation-base
+        # Compress relief above the city datum, not the entire photograph:
+        # stretching its last scanline below the skyline produced vertical bars.
+        south_v = .615-(np.maximum(altitude,0)/height+np.minimum(altitude,0))/29.5
         s = sample(snow, south_u, south_v)
         ridge = sample(matte,south_u,south_v)
         # Behind the north/east-facing flats, the range becomes a distant blue
@@ -114,6 +125,8 @@ def main():
         # Keep the native southern sky (including the original antenna). The
         # feather operates above the traced rock, never across the rock face.
         rgb = mountains + (s-n)*(1-land)*plate_sky
+        below = smooth((-9-elevation)/3)[...,None]
+        rgb = rgb*(1-below) + np.array([60,63,57])*below
         out[y:y+len(row),:,:3] = np.rint(rgb).clip(0,255)
         out[y:y+len(row),:,3] = 255
     out[FAR:MID] = out[FAR-1]
