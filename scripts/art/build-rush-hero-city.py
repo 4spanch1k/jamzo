@@ -97,6 +97,7 @@ class Building:
         uv_bounds=[(.05,.04,.41,.37),(.34,.32,.71,.64),(.54,.05,.96,.36),
                    (.04,.34,.35,.67),(.60,.36,.99,.65),(.23,.09,.55,.39)]
         u0,v0,u1,v1=uv_bounds[ix%len(uv_bounds)]
+        u0,u1=u0*.5,u1*.5
         self.face([(x-w/2,y-h/2,z),(x+w/2,y-h/2,z),(x+w/2,y+h/2,z),(x-w/2,y+h/2,z)],
                   "fbdebf",5,[.81,.91,1,.96],[(u0,v0),(u1,v0),(u1,v1),(u0,v1)])
 
@@ -331,6 +332,24 @@ def mall():
             m.box(side*12.56,5.48,-4.62+j*2.29,.20,4.68,2.14,
                   ["496370","897e82","a49286","506d78"][j],1)
             m.box(side*12.69,4.35,-5.74+j*2.29,.23,8.11,.17,BRONZE)
+            # Side elevations are the first to pass the camera. Build a deep
+            # reveal and glazed inset rather than painting another whole facade.
+            zz=-4.62+j*2.29
+            xx=side*12.686
+            for level in range(2):
+                yy=4.38+level*2.07
+                v0,v1=[(.12,.235),(.54,.635),(.69,.777),(.84,.925)][(j+level)%4]
+                u0,u1=[(.033,.132),(.17,.318),(.375,.461),(.684,.826)][(2*j+level)%4]
+                corners=[(xx,yy-.76,zz-.92),(xx,yy-.76,zz+.92),
+                         (xx,yy+.76,zz+.92),(xx,yy+.76,zz-.92)]
+                uvs=[(.5+u0*.5,v0),(.5+u1*.5,v0),(.5+u1*.5,v1),(.5+u0*.5,v1)]
+                m.face(corners[::-side],"f1e7d4",5,[.70,.84,.88,.77],uvs[::-side])
+                m.box(side*12.77,yy-.79,zz,.34,.11,1.97,"a29280")
+                m.box(side*12.76,yy+.79,zz,.32,.084,1.97,BRONZE)
+                m.box(side*12.72,yy,zz+.19,.10,1.51,.057,DARK)
+                if (level+j)%2==0:
+                    for edge in (-.54,.56):
+                        m.box(side*12.81,yy,zz+edge,.43,1.48,.062,"a68e77")
         m.box(side*12.63,3.98,-.7,.26,.12,9.90,"efbe83",2)
     m.save()
 
@@ -366,6 +385,12 @@ def arcade():
     for side in (-1,1):
         for z in (-2.8,-1.1,.6,2.3):
             m.box(side*9.8,2.6,z,.22,3.8,1.3,"897973",1)
+            xx=side*9.925
+            pts=[(xx,1.14,z-.51),(xx,1.14,z+.51),(xx,3.88,z+.51),(xx,3.88,z-.51)]
+            uv=[(.69,.55),(.738,.55),(.738,.65),(.69,.65)]
+            m.face(pts[::-side],"d7cab9",5,[.69,.91,.92,.71],uv[::-side])
+            m.box(side*9.98,.99,z,.30,.21,1.38,STONE)
+            m.box(side*9.98,4.0,z,.34,.13,1.44,"977e6d")
     m.save()
 
 

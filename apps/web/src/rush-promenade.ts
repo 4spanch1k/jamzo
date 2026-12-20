@@ -1,4 +1,5 @@
 import * as T from "three";
+import { addAccessWalks } from "./rush-street-access";
 import { rushDiagnosticEnabled } from "./rush-diagnostics";
 
 type Place = (
@@ -216,70 +217,10 @@ function promenadePrototype(variant: number, vegetation: boolean) {
 	return [far.mesh(), base.mesh()] as const;
 }
 
-// The opening capture showed nine isolated platforms hovering over the lower
-// street. Give them a continuous, curved access walk from the viaduct, with a
-// retaining face that meets the lower city rather than an unsupported slab.
-function addWalkway(scene: T.Scene, place: Place) {
-	const shape = new Sculpt(),
-		cursor = new T.Object3D();
-	const point = (m: number, x: number, y: number): Point => {
-		place(cursor, m, x, y);
-		return cursor.position.toArray() as Point;
-	};
-	for (const [side, start, end] of [
-		[-1, 0, 63],
-		[-1, 85, 126],
-		[1, 7, 76],
-		[1, 139, 154],
-	]) {
-		const quad = (a: Point, b: Point, c: Point, d: Point, color: number) => {
-			if (side > 0) {
-				shape.triangle(a, b, c, color, 0);
-				shape.triangle(a, c, d, color, 0);
-			} else {
-				shape.triangle(a, c, b, color, 0);
-				shape.triangle(a, d, c, color, 0);
-			}
-		};
-		for (let m = start; m < end; m += 2) {
-			const n = Math.min(m + 2, end);
-			const pt = (k: number, x: number, y: number) => point(k, x * side, y);
-			const span = (
-				a: number,
-				ay: number,
-				b: number,
-				by: number,
-				color: number,
-			) => quad(pt(m, a, ay), pt(m, b, by), pt(n, b, by), pt(n, a, ay), color);
-			span(7.56, -0.54, 8.04, -0.54, 0x887f79);
-			span(8.04, -0.55, 12.55, -0.57, m % 4 < 2 ? 0xaaa293 : 0xaaa192);
-			span(12.55, -0.57, 12.63, -0.57, 0xc0b5a4);
-			span(12.63, -0.57, 12.63, -0.79, 0xa59582);
-			span(12.63, -0.79, 12.54, -0.88, 0x766e6a);
-			span(12.54, -0.88, 12.54, -14, 0x857e7b);
-			if (m % 8 < 2) {
-				const e = Math.min(m + 0.025, n);
-				quad(
-					pt(m, 8.04, -0.545),
-					pt(m, 12.55, -0.565),
-					pt(e, 12.55, -0.565),
-					pt(e, 8.04, -0.545),
-					0x807a72,
-				);
-			}
-		}
-	}
-	const mesh = new T.Mesh(
-		shape.mesh(),
-		new T.MeshLambertMaterial({ vertexColors: true }),
-	);
-	mesh.name = "Hero promenade access walks";
-	scene.add(mesh);
-}
 /** Four instanced furniture batches plus one static walkway for the whole district. Close detail is submitted only
  * for sites inside the LOD radius; no billboard faces the camera. */
-export function addRushPromenade(scene: T.Scene, place: Place, vegetation = rushDiagnosticEnabled("vegetation")) {
-	addWalkway(scene, place);
+export function addRushPromenade(scene: T.Scene, place: Place, vegetation = rushDiagnosticEnabled("vegetation"), granite?: T.Texture) {
+	addAccessWalks(scene, place, granite);
 	const clock = { value: 0 };
 	const material = new T.MeshLambertMaterial({ vertexColors: true });
 	material.onBeforeCompile = (shader) => {
