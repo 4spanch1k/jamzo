@@ -1,3 +1,4 @@
+import { addEnergyOptics } from "./rush-energy-optics";
 import { installCityHorizon } from "./rush-city-horizon";
 import { createContactVfx, type ContactState } from "./rush-contact-vfx";
 import { facadeProbe } from "./rush-facade-probe";
@@ -662,19 +663,20 @@ function buildScenery(scene: T.Scene, redraw: () => void) {
 	});
 	const pickupMat = new T.MeshLambertMaterial({
 		map: boxFace,
-		emissive: 0x451b63,
-		emissiveIntensity: 0.5,
+		emissiveMap: boxFace,
+		emissive: 0xd697ff,
+		emissiveIntensity: 0.45,
 	});
 	const items = localPickups.map((p) => {
 		const holder = new T.Group();
 		place(holder, p.distance, p.lane * 4.3, 1.16);
 		const ornament = new T.Group();
 		holder.add(ornament);
-		part(ornament, box, pickupMat).scale.set(0.88, 0.88, 0.88);
+		part(ornament, box, pickupMat);
 		scene.add(holder);
 		return { holder, ornament, distance: p.distance };
 	});
-	return { items, boostPads };
+	return { items, boostPads, energy: addEnergyOptics(scene, place) };
 }
 
 export function Circuit({
@@ -773,7 +775,7 @@ export function Circuit({
 				needsDraw = true;
 			}
 		});
-		const { items, boostPads } = buildScenery(scene, () => {
+		const { items, boostPads, energy } = buildScenery(scene, () => {
 			if (!disposed) needsDraw = true;
 		});
 		const cars = [0x167eff, 0xd62a45, 0xf3b839, 0x12a973].map(sportsCar);
@@ -866,8 +868,8 @@ export function Circuit({
 		const motionPreference = matchMedia("(prefers-reduced-motion: reduce)");
 		let cameraSettling = false;
 		const frameCamera = createRaceCamera(place),
-			padIdle = new T.Color(0xcdedff),
-			padActive = new T.Color(0xe9ffff);
+			padIdle = new T.Color(0xe3f8ff),
+			padActive = new T.Color(0xffffff).multiplyScalar(1.18);
 		let previousMovingFrame: number | undefined;
 		function render(now: number) {
 			// Sample the *next* animation frame after actual race work, not the
@@ -930,7 +932,7 @@ export function Circuit({
 					v.inputs.lamps[0].copy(closest.left);
 					v.inputs.lamps[1].copy(closest.right);
 				}
-				for (const pad of boostPads) {
+				for (const [padIndex, pad] of boostPads.entries()) {
 					let pulse = 0;
 					for (const [index, { flame }] of cars.entries()) {
 						const driver = index === 0 ? r : r.rivals[index - 1];
@@ -952,6 +954,7 @@ export function Circuit({
 					}
 
 					pad.panel.color.lerpColors(padIdle, padActive, pulse);
+					energy.pad(padIndex, pulse);
 				}
 				const subject = r.rivals[liveFocus.current - 1] ?? r;
 				districtLight.update(subject.distance);
@@ -971,6 +974,7 @@ export function Circuit({
 						!taken.includes(recordLap * items.length + index);
 					item.ornament.rotation.y = r.seconds * 1.75 + index;
 					item.ornament.position.y = Math.sin(r.seconds * 3 + index) * 0.12;
+					energy.pickup(index, item.holder.visible, item.ornament.position.y);
 				}
 				cameraSettling = frameCamera(
 					camera, r, liveFocus.current, active, now,
