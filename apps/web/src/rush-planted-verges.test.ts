@@ -62,9 +62,9 @@ it("puts the two open shelters over existing benches, not lanes or planted troug
 		ref.updateMatrix();
 		const mat = new T.Matrix4();
 		mesh.getMatrixAt(i, mat);
-		mat.elements.forEach((v, k) =>
-			expect(v).toBeCloseTo(ref.matrix.elements[k], 4),
-		);
+		mat.elements.forEach((v, k) => {
+			expect(v).toBeCloseTo(ref.matrix.elements[k], 4);
+		});
 		const b = mesh.geometry.boundingBox as T.Box3;
 		expect(b.min.z).toBeGreaterThan(-1.74);
 		expect(b.max.z).toBeLessThan(1.76);
