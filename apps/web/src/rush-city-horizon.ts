@@ -65,19 +65,20 @@ export function installCityHorizon(
 		fog: false,
 		toneMapped: false,
 		depthWrite: false,
-		depthTest: false,
+		depthTest: true,
 		alphaTest: 0.42,
 	});
-	// Render before the street without extending its far plane or lowering depth precision.
+	// Draw after opaque streets: their depth rejects hidden sky fragments. Pin this
+	// distant shell to the far depth without changing road depth precision.
 	material.onBeforeCompile = (shader) => {
 		shader.vertexShader = shader.vertexShader.replace(
 			"#include <project_vertex>",
-			"#include <project_vertex>\n gl_Position.z = gl_Position.w * 0.99999;",
+			"#include <project_vertex>\n gl_Position.z = gl_Position.w * 0.99999994;",
 		);
 	};
 	const mesh = new T.Mesh(cityHorizonGeometry(), material);
 	mesh.name = "Almaty world horizon";
-	mesh.renderOrder = -10000;
+	mesh.renderOrder = 10000;
 	mesh.frustumCulled = false;
 	mesh.visible = false;
 	scene.add(mesh);

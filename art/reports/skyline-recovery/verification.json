@@ -1,0 +1,239 @@
+{
+  "method": "Actual Chromium 158 WebGL2 / SwiftShader framebuffer. Identical solo snapshot; reverse and translation are diagnostic views. Capture is not a speed benchmark. Angular comparisons use original PNG, not WebP review copies.",
+  "views": {
+    "baseline": {
+      "data": {
+        "forward": {
+          "buffer": [
+            1920,
+            1080
+          ],
+          "calls": 107,
+          "triangles": 79006,
+          "ready": false,
+          "frustum": 45,
+          "meters": 7.623611111111115
+        },
+        "reverse": {
+          "buffer": [
+            1920,
+            1080
+          ],
+          "calls": 38,
+          "triangles": 21559,
+          "ready": false,
+          "frustum": 45,
+          "meters": 7.623611111111115
+        },
+        "parallax": {
+          "buffer": [
+            1920,
+            1080
+          ],
+          "calls": 82,
+          "triangles": 58934,
+          "ready": false,
+          "frustum": 45,
+          "meters": 7.623611111111115
+        }
+      },
+      "errors": [],
+      "forwardVsReverseMeanByteDeltaUpperROI": 0.0
+    },
+    "first": {
+      "data": {
+        "forward": {
+          "buffer": [
+            1920,
+            1080
+          ],
+          "calls": 108,
+          "triangles": 80226,
+          "ready": true,
+          "format": 37496,
+          "frustum": 45,
+          "meters": 7.623611111111115
+        },
+        "reverse": {
+          "buffer": [
+            1920,
+            1080
+          ],
+          "calls": 39,
+          "triangles": 22779,
+          "ready": true,
+          "format": 37496,
+          "frustum": 45,
+          "meters": 7.623611111111115
+        },
+        "parallax": {
+          "buffer": [
+            1920,
+            1080
+          ],
+          "calls": 83,
+          "triangles": 60154,
+          "ready": true,
+          "format": 37496,
+          "frustum": 45,
+          "meters": 7.623611111111115
+        }
+      },
+      "errors": [],
+      "forwardVsReverseMeanByteDeltaUpperROI": 19.617759928603302
+    },
+    "revised": {
+      "data": {
+        "forward": {
+          "buffer": [
+            1920,
+            1080
+          ],
+          "calls": 108,
+          "triangles": 80226,
+          "ready": true,
+          "format": 37496,
+          "frustum": 45,
+          "meters": 7.623611111111115
+        },
+        "reverse": {
+          "buffer": [
+            1920,
+            1080
+          ],
+          "calls": 39,
+          "triangles": 22779,
+          "ready": true,
+          "format": 37496,
+          "frustum": 45,
+          "meters": 7.623611111111115
+        },
+        "parallax": {
+          "buffer": [
+            1920,
+            1080
+          ],
+          "calls": 83,
+          "triangles": 60154,
+          "ready": true,
+          "format": 37496,
+          "frustum": 45,
+          "meters": 7.623611111111115
+        }
+      },
+      "errors": [],
+      "forwardVsReverseMeanByteDeltaUpperROI": 33.23548862115127
+    },
+    "depthFirst": {
+      "data": {
+        "forward": {
+          "buffer": [
+            1920,
+            1080
+          ],
+          "calls": 108,
+          "triangles": 80226,
+          "ready": true,
+          "format": 37496,
+          "frustum": 45,
+          "meters": 7.623611111111115
+        },
+        "reverse": {
+          "buffer": [
+            1920,
+            1080
+          ],
+          "calls": 39,
+          "triangles": 22779,
+          "ready": true,
+          "format": 37496,
+          "frustum": 45,
+          "meters": 7.623611111111115
+        },
+        "parallax": {
+          "buffer": [
+            1920,
+            1080
+          ],
+          "calls": 83,
+          "triangles": 60154,
+          "ready": true,
+          "format": 37496,
+          "frustum": 45,
+          "meters": 7.623611111111115
+        }
+      },
+      "errors": [],
+      "forwardVsReverseMeanByteDeltaUpperROI": 33.23548862115127
+    },
+    "fallback": {
+      "data": {
+        "forward": {
+          "buffer": [
+            1920,
+            1080
+          ],
+          "calls": 108,
+          "triangles": 80226,
+          "ready": true,
+          "format": 1023,
+          "frustum": 45,
+          "meters": 7.623611111111115
+        },
+        "reverse": {
+          "buffer": [
+            1920,
+            1080
+          ],
+          "calls": 39,
+          "triangles": 22779,
+          "ready": true,
+          "format": 1023,
+          "frustum": 45,
+          "meters": 7.623611111111115
+        },
+        "parallax": {
+          "buffer": [
+            1920,
+            1080
+          ],
+          "calls": 83,
+          "triangles": 60154,
+          "ready": true,
+          "format": 1023,
+          "frustum": 45,
+          "meters": 7.623611111111115
+        }
+      },
+      "errors": [
+        "Failed to load resource: net::ERR_FAILED"
+      ],
+      "forwardVsReverseMeanByteDeltaUpperROI": 32.782217759928606
+    }
+  },
+  "roi": {
+    "x": 520,
+    "y": 150,
+    "width": 830,
+    "height": 90
+  },
+  "earlyDepthAB": {
+    "forward": {
+      "differentPixels": 17,
+      "maxChannelDelta": 1,
+      "allPixels": 2073600
+    },
+    "reverse": {
+      "differentPixels": 0,
+      "maxChannelDelta": 0,
+      "allPixels": 2073600
+    },
+    "parallax": {
+      "differentPixels": 0,
+      "maxChannelDelta": 0,
+      "allPixels": 2073600
+    }
+  },
+  "fallbackNote": "Native map request deliberately aborted; intercepted failure is expected. Format 1023 is decoded WebP; no unhandled JavaScript error.",
+  "fallbackForwardMeanByteDifference": 1.0113710455246914
+}
