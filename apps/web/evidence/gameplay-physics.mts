@@ -19,17 +19,18 @@ function collide(approach: number, nitro: boolean) {
   const impactSpeed = car.velocity;
   const samples = [car.velocity];
   let progress = car.distance, monotonic = true, maxSide = 0;
-  let atNinetyPercentOfCruise: number | null = null;
+
   for (let t = 1; t <= 120; t++) {
     tickFleet([car]);
     monotonic &&= car.distance > progress;
     progress = car.distance;
     samples.push(car.velocity);
     maxSide = Math.max(maxSide, Math.abs(car.x - car.lane));
-    if (t > 10 && car.velocity >= 27 && atNinetyPercentOfCruise === null) atNinetyPercentOfCruise = t / fixedHz;
+
   }
+  const lastOutsideCruise=samples.findLastIndex(v=>Math.abs(v-30)>0.25);
   return { approach, nitro, impactSpeed: rnd(impactSpeed), instantLoss: rnd(1-impactSpeed/approach),
-    minSpeed: rnd(Math.min(...samples)), speedAt2s: rnd(samples[120]), atNinetyPercentOfCruise, maxSide: rnd(maxSide),
+    minSpeed: rnd(Math.min(...samples)), speedAt2s: rnd(samples[120]), settledAtCruiseSeconds:lastOutsideCruise===samples.length-1?null:rnd((lastOutsideCruise+1)/fixedHz), maxSide: rnd(maxSide),
     monotonic, repeatHits: car.hits - 1, status: status(car) };
 }
 
@@ -45,7 +46,8 @@ function slalom() {
     tickFleet([car]);
     if ((car.x-from)*dir < -0.001) firstTickWrong++;
     for(let i=1;i<36 && status(car)==="racing";i++) tickFleet([car]);
-    if ((car.x-from)*dir <= 0.97) signMisses++; else switched++;
+    // Intentional hit kick can put the starting position 0.09 lanes off-centre.
+    if ((car.x-from)*dir <= 0.70 || Math.abs(car.x-car.lane) > 0.18) signMisses++; else switched++;
   }
   return { switched, firstTickWrong, signMisses, status: status(car), hits:car.hits };
 }

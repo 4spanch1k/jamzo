@@ -1,0 +1,72 @@
+{
+  "revision": "ed3f2517fb1cd1b86629b3d53ebf2f3ea5d50ce9",
+  "clock": "60 Hz simulated, authoritative physics (not browser/FPS)",
+  "lapLength": 240,
+  "finish": 720,
+  "collisions": [
+    {
+      "approach": 16,
+      "nitro": false,
+      "impactSpeed": 10.671,
+      "instantLoss": 0.333,
+      "minSpeed": 10.671,
+      "speedAt2s": 30,
+      "settledAtCruiseSeconds": 1.783,
+      "maxSide": 0.087,
+      "monotonic": true,
+      "repeatHits": 0,
+      "status": "racing"
+    },
+    {
+      "approach": 30,
+      "nitro": false,
+      "impactSpeed": 19.5,
+      "instantLoss": 0.35,
+      "minSpeed": 19.5,
+      "speedAt2s": 30,
+      "settledAtCruiseSeconds": 1.767,
+      "maxSide": 0.087,
+      "monotonic": true,
+      "repeatHits": 0,
+      "status": "racing"
+    },
+    {
+      "approach": 43,
+      "nitro": true,
+      "impactSpeed": 27.95,
+      "instantLoss": 0.35,
+      "minSpeed": 27.95,
+      "speedAt2s": 30,
+      "settledAtCruiseSeconds": 1.583,
+      "maxSide": 0.087,
+      "monotonic": true,
+      "repeatHits": 0,
+      "status": "racing"
+    }
+  ],
+  "slalom": {
+    "switched": 41,
+    "firstTickWrong": 0,
+    "signMisses": 1,
+    "status": "finished",
+    "hits": 5
+  },
+  "unsteeredThreeLaps": {
+    "status": "finished",
+    "metres": 720,
+    "elapsed": 25.279,
+    "laps": [
+      8.515,
+      8.375,
+      8.389
+    ],
+    "collisions": [
+      52.196,
+      189.09,
+      292.041,
+      429.595,
+      532.287,
+      669.181
+    ]
+  }
+}

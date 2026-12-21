@@ -203,7 +203,7 @@ test("four touch crews race, rejoin with the same identity and receive the serve
 		await expect.poll(()=>snapshots.some(s=>mapError(s)<5),{timeout:5000}).toBe(true);
 		const mapWorstError = Math.min(...snapshots.map(mapError));
 		const mapPng = info.outputPath("route-map-in-game.png");
-		await venueMap.screenshot({path:mapPng});
+		await venueMap.screenshot({path:mapPng, timeout:85000, animations:"disabled"});
 		await info.attach("route-map-in-game",{path:mapPng, contentType:"image/png"});
 		// Navigating to a blank page can preserve a live socket in a retained
 		// document. Closing the actual controller tab simulates a real transport

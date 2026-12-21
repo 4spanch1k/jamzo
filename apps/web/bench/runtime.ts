@@ -227,7 +227,15 @@ export function createPerfReplay(
 				throw Error("Invalid warmup/sample frame count");
 			used = true;
 			const deadline = performance.now() + 30000;
-			while (loading && performance.now() < deadline) await sleep(30);
+			// A GLTF callback can start another texture after the manager first becomes idle.
+			// Require two consecutive idle observations with a quiet interval before timing.
+			let quietActivity = -1, quietSince = performance.now();
+			while (performance.now() < deadline) {
+				if (loading || activity !== quietActivity) {
+					quietSince = performance.now(); quietActivity = activity;
+				} else if (activity > 0 && performance.now()-quietSince >= 1600) break;
+				await sleep(50);
+			}
 			if (
 				loading ||
 				!activity ||

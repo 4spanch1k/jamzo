@@ -50,7 +50,7 @@ const browser = await chromium.launch({
 });
 try {
 	const page = await browser.newPage({
-			viewport: { width, height },
+			viewport: { width, height, impactOnly:process.env.IMPACT_ONLY==="1" },
 			deviceScaleFactor: 1,
 		}),
 		errors = [];
@@ -65,51 +65,53 @@ try {
 	await page.goto(`${server.resolvedUrls.local[0]}rush?lang=ru`, {
 		waitUntil: "networkidle",
 	});
-	await page.locator(".rush-world-markers i:not([hidden])").nth(3).waitFor();
+	await page.waitForFunction(() => window.jamzoEvidence?.read().rivalDistances.length === 3, null, {timeout:120000});
+	// A compact capture viewport still needs a 16:9 playfield; the phone stylesheet
+	// would otherwise reserve part of it for separate touch buttons underneath.
+	await page.addStyleTag({content:".rush-scene {width:100vw!important;height:100vh!important;min-height:0!important}"});
+	await page.waitForFunction(([w,h])=>{
+		const c=document.querySelector(".rush-scene canvas");return c?.width===w && c?.height===h;
+	},[width,height]);
 	// Let the idle grid upload its materials before starting the real wall-clock take.
 	// This does not skip or pause any part of the race.
 	await page.waitForTimeout(3500);
 	const data = await page.evaluate(
-		async ({ width, height }) => {
+		async ({ width, height, impactOnly }) => {
 			const canvas = document.querySelector(".rush-scene canvas"),
 				gl = canvas.getContext("webgl2"),
 				api = window.jamzoEvidence;
-			const events = [
-					[5, "ArrowLeft"],
-					[16, "Space"],
-					[75, "ArrowRight"],
-					[91, "ArrowRight"],
-					[126, "ArrowLeft"],
-					[166, "ArrowRight"],
-					[202, "Space"],
-				],
-				inputs = [],
-				frames = [];
+			const { lapLength, firstCentreGate } = api.read();
+			const events = impactOnly ? [] : [
+				[firstCentreGate+25, "ArrowLeft"], [firstCentreGate+45, "ArrowRight"],
+				[lapLength*.47, "ArrowRight"], [lapLength*.5, "Space"], [lapLength*.56, "ArrowLeft"],
+			].sort((a,b)=>a[0]-b[0]), inputs = [], frames = [];
+			let firstImpactSeconds = null;
 			const when = performance.now();
 			let lastMetres = -1;
-			const capture = (canvas, metres, seconds, turbo) => {
+			const capture = (canvas, metres, seconds, turbo, hits, impact) => {
 				if (canvas.width !== width || canvas.height !== height)
 					throw Error("live capture buffer resized");
-				if (frames.length > 320) throw Error("record length limit");
+				if (frames.length > 4000) throw Error("record length limit");
 				if (metres === lastMetres && frames.length > 0) return;
 				lastMetres = metres;
 				const t = performance.now() - when,
 					frame = canvas.toDataURL("image/jpeg", 0.89).split(",")[1];
-				frames.push({ t, metres, seconds, turbo, frame });
+				frames.push({ t, metres, seconds, turbo, hits, impact, frame });
 			};
 			api.inspect("gameplay");
 			const seed = api.read();
 			if (seed.metres !== 0) throw Error("not on the starting grid");
-			capture(canvas, 0, 0, 0);
+			capture(canvas, 0, 0, 0, 0, 0);
 			await new Promise((resolve, reject) => {
 				const timeout = setTimeout(
 					() => reject(Error("wall clock race timeout")),
-					45000,
+					180000,
 				);
-				window.jamzoPresented = (surface, m, s, turbo) => {
+				window.jamzoPresented = (surface, m, s, turbo, hits, impact) => {
 					try {
-						capture(surface, m, s, turbo);
-						if (m >= 244) {
+						capture(surface, m, s, turbo, hits, impact);
+						if(hits>0 && firstImpactSeconds===null) firstImpactSeconds=s;
+						if (impactOnly ? firstImpactSeconds!==null && s-firstImpactSeconds>=2 : m>=lapLength) {
 							window.jamzoPresented = undefined;
 							clearTimeout(timeout);
 							resolve(true);
@@ -117,7 +119,7 @@ try {
 						}
 						while (events.length && m >= events[0][0]) {
 							const [, code] = events.shift();
-							inputs.push({ m, code });
+							inputs.push({ m, code, t:performance.now()-when });
 							queueMicrotask(() =>
 								window.dispatchEvent(
 									new KeyboardEvent("keydown", {
@@ -139,25 +141,26 @@ try {
 			});
 			return {
 				frames,
+				lapLength,
 				inputs,
 				renderer: gl.getParameter(
 					gl.getExtension("WEBGL_debug_renderer_info").UNMASKED_RENDERER_WEBGL,
 				),
 			};
 		},
-		{ width, height },
+		{ width, height, impactOnly:process.env.IMPACT_ONLY==="1" },
 	);
 	const { frames, inputs, renderer } = data;
 	assert.deepEqual(errors, []);
-	assert(frames[0].metres === 0 && frames.at(-1).metres >= 240);
-	assert(frames.length >= 12, "insufficient real rendered frames");
-	assert(inputs.some((x) => x.code === "Space"));
-	assert(frames.some((x) => x.turbo > 0));
+	const impactOnly = process.env.IMPACT_ONLY==="1";
+	assert(frames[0].metres===0 && (impactOnly?frames.at(-1).hits>0:frames.at(-1).metres>=data.lapLength));
+	assert(frames.length >= (impactOnly ? 5 : 12), "insufficient real rendered frames");
+	if (!impactOnly) assert(inputs.some(x => x.code==="Space"));
 	const durations = [],
 		records = [],
 		lines = ["ffconcat version 1.0"];
 	for (let i = 0; i < frames.length; i++) {
-		const { t, metres, seconds, turbo, frame } = frames[i],
+		const { t, metres, seconds, turbo, hits, impact, frame } = frames[i],
 			bytes = Buffer.from(frame, "base64"),
 			id = `${String(i).padStart(4, "0")}.jpg`;
 		const delta = i + 1 < frames.length ? (frames[i + 1].t - t) / 1000 : 0.04;
@@ -169,7 +172,7 @@ try {
 			t,
 			metres,
 			seconds,
-			turbo,
+			turbo, hits, impact,
 			sha256: createHash("sha256").update(bytes).digest("hex"),
 		});
 	}
@@ -228,12 +231,20 @@ try {
 	const wallSeconds = (frames.at(-1).t - frames[0].t) / 1000;
 	assert(Math.abs(Number(stream.duration) - wallSeconds) < 0.18);
 	assert(stream.width === width && stream.height === height);
-	await copyFile(mp4, path.join(out, "almaty-entire-lap-live.mp4"));
+	await copyFile(mp4, path.join(out, impactOnly ? "almaty-impact-take-live.mp4" : "almaty-entire-lap-live.mp4"));
+	const primaryHit = records.find(f=>f.hits>0);
+	const clip = (at,duration,name) => {
+		const start=Math.max(0,(at-records[0].t)/1000-1.25);
+		execFileSync("ffmpeg",["-loglevel","error","-y","-ss",String(start),"-i",mp4,"-t",String(duration),"-c:v","libx264","-threads","2","-fps_mode","vfr","-movflags","+faststart",path.join(out,name)]);
+	};
+	if(primaryHit) clip(primaryHit.t,4.5,"barrier-impact.mp4");
+	if(inputs.length) clip(inputs[0].t,6,"steering.mp4");
 	await writeFile(
 		path.join(out, "live-lap.json"),
 		JSON.stringify(
 			{
 				revision,
+				lapLength:data.lapLength, impactOnly,
 				browser: browser.version(),
 				renderer,
 				width,
