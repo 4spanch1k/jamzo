@@ -1,3 +1,4 @@
+import { RushSteerButton } from "./rush-steer-button";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
 	boost,
@@ -29,7 +30,7 @@ const copy = {
 		solo: "Одиночный заезд",
 		start: "Начать заезд",
 		again: "Ещё заезд",
-		help: "Объезжай барьеры: третий удар завершит заезд. В запасе три ускорения.",
+		help: "Объезжай барьеры, чтобы не терять скорость. В запасе три ускорения.",
 		keys: "Стрелки или кнопки под трассой. Пробел — ускорение.",
 		left: "Налево",
 		right: "Направо",
@@ -40,7 +41,6 @@ const copy = {
 		time: "Время",
 		track: "Трасса Алматы",
 		finish: "Финиш!",
-		wrecked: "Заезд окончен",
 		meters: "м",
 		sec: "с",
 		distance: "Дистанция",
@@ -59,7 +59,7 @@ const copy = {
 		solo: "Жеке жарыс",
 		start: "Жарысты бастау",
 		again: "Қайта жарысу",
-		help: "Кедергілерден айналып өт: үшінші соққыдан кейін жарыс аяқталады. Үш рет үдей аласың.",
+		help: "Жылдамдықты жоғалтпау үшін кедергілерді айналып өт. Үш рет үдей аласың.",
 		keys: "Бағыттау пернелерін немесе төмендегі түймелерді пайдалан. Бос орын — үдеу.",
 		left: "Солға",
 		right: "Оңға",
@@ -70,7 +70,6 @@ const copy = {
 		time: "Уақыт",
 		track: "Алматы жарыс жолы",
 		finish: "Мәре!",
-		wrecked: "Жарыс аяқталды",
 		meters: "м",
 		sec: "с",
 		distance: "Қашықтық",
@@ -89,18 +88,17 @@ const copy = {
 		solo: "Solo time trial",
 		start: "Start race",
 		again: "Race again",
-		help: "Dodge the barriers: three hits end the run. Use your three boosts well.",
+		help: "Dodge the barriers to keep your speed. You start with three boosts.",
 		keys: "Use the arrow keys or the controls below. Space to boost.",
 		left: "Steer left",
 		right: "Steer right",
 		boost: "Boost",
 		boosts: "Boosts left",
-		damage: "Damage",
+		damage: "Hits",
 		lane: "Lane",
 		time: "Time",
 		track: "Almaty race circuit",
 		finish: "Finish!",
-		wrecked: "Race over",
 		meters: "m",
 		sec: "s",
 		distance: "Distance",
@@ -288,9 +286,9 @@ export function RushPage() {
 								{frame.seconds.toFixed(1)} {t.sec}
 							</b>
 						</span>
-						<span data-danger={frame.hits >= 2 || undefined}>
+						<span data-danger={frame.impact > 0 || undefined}>
 							{t.damage}
-							<b>{frame.hits}/3</b>
+							<b>{frame.hits}</b>
 						</span>
 						<span data-turbo={frame.turbo > 0 || undefined}>
 							{t.boosts}
@@ -312,13 +310,7 @@ export function RushPage() {
 							</span>
 						</div>
 						<div className="rush-controls">
-							<button
-								type="button"
-								aria-label={t.left}
-								onClick={() => drive(-1)}
-							>
-								←
-							</button>
+							<RushSteerButton label={t.left} arrow="←" press={() => drive(-1)} />
 							<button
 								type="button"
 								className="rush-boost"
@@ -339,13 +331,7 @@ export function RushPage() {
 								</svg>
 								{t.boost}
 							</button>
-							<button
-								type="button"
-								aria-label={t.right}
-								onClick={() => drive(1)}
-							>
-								→
-							</button>
+							<RushSteerButton label={t.right} arrow="→" press={() => drive(1)} />
 						</div>
 					</div>
 				) : (
@@ -354,7 +340,7 @@ export function RushPage() {
 							<div className="rush-ready-title">{t.solo}</div>
 						) : (
 							<h2 aria-live="polite">
-								{phase === "finished" ? t.finish : t.wrecked}
+								{t.finish}
 							</h2>
 						)}
 						<p>{t.help}</p>

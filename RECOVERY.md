@@ -72,3 +72,16 @@ supersedes the preliminary recovery QA. Hardware performance is unverified.
 Keep `main`, `develop`, and the other four games unchanged during this work.
 The original 240 m build remains the short-track comparison point. Validate
 steering and barrier behavior there before integrating the expanded loop.
+
+### Short-track gate
+
+The first gameplay checkpoint retains the 240 m route. The old steering
+integrator could move briefly in the previous direction after a reversal,
+and the 12-tick vote bucket coalesced taps even for a single controller.
+The old barricade handler damped every hit toward 13 m/s and ended the
+run after the third hit. The checkpoint keeps track-left coordinates,
+stops opposite lateral drift on reversal, handles single-driver taps as
+they arrive, and retains one vote per person per window for larger crews.
+An authoritative barricade hit is counted once, cuts current speed by 35%,
+and recovers over 1.8 s rather than eliminating the car. At this gate,
+`pnpm check` passed 155 tests across 40 files and built client and server.

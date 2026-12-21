@@ -30,6 +30,8 @@ export interface AlmatyCarView {
 	charges: number;
 	turbo: number;
 	impact: number;
+	lastBarrier: number;
+	impactSide: -1 | 1;
 	collected: number[];
 	pickupFlash: number;
 	lapTimes: number[];
@@ -52,7 +54,7 @@ export interface AlmatyRoomState {
 }
 
 const stepMs = 1000 / 60;
-const steeringWindowFrames = 12;
+const steeringWindowFrames = 6;
 const nitroWindowMs = 800;
 const durationMs = 38_000;
 
@@ -99,9 +101,7 @@ function standing(a: AlmatyCarView, b: AlmatyCarView) {
 	if (a.finishTime !== null)
 		return b.finishTime !== null ? a.finishTime - b.finishTime : -1;
 	if (b.finishTime !== null) return 1;
-	const disqualified =
-		Number(a.status === "wrecked") - Number(b.status === "wrecked");
-	return disqualified || b.distance - a.distance;
+	return b.distance - a.distance;
 }
 
 function createRound(players: readonly Participant[], startAt = Date.now()) {
@@ -164,7 +164,10 @@ function createRound(players: readonly Participant[], startAt = Date.now()) {
 			const race = car.race;
 			if (complete || status(race) !== "racing") return "round_closed";
 			if (action.type === "steer") {
-				car.steering.set(playerId, action.direction);
+				// One-person crews need no vote. Preserve each tap and apply it on
+				// receipt; multiplayer crews still get one ballot per person/window.
+				if (car.crew === 1) steer(race, action.direction);
+				else car.steering.set(playerId, action.direction);
 			} else {
 				if (!race.charges || race.turbo > 0 || race.impact > 0)
 					return "boost_unavailable";
@@ -196,6 +199,8 @@ function createRound(players: readonly Participant[], startAt = Date.now()) {
 						charges: race.charges,
 						turbo: race.turbo,
 						impact: race.impact,
+						lastBarrier: race.lastBarrier,
+						impactSide: race.impactSide,
 						collected: [...race.collected],
 						pickupFlash: race.pickupFlash,
 						lapTimes: [...race.lapTimes],

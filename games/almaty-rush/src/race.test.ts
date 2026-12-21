@@ -125,7 +125,7 @@ describe("Almaty Rush closed circuit", () => {
 		expect(race.turbo).toBeGreaterThan(0);
 	});
 
-	it("brakes after a barrier and the third barrier ends a motionless input run", () => {
+	it("brakes after a barrier but no number of hits eliminates a driver", () => {
 		const r = startRace();
 		steps(r, 140);
 		expect(r.hits).toBe(1);
@@ -134,8 +134,9 @@ describe("Almaty Rush closed circuit", () => {
 		const used = r.charges;
 		boost(r);
 		expect(r.charges).toBe(used);
-		steps(r, 2000);
-		expect(status(r)).toBe("wrecked");
+		steps(r, Math.ceil(finish * 5));
+		expect(r.hits).toBeGreaterThanOrEqual(3);
+		expect(status(r)).toBe("finished");
 		const end = structuredClone(r);
 		steer(r, -1);
 		boost(r);

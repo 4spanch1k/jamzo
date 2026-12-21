@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { boost, startRace, status, steer, tick } from "./race";
+import { boost, finish, startRace, status, steer, tick } from "./race";
 import { soloClock } from "./solo-clock";
 
 it("a delayed foreground frame preserves exact physics ticks, rivals and barrier hits", () => {
@@ -29,13 +29,15 @@ it("a suspended tab does not spend its seconds, turbo or safety margin while awa
 	expect(r).toEqual(equivalent);
 });
 
-it("a long visible stall stops exactly at the collision that ends the race", () => {
+it("a long visible stall advances past recoverable hits and stops exactly at the finish", () => {
 	const r = startRace(),
 		equivalent = startRace();
-	for (let i = 0; i < 60 * 60; i++) tick(equivalent);
+	const ticks = Math.ceil(finish * 5);
+	for (let i = 0; i < ticks; i++) tick(equivalent);
 	const clock = soloClock(r, 0);
-	clock.advance(60_000);
-	expect(status(r)).toBe("wrecked");
+	clock.advance(ticks * (1000 / 60));
+	expect(status(r)).toBe("finished");
+	expect(r.hits).toBeGreaterThanOrEqual(3);
 	expect(r).toEqual(equivalent);
 });
 

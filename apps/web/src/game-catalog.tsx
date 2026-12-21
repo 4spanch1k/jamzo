@@ -4,6 +4,7 @@ import type { BombPartyState } from "../../../games/bomb-party/src/index";
 import type { RoomView } from "@partyverse/protocol";
 import type { Language } from "./locale";
 import { createCatalogFeedback } from "./catalog-feedback";
+import { RushSteerButton } from "./rush-steer-button";
 import { RocketControllerResult } from "./rocket-controller-result";
 import "./game-catalog.css";
 
@@ -129,9 +130,9 @@ export function CatalogController({ room, playerId, language, enabled, send }: {
     {player && <p>{teamLabel(player.team, language)} · {room.code}{ownScore == null ? "" : ` · ${ownScore}`}</p>}
     {rocketResult ? <RocketControllerResult room={room} team={player.team} language={language} /> : spectating && <p role="status">{room.phase === "lobby" ? t.waiting : t.spectator}</p>}
     {room.gameId === "almaty-rush" && <div className="catalog-keys">
-      {button(t.left, { type: "steer", direction: -1 })}
+      <RushSteerButton label={t.left} disabled={!enabled} press={() => play({ type: "steer", direction: -1 })} />
       {button(t.boost, { type: "boost" })}
-      {button(t.right, { type: "steer", direction: 1 })}
+      <RushSteerButton label={t.right} disabled={!enabled} press={() => play({ type: "steer", direction: 1 })} />
     </div>}
     {room.gameId === "rocket-rush" && button(t.thrust, { type: "thrust" })}
     {room.gameId === "tower-rush" && button(t.drop, { type: "drop" })}
