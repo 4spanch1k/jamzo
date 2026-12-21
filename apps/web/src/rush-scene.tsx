@@ -15,7 +15,8 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
 import { DDSLoader } from "three/addons/loaders/DDSLoader.js";
 import { coupeInputs } from "./rush-coupe-optics";
 import { addSkidMarks } from "./rush-skid-marks";
-import { createSuspension } from "./rush-suspension";
+import { createTyreSampler } from "./rush-road-contact";
+import { chassisSteering, createSuspension } from "./rush-suspension";
 import { installRushCarModels } from "./rush-cars";
 import { addCityWalkers } from "./rush-city-walkers";
 import { addRecoveredBeds,addTreeWells } from "./rush-planted-verges";
@@ -265,10 +266,10 @@ function buildScenery(scene: T.Scene, redraw: () => void) {
 		return map;
 	};
 	const [districtRoad, asphalt] = rushRoadMaterials(loader, redraw, rushDiagnosticEnabled("roadMaterials"));
-	stitchRoadNormals(
-		ribbon(scene, roadStart, roadEnd, -7.2, 7.2, 0, districtRoad),
-		ribbon(scene, roadEnd, lapLength + roadStart, -7.2, 7.2, 0, asphalt),
-	);
+	const shopDeck = ribbon(scene, roadStart, roadEnd, -7.2, 7.2, 0, districtRoad);
+	const outerDeck = ribbon(scene, roadEnd, lapLength + roadStart, -7.2, 7.2, 0, asphalt);
+	stitchRoadNormals(shopDeck, outerDeck);
+	const sampleTyres = createTyreSampler(shopDeck, outerDeck);
 
 	const edgePaint = matte(0xd8c4be);
 	const concrete = matte(0x555268);
@@ -738,7 +739,7 @@ function buildScenery(scene: T.Scene, redraw: () => void) {
 		scene.add(holder);
 		return { holder, ornament, distance: p.distance };
 	});
-	return { items, boostPads, energy: addEnergyOptics(scene, place, districtRoad instanceof T.MeshStandardMaterial ? districtRoad.normalMap : null) };
+	return { items, boostPads, sampleTyres, energy: addEnergyOptics(scene, place, districtRoad instanceof T.MeshStandardMaterial ? districtRoad.normalMap : null) };
 }
 
 export function Circuit({
@@ -838,7 +839,7 @@ export function Circuit({
 				needsDraw = true;
 			}
 		});
-		const { items, boostPads, energy } = buildScenery(scene, () => {
+		const { items, boostPads, sampleTyres, energy } = buildScenery(scene, () => {
 			if (!disposed) needsDraw = true;
 		});
 		const cars = [0x167eff, 0xd62a45, 0xf3b839, 0x12a973].map(sportsCar);
@@ -977,17 +978,21 @@ export function Circuit({
 				for (let i = 0; i < cars.length; i++) {
 					const driver = i === 0 ? r : r.rivals[i - 1], v = cars[i];
 					if (!driver || !v.car.visible) continue;
-					place(v.car, driver.distance, driver.x * 4.3, .023);
+					place(v.car, driver.distance, driver.x * 4.3);
+					const roadYaw = v.car.rotation.y;
 					v.car.rotation.x = Math.asin(T.MathUtils.clamp(tangent.y, -1, 1));
+					v.car.rotation.z = 0;
+					v.car.rotateY(chassisSteering(driver));
+					v.car.updateMatrix();
+					sampleTyres(driver.distance, v.car.matrix, v.inputs.contacts);
 					const contact = liveContacts.current?.[i] ?? (i === 0 ? r : undefined);
-					const p = v.solve(driver, now * .001, v.car.rotation.y, contact?.impact);
+					const p = v.solve(driver, r.seconds, roadYaw, contact?.impact, v.inputs.contacts, v.flame.visible);
 					drawSkid(i, driver.distance, driver.x, driver.sideSpeed, r.seconds);
 					v.chassis.position.y = p.heave;
 					v.chassis.rotation.set(p.pitch, 0, p.roll, "YXZ");
 					v.chassis.updateMatrix();
 					v.inputs.chassis.setFromMatrix4(v.chassis.matrix);
 					v.inputs.wheelAngle.set(p.spin, p.steer);
-					v.inputs.contacts.set(p.fl, p.fr, p.rl, p.rr);
 					v.inputs.attitude.set(p.pitch, p.roll, p.heave, r.seconds * 17 % (Math.PI * 2));
 					const m = phase(driver.distance) * lapLength;
 					let delta = Infinity, closest = poles[0];
