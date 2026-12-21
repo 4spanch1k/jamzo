@@ -1,0 +1,523 @@
+{
+  "revision": "25f8c9d34306f0d8cd06519b2960864bf59a759c",
+  "lapLength": 1054,
+  "impactOnly": false,
+  "browser": "158.0.8127.0",
+  "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+  "width": 480,
+  "height": 270,
+  "method": "Uninterrupted real-time gameplay, native WebGL buffer captured immediately after actual renderer submissions using an opt-in QA build with adaptive resolution disabled. Gameplay/HUD logic unchanged; DOM HUD is not present in the framebuffer. Original intervals, no fake clock or interpolation. Readback overhead and software GPU preclude FPS conclusions.",
+  "wallSeconds": 35.77869999999995,
+  "maxGapSeconds": 2.098199999999953,
+  "smoothCapture": false,
+  "frameCount": 52,
+  "firstMetres": 0,
+  "lastMetres": 1058.228971579031,
+  "inputs": [
+    {
+      "m": 92.56602592592321,
+      "code": "ArrowLeft",
+      "t": 6366.399999999907
+    },
+    {
+      "m": 177.34286111111254,
+      "code": "ArrowRight",
+      "t": 7160.299999999814
+    },
+    {
+      "m": 357.9149715790285,
+      "code": "ArrowRight",
+      "t": 13519.59999999986
+    },
+    {
+      "m": 419.9864299123613,
+      "code": "Space",
+      "t": 16684.199999999953
+    },
+    {
+      "m": 499.05683269013997,
+      "code": "ArrowLeft",
+      "t": 17515.399999999907
+    }
+  ],
+  "stream": {
+    "width": 480,
+    "height": 270,
+    "duration": "35.840000",
+    "nb_frames": "53",
+    "side_data_list": [
+      {}
+    ]
+  },
+  "errors": [],
+  "records": [
+    {
+      "t": 0,
+      "metres": 0,
+      "seconds": 0,
+      "turbo": 0,
+      "hits": 0,
+      "impact": 0,
+      "sha256": "b5f9cc1710163f4524e68bd0159115edd70b3eba3e97d90a6623fdf719cd8ba7"
+    },
+    {
+      "t": 133.69999999995343,
+      "metres": 0.6593916666650728,
+      "seconds": 0.03943333333324093,
+      "turbo": 0,
+      "hits": 0,
+      "impact": 0,
+      "sha256": "508a6b91b09ea21daae619384369ce72f9c63c6ddb915c9f624d5a20703864c2"
+    },
+    {
+      "t": 1986.3999999999069,
+      "metres": 1.2458166666649826,
+      "seconds": 0.07273333333324018,
+      "turbo": 0,
+      "hits": 0,
+      "impact": 0,
+      "sha256": "049fa7faea32dda41cacc97b855538cd2562a7cace0b91229896765742126f16"
+    },
+    {
+      "t": 3634.5,
+      "metres": 53.964299999998154,
+      "seconds": 1.9559333333332387,
+      "turbo": 0,
+      "hits": 1,
+      "impact": 0.7199999999999996,
+      "sha256": "ce77208c248705551aa6ab6992c0ae3a578746a855e4ca260dcd9c1f9a0f3529"
+    },
+    {
+      "t": 5732.699999999953,
+      "metres": 92.56602592592321,
+      "seconds": 3.522633333333234,
+      "turbo": 0,
+      "hits": 1,
+      "impact": 0,
+      "sha256": "210cc07b6473bef3d0d2b962b84f448ea79cbf1ab6fdb36b0f7470ac1e61e8a1"
+    },
+    {
+      "t": 6401.299999999814,
+      "metres": 177.34286111111254,
+      "seconds": 6.3496333333333626,
+      "turbo": 0.5166666666666666,
+      "hits": 1,
+      "impact": 0,
+      "sha256": "fffbe296d3fc827eb6e02eeecdb8e2b573f434a5d37f7349d517fe30b029c378"
+    },
+    {
+      "t": 7176.399999999907,
+      "metres": 198.4822872970892,
+      "seconds": 7.1435333333332665,
+      "turbo": 0,
+      "hits": 1,
+      "impact": 0,
+      "sha256": "ae529f5a90fe2a2e71270eef8a21b1e22e5ab1cd184201f7de65d93150dc1cca"
+    },
+    {
+      "t": 8168.59999999986,
+      "metres": 224.99550589590234,
+      "seconds": 8.105733333333221,
+      "turbo": 0,
+      "hits": 1,
+      "impact": 0,
+      "sha256": "34208bbcb571e67cd397792ad87e03dcc70649db77b1d12c74a48a568c490ae2"
+    },
+    {
+      "t": 9578,
+      "metres": 225.45878287394737,
+      "seconds": 8.122333333333222,
+      "turbo": 0,
+      "hits": 1,
+      "impact": 0,
+      "sha256": "760168d50f0a11e9e94b5ae38625fe170a4fe503ed4b2e54baca8994fd9308a8"
+    },
+    {
+      "t": 10268.59999999986,
+      "metres": 274.0023267895204,
+      "seconds": 9.538933333333294,
+      "turbo": 0.666666666666667,
+      "hits": 1,
+      "impact": 0,
+      "sha256": "1dea908f35b91b55b49612fb2bf7b3e91ba0c835a24f88c75445eedcd00fb4cc"
+    },
+    {
+      "t": 10904.299999999814,
+      "metres": 303.53126798524346,
+      "seconds": 10.238933333333328,
+      "turbo": 0,
+      "hits": 1,
+      "impact": 0,
+      "sha256": "a8476bd5caf33b3af60c0ebae3f9e4e087d57d19b1f28bbbce17197b690167c7"
+    },
+    {
+      "t": 12085.899999999907,
+      "metres": 322.9199715790285,
+      "seconds": 10.872333333333358,
+      "turbo": 0,
+      "hits": 1,
+      "impact": 0,
+      "sha256": "3ae4458a590e17aaf861c957c86779760d0c0f7b626acf519171c386911604ce"
+    },
+    {
+      "t": 12866.199999999953,
+      "metres": 357.9149715790285,
+      "seconds": 12.038833333333415,
+      "turbo": 0,
+      "hits": 1,
+      "impact": 0,
+      "sha256": "b1a55641f8df445bbf5ad67d7a386b367dc811c5017ce6f8625eab1c89e9b427"
+    },
+    {
+      "t": 13534.699999999953,
+      "metres": 401.81997157903135,
+      "seconds": 13.502333333333583,
+      "turbo": 0,
+      "hits": 1,
+      "impact": 0,
+      "sha256": "22e6735c48aa838617cb4a37f7dce2a9c0548fc5a5f8f4f66d98e33f992cb1de"
+    },
+    {
+      "t": 14126.799999999814,
+      "metres": 401.9159715790286,
+      "seconds": 13.505533333333492,
+      "turbo": 0,
+      "hits": 1,
+      "impact": 0,
+      "sha256": "56f6a11c3b6df1f4fbfd21640e49935d64546222525e5e82091baf3626f83548"
+    },
+    {
+      "t": 15143.399999999907,
+      "metres": 419.9864299123613,
+      "seconds": 14.088833333333517,
+      "turbo": 0.3333333333333333,
+      "hits": 1,
+      "impact": 0,
+      "sha256": "a5e06bf168ab6ebd7cb3bd182d9f1424706f790e00e2c6283df37932b577560a"
+    },
+    {
+      "t": 16725.899999999907,
+      "metres": 499.05683269013997,
+      "seconds": 16.675233333333573,
+      "turbo": 1.55,
+      "hits": 2,
+      "impact": 0,
+      "sha256": "563b013ffd47c7d6500e079a57ab26dfbfa300438957411871ed24636d427531"
+    },
+    {
+      "t": 17534,
+      "metres": 531.081210467919,
+      "seconds": 17.498533333333572,
+      "turbo": 0.7333333333333345,
+      "hits": 2,
+      "impact": 0,
+      "sha256": "585e7faf4dd134fc8a4a2ae49910b60f1c4e82869686a00c6bcbd6e106e48df0"
+    },
+    {
+      "t": 18113.899999999907,
+      "metres": 531.373610467917,
+      "seconds": 17.505333333333525,
+      "turbo": 0.7166666666666678,
+      "hits": 2,
+      "impact": 0,
+      "sha256": "e50a0bb7bb29e04fc04a87ddaa44ebdd9309065dec3ceccb2bc409c4254104c9"
+    },
+    {
+      "t": 19249.199999999953,
+      "metres": 549.0080296037208,
+      "seconds": 18.07193333333349,
+      "turbo": 0,
+      "hits": 3,
+      "impact": 0.35333333333333233,
+      "sha256": "4df485ffb1a945f6b37d3d3164187ed2762ad0deb3ca405d3e69cc30f4dbc527"
+    },
+    {
+      "t": 20175.899999999907,
+      "metres": 582.0135110234739,
+      "seconds": 19.20523333333343,
+      "turbo": 0,
+      "hits": 3,
+      "impact": 0,
+      "sha256": "12ade45a8a57c3fb41aff0be74d3d8cd226a32f4f73cc4350baf9437b470a4fd"
+    },
+    {
+      "t": 21266.09999999986,
+      "metres": 609.9920271345848,
+      "seconds": 20.13863333333338,
+      "turbo": 0,
+      "hits": 3,
+      "impact": 0,
+      "sha256": "fe8aaf38af8adbc2efa4794b928561541673c56810f84dbd0eb9028622b33d08"
+    },
+    {
+      "t": 22205.299999999814,
+      "metres": 642.4880271345846,
+      "seconds": 21.221833333333315,
+      "turbo": 0,
+      "hits": 3,
+      "impact": 0,
+      "sha256": "3e391bb82f98699ce3f48d16f01365c2f46cbde4b54959961d09285d36b17b5d"
+    },
+    {
+      "t": 22670.699999999953,
+      "metres": 677.9663049123618,
+      "seconds": 22.17183333333326,
+      "turbo": 0.6000000000000001,
+      "hits": 3,
+      "impact": 0,
+      "sha256": "0ba1bd9330cf4baf342cb565cbe4af96653fd8d86194360ecca60c3819527814"
+    },
+    {
+      "t": 22967.199999999953,
+      "metres": 698.0301049123625,
+      "seconds": 22.638433333333232,
+      "turbo": 0.13333333333333325,
+      "hits": 3,
+      "impact": 0,
+      "sha256": "5603e8aca5cb2993f4b20e2670d7715fa9b7a84b54101226e6a5f5adbcab2940"
+    },
+    {
+      "t": 23537.59999999986,
+      "metres": 710.0655715790307,
+      "seconds": 22.93853333333322,
+      "turbo": 0,
+      "hits": 3,
+      "impact": 0,
+      "sha256": "c49a34745e2f05de095476f8a1e4d6deb760036ff74679d3565a1b6439f9b512"
+    },
+    {
+      "t": 23800.09999999986,
+      "metres": 727.1064715790309,
+      "seconds": 23.505133333333188,
+      "turbo": 0,
+      "hits": 3,
+      "impact": 0,
+      "sha256": "8584b53d6c6489f88bf0dc0a21e62a0ff958c5adab950299530024271653abe0"
+    },
+    {
+      "t": 24273.899999999907,
+      "metres": 735.1074715790307,
+      "seconds": 23.77183333333317,
+      "turbo": 0,
+      "hits": 3,
+      "impact": 0,
+      "sha256": "ee8d55b8b1a9d3b217f60ad637263aaed7b45037c34da066927beede665feb1d"
+    },
+    {
+      "t": 24619.09999999986,
+      "metres": 749.1054715790307,
+      "seconds": 24.23843333333314,
+      "turbo": 0,
+      "hits": 3,
+      "impact": 0,
+      "sha256": "766341a10c7de2a86c4c9c6584f7f98da25990a9c3376a7f64ec1711d1b84e19"
+    },
+    {
+      "t": 25704.09999999986,
+      "metres": 759.6054715790307,
+      "seconds": 24.58843333333312,
+      "turbo": 0,
+      "hits": 3,
+      "impact": 0,
+      "sha256": "42744d63a3a74c0469c02817220269a4ddb6e1f3a9fb488c2e3afcfa9c1ab13a"
+    },
+    {
+      "t": 26211.5,
+      "metres": 791.5359752827355,
+      "seconds": 25.671633333333066,
+      "turbo": 0,
+      "hits": 4,
+      "impact": 0.7533333333333331,
+      "sha256": "2764183bb93904523f85ae71c779737c275b676a7cafb21a0cfa23ceba71be18"
+    },
+    {
+      "t": 26610.699999999953,
+      "metres": 802.2020475049574,
+      "seconds": 26.171733333333034,
+      "turbo": 0,
+      "hits": 4,
+      "impact": 0.25333333333333236,
+      "sha256": "bb3032b9f02844a596353a066d5c652d0c7114faf901ac01a58262a50ff56d67"
+    },
+    {
+      "t": 26911,
+      "metres": 811.7808002827351,
+      "seconds": 26.571633333333015,
+      "turbo": 0,
+      "hits": 4,
+      "impact": 0,
+      "sha256": "01a2588fb3e8c54a76e9d1d7a4a1ff6615e48d416881bfa9a0cb23849d4279d4"
+    },
+    {
+      "t": 27246.799999999814,
+      "metres": 820.0259072271792,
+      "seconds": 26.888233333332995,
+      "turbo": 0,
+      "hits": 4,
+      "impact": 0,
+      "sha256": "19b833b24cf1c88f75bfc060187d485d35bb8ae6ef83f9582e925ed79e43e353"
+    },
+    {
+      "t": 27820.299999999814,
+      "metres": 828.8586049123641,
+      "seconds": 27.20493333333297,
+      "turbo": 0,
+      "hits": 4,
+      "impact": 0,
+      "sha256": "9b82ddcb410c3066d0eef06b5e5d871e54758c66ccd5dc2f03d57c229cfa23be"
+    },
+    {
+      "t": 28682.299999999814,
+      "metres": 846.2369715790309,
+      "seconds": 27.788233333332943,
+      "turbo": 0,
+      "hits": 4,
+      "impact": 0,
+      "sha256": "d43e164558c76835816957bf2870c58fb85517970916e05d12c3dd4813c0d128"
+    },
+    {
+      "t": 29027.5,
+      "metres": 871.7369715790309,
+      "seconds": 28.638233333332895,
+      "turbo": 0,
+      "hits": 4,
+      "impact": 0,
+      "sha256": "2fede2bb90e430e09752d3e04fcf327024dcb9149dcf6f6b575bcdddcc63010c"
+    },
+    {
+      "t": 29516.299999999814,
+      "metres": 882.7349715790308,
+      "seconds": 29.004833333332872,
+      "turbo": 0,
+      "hits": 4,
+      "impact": 0,
+      "sha256": "28255a49488dbdf28ca656edc8b93dffe3613d14fcc147fd26e468c290c156f8"
+    },
+    {
+      "t": 29794.5,
+      "metres": 897.2369715790309,
+      "seconds": 29.488233333332847,
+      "turbo": 0,
+      "hits": 4,
+      "impact": 0,
+      "sha256": "584ba4161a87817074bbb26e3ee3a1bab59c29b24296f68291771f8e5d1669e7"
+    },
+    {
+      "t": 29965.09999999986,
+      "metres": 905.7359715790309,
+      "seconds": 29.77153333333283,
+      "turbo": 0,
+      "hits": 4,
+      "impact": 0,
+      "sha256": "62838bbf567b5eb3e0a1ec135b0d679bca2d1d42b61669b10177edcec9ab0e36"
+    },
+    {
+      "t": 30139.199999999953,
+      "metres": 910.7339715790308,
+      "seconds": 29.938133333332818,
+      "turbo": 0,
+      "hits": 4,
+      "impact": 0,
+      "sha256": "5e80e22a83ff7444c1900bfc7dac56f7595c42bc3df8f4a6c2d17e7f1aacdbb9"
+    },
+    {
+      "t": 30391.09999999986,
+      "metres": 915.7349715790308,
+      "seconds": 30.10483333333281,
+      "turbo": 0,
+      "hits": 4,
+      "impact": 0,
+      "sha256": "c43d1ed73963ac2a6d89070f1c9344c7430d4d187f6a6ff074ae0626be800e39"
+    },
+    {
+      "t": 30565.59999999986,
+      "metres": 923.2349715790308,
+      "seconds": 30.354833333332795,
+      "turbo": 0,
+      "hits": 4,
+      "impact": 0,
+      "sha256": "da9f8d776f21e8ebea4b2b8e4f875974abb8e37406e0d81ec9a6a8eb542e000c"
+    },
+    {
+      "t": 30805,
+      "metres": 928.7339715790308,
+      "seconds": 30.538133333332784,
+      "turbo": 0,
+      "hits": 4,
+      "impact": 0,
+      "sha256": "ba88d6e61ee07759c5058537cdc37ee732331671198649acad068efefed9051c"
+    },
+    {
+      "t": 31103.199999999953,
+      "metres": 935.7359715790309,
+      "seconds": 30.771533333332773,
+      "turbo": 0,
+      "hits": 4,
+      "impact": 0,
+      "sha256": "fd1943572965c6d92881367e19bdee1466b209a06c0d40112009ce96ef15a4cd"
+    },
+    {
+      "t": 31303.09999999986,
+      "metres": 944.7359715790309,
+      "seconds": 31.071533333332756,
+      "turbo": 0,
+      "hits": 4,
+      "impact": 0,
+      "sha256": "e5d4da0ef5390175a4c3868e421520476dce78c5d79a1045b9bcab06a70021bb"
+    },
+    {
+      "t": 31906.699999999953,
+      "metres": 950.7329715790307,
+      "seconds": 31.27143333333274,
+      "turbo": 0,
+      "hits": 4,
+      "impact": 0,
+      "sha256": "b5eaa00f8ab6c0987cd16e920a97a23d9ae6ff7dc1c9f2e74a981b390b419df4"
+    },
+    {
+      "t": 33114.89999999991,
+      "metres": 968.7329715790307,
+      "seconds": 31.871433333332707,
+      "turbo": 0,
+      "hits": 4,
+      "impact": 0,
+      "sha256": "1f14a7914a567a350a621fa0b7b2084876e8d66fb9a14d958d54f54aba1a8817"
+    },
+    {
+      "t": 33732.799999999814,
+      "metres": 1004.7329715790307,
+      "seconds": 33.07143333333264,
+      "turbo": 0,
+      "hits": 4,
+      "impact": 0,
+      "sha256": "f76ca62632568e2c1b5dde23c57948e25fe4142159b4adec05668f9edef0be20"
+    },
+    {
+      "t": 34291.59999999986,
+      "metres": 1023.2309715790309,
+      "seconds": 33.68803333333261,
+      "turbo": 0,
+      "hits": 4,
+      "impact": 0,
+      "sha256": "03fa15841584513e86db5ce7ddff0e938cc05e24708a4dd6d971ce7be81dc10d"
+    },
+    {
+      "t": 34894.5,
+      "metres": 1040.228971579031,
+      "seconds": 34.25463333333258,
+      "turbo": 0,
+      "hits": 4,
+      "impact": 0,
+      "sha256": "0ba6aa9a23a87a0ea744669ad12f6dbdb799e88d03806afdcbf89bc1e5916aa3"
+    },
+    {
+      "t": 35778.69999999995,
+      "metres": 1058.228971579031,
+      "seconds": 34.85463333333254,
+      "turbo": 0,
+      "hits": 4,
+      "impact": 0,
+      "sha256": "bb3d6d392c2bd1ef51cf3fb9f4024e347d74e9700bd36f592454c44629567b2a"
+    }
+  ]
+}
