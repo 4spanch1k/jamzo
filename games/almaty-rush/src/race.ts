@@ -214,7 +214,8 @@ function chooseLane(rival: Rival, drivers: Driver[]) {
 }
 
 function moveSideways(driver: Driver, drivers: Driver[]) {
-	let proposed = steerAxle(driver);
+	const intended = steerAxle(driver);
+	let proposed = intended;
 	for (const other of drivers) {
 		if (
 			other === driver ||
@@ -227,7 +228,7 @@ function moveSideways(driver: Driver, drivers: Driver[]) {
 			proposed = Math.max(proposed, Math.min(driver.x, other.x + trafficWidth));
 		}
 	}
-	resolveAxle(driver, proposed);
+	resolveAxle(driver, proposed, intended);
 }
 
 function driveForward(

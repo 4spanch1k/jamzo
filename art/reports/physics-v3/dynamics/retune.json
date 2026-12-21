@@ -1,0 +1,46 @@
+{
+  "method": "60Hz production tickFleet; same inputs and authoritative coordinates in both comparisons. Not renderer performance. S-curve values use the independent QA spline probe.",
+  "i1": {
+    "stepHz": 60,
+    "routeM": 1054,
+    "elapsedSeconds": 34.16666666666601,
+    "hits": 4,
+    "commands": 8,
+    "minWorldForwardStepM": 0.27352258642853633,
+    "climbingFrames": 520,
+    "descendingFrames": 479,
+    "sCurveLeftFrames": 99,
+    "sCurveRightFrames": 90,
+    "nitroDuringSCurveFrames": 50,
+    "peakSlipStation": 446.134930555554,
+    "slipAbove12Ticks": 45,
+    "longestSlipRun": 20,
+    "peakAbsoluteBodyYawRateRadPerSec": 1.2992327486232635,
+    "peakAbsoluteSlipDeg": 21.00678682038681
+  },
+  "i2": {
+    "stepHz": 60,
+    "routeM": 1054,
+    "elapsedSeconds": 34.16666666666601,
+    "hits": 4,
+    "commands": 8,
+    "minWorldForwardStepM": 0.27352258642853633,
+    "climbingFrames": 520,
+    "descendingFrames": 479,
+    "sCurveLeftFrames": 99,
+    "sCurveRightFrames": 90,
+    "nitroDuringSCurveFrames": 50,
+    "peakSlipStation": 442.8209490740724,
+    "slipAbove12Ticks": 21,
+    "longestSlipRun": 10,
+    "peakAbsoluteBodyYawRateRadPerSec": 2.148712933743086,
+    "peakAbsoluteSlipDeg": 19.646867298737494
+  },
+  "traffic_hold": {
+    "method": "two side-by-side crews at station 201m; left lane crew requests occupied centre at t=0; both cruise at 30m/s",
+    "acceptedX": -0.69,
+    "acceptedLateralSpeedMps": 0,
+    "i1YawAt1Point5sDegrees": 11.84,
+    "i2YawAt1Point5sDegrees": 0.0
+  }
+}
