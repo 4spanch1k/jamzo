@@ -30,6 +30,8 @@ const names = {
 };
 const colors = ["#2bc1ff", "#fb4458", "#ffd24b", "#59dc58"];
 const start = mapPose(0, 0);
+// Put the flag outside the starting grid so four clustered cars cannot hide it.
+const flagX = start.x + (start.x > 108 ? 17 : -23);
 type MapCar = { distance: number; x: number; team: AlmatyTeam };
 
 export function RushMinimap({
@@ -87,6 +89,16 @@ export function RushMinimap({
 						strokeWidth="1"
 					/>
 					<path d="M-6-2h3v2h3v2h-3V0h-3zm6 0h3v2h3v2H3V0H0z" fill="#fff" />
+				</g>
+				<g transform={`translate(${flagX} ${start.y})`} aria-hidden="true">
+					<path
+						d="M0 6V-6h8v6H0"
+						fill="#1c283d"
+						stroke="#f3f8ff"
+						strokeWidth="1.3"
+						strokeLinejoin="round"
+					/>
+					<path d="M0-6h4v3H0zm4 3h4v3H4z" fill="#f3f8ff" />
 				</g>
 				{cars.map((car, i) => {
 					const a = anchors[i],
