@@ -1,0 +1,19 @@
+{
+  "media": [
+    {
+      "file": "Almaty-Rush-Physics-V2-V3-suspension-comparison.mp4",
+      "bytes": 3743766,
+      "sha256": "808860065024055d63e16b27826e11b7397bba498892c3fd76239804dc2cb8bc"
+    },
+    {
+      "file": "Almaty-Rush-Physics-V3-suspension-before-after.jpg",
+      "bytes": 233823,
+      "sha256": "01f3549a1763100dc8eb8fb1a829483b9ed7cebc19a13c539dbc6225642fec33"
+    },
+    {
+      "file": "Almaty-Rush-Physics-V3-suspension-slow.mp4",
+      "bytes": 2079094,
+      "sha256": "e06d0fa0026941262a5f705598ea800cac0b8bafe37e60b140f4f0198b057990"
+    }
+  ]
+}

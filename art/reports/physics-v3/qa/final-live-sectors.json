@@ -1,0 +1,41 @@
+{
+  "stills": [
+    {
+      "label": "viaduct",
+      "targetM": 308,
+      "actualM": 303.53126798524346,
+      "wallMs": 10904.299999999814
+    },
+    {
+      "label": "serpentine",
+      "targetM": 423,
+      "actualM": 419.9864299123613,
+      "wallMs": 15143.399999999907
+    },
+    {
+      "label": "tunnel",
+      "targetM": 624,
+      "actualM": 609.9920271345848,
+      "wallMs": 21266.09999999986
+    }
+  ],
+  "turn": {
+    "firstM": 322.9199715790285,
+    "lastM": 499.05683269013997,
+    "startS": 12.035899999999906,
+    "duration": 4.79,
+    "observedInputs": [
+      {
+        "m": 357.9149715790285,
+        "code": "ArrowRight",
+        "t": 13519.59999999986
+      },
+      {
+        "m": 419.9864299123613,
+        "code": "Space",
+        "t": 16684.199999999953
+      }
+    ],
+    "presentations": 6
+  }
+}

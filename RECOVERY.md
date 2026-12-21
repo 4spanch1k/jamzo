@@ -112,3 +112,24 @@ other games and Almaty's 1054 m layout unchanged.
 No V3 runtime is passed at this checkpoint. Publish branch checkpoints after
 tests, retain the two tuning iterations' comparison evidence, and record
 actual renderer, drawing buffer and timing with each performance claim.
+
+### Integrated V3 checkpoints
+
+- [Iteration 1](https://github.com/4spanch1k/jamzo/commit/63d555950453b10ca0a6ca6a21419d153bc2960e):
+  189 tests, authoritative driving at 15/30/60/120 Hz, first uncut live lap.
+- [Iteration 2](https://github.com/4spanch1k/jamzo/commit/16656d7ea0357c9f3668938008fbe5751c7e3516):
+  191 tests, actual road contact and four-corner load tuning, camera damping,
+  first projection-corrected Alatau atlas. Its opening shot was found to clip
+  mountain peaks; the final camera and panorama checks supersede it.
+- [Dynamics tuning](https://github.com/4spanch1k/jamzo/commit/f37a36a35ab31cc3e046e011f678ca68dd2d53fb):
+  no yaw buildup when the adjacent lane is blocked and shorter excess slip.
+- [Suspension tests](https://github.com/4spanch1k/jamzo/commit/8df96f6086dbedf0f43c724ff6a85d01d094eaa2):
+  ray-checked tyre contact on the real surface and full-lap weight-transfer results.
+- [Camera and gantry](https://github.com/4spanch1k/jamzo/commit/6d4902b3026d03b8f900a95c0151f8d27747c595):
+  camera feedback corrections and protection against the finish beam entering the lens.
+- [Driving feedback](https://github.com/4spanch1k/jamzo/commit/17c04566bb1d82647278d28ee8f161c973d5f1bd):
+  real-room opted-in haptics and verified synthesized engine and tyre audio.
+- [Independent first sweep](https://github.com/4spanch1k/jamzo/commit/b4b1502e9a12abd650da12de577fbc73d5a93e78):
+  short/long SwiftShader baseline and V2/I1 network and handling diagnostics.
+
+[Physics V3 release evidence](art/reports/physics-v3/README.md).
