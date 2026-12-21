@@ -67,6 +67,7 @@ export function createRaceCamera(place: Place) {
 		now = 0,
 		boosting = focus === 0 && race.turbo > 0,
 		reducedMotion = false,
+		impact = focus === 0 ? race.impact : 0,
 	) => {
 		const subject = race.rivals[focus - 1] ?? race;
 		const dt = (now - lastTime) / 1000;
@@ -139,8 +140,23 @@ export function createRaceCamera(place: Place) {
 		camera.position.y += 5.2 + packArm * 0.25;
 		look.copy(foot.position).addScaledVector(forward, 15);
 		look.y += 2.35 + next.position.y - line.position.y;
+		// The crane stays on the tested sightline. Only its aim looks deeper
+		// into a fast bend, so the lens never swings outside the clearance zone.
+		const lead = reducedMotion ? 0 : MathUtils.smoothstep(subject.velocity, 20, 37);
+		if (lead > 0) {
+			place(next, rail + 13 + lead * 7, 0, 0);
+			corner.subVectors(next.position, line.position);
+			corner.addScaledVector(forward, -corner.dot(forward));
+			look.addScaledVector(corner, 0.24 * lead);
+		}
 		camera.lookAt(look);
-		if (pullback === 0 && !present && bumperArm < 0.001) return settling;
+		// A brief, level-horizon recoil from the server's impact timer.
+		const age = MathUtils.clamp((0.82 - impact) / 0.32, 0, 1);
+		const recoil = reducedMotion || age >= 1 ? 0 : Math.sin(age * Math.PI * 2) * (1 - age) ** 2 * .12;
+		if (pullback === 0 && !present && bumperArm < 0.001) {
+			if (recoil) camera.translateY(recoil);
+			return settling;
+		}
 
 		// A visible marker can sit inside the screen while its coupe's rear bumper
 		// is below it. Dolly on the optical axis until nearby bodies fit as well.
@@ -174,6 +190,7 @@ export function createRaceCamera(place: Place) {
 			retreat, MathUtils.damp(bumperArm, retreat, 5, dt),
 		);
 		camera.translateZ(bumperArm);
+		if (recoil) camera.translateY(recoil);
 		return settling || bumperArm - retreat > 0.015;
 	};
 }

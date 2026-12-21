@@ -234,3 +234,18 @@ describe("cinematic camera rig", () => {
 		expect(cam.fov).toBe(fresh.camera.fov);
 	});
 });
+
+it("recoils less than a hand's width without tilting the horizon or shaking reduced-motion users", () => {
+	const race = startRace(), rig = createRaceCamera(straight);
+	const cam = new PerspectiveCamera(45, 16 / 9, 0.1, 260);
+	rig(cam, race, 1, undefined, 0);
+	const neutral = cam.position.clone(), level = cam.quaternion.clone();
+	rig(cam, race, 1, undefined, 60, false, false, 0.76);
+	expect(cam.position.distanceTo(neutral)).toBeGreaterThan(.03);
+	expect(cam.position.distanceTo(neutral)).toBeLessThan(.12);
+	expect(cam.quaternion.angleTo(level)).toBeLessThan(1e-6);
+	rig(cam, race, 1, undefined, 75, false, true, .745);
+	expect(cam.position.distanceTo(neutral)).toBeLessThan(1e-9);
+	rig(cam, race, 1, undefined, 325, false, false, .495);
+	expect(cam.position.distanceTo(neutral)).toBeLessThan(1e-9);
+});

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { lapLength } from "../../../games/almaty-rush/src/race";
 import { createSuspension, roadContact } from "./rush-suspension";
 
 const driver = { distance: 190, x: 0, sideSpeed: 0, velocity: 16 };
@@ -35,9 +36,21 @@ describe("presentation suspension", () => {
 		const s = createSuspension();
 		const p = s({ ...driver, distance: 17.1 }, 0, 0);
 		expect(p.fl + p.fr).toBeGreaterThan(p.rl + p.rr + 0.02);
-		expect(roadContact(18.5 + 240, 0)).toBeCloseTo(roadContact(18.5, 0), 10);
+		expect(roadContact(18.5 + lapLength, 0)).toBeCloseTo(roadContact(18.5, 0), 10);
 		const reset = s({ ...driver, distance: 196 }, 8, 1.2);
 		expect(reset.pitch).toBeCloseTo(0, 10);
 		expect(reset.roll).toBeCloseTo(0, 10);
 	});
+});
+
+it("bumps the sprung body on contact without lifting tyres or accumulating a sideways tilt", () => {
+	const solve = createSuspension();
+	const moving = { ...driver, distance: 195 };
+	solve(moving, 0, 0);
+	const hit = solve(moving, 0.08, 0, 0.74);
+	expect(hit.heave).toBeGreaterThan(.05);
+	expect(hit.fl + hit.fr + hit.rl + hit.rr).toBe(0);
+	const recovered = solve(moving, 0.45, 0, .37);
+	expect(recovered.heave).toBe(0);
+	expect(recovered.roll).toBe(0);
 });
