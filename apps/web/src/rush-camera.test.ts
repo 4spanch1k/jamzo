@@ -1,6 +1,7 @@
 import { MathUtils, type Object3D, PerspectiveCamera, Vector3 } from "three";
 import { describe, expect, it } from "vitest";
-import { startRace, tick } from "../../../games/almaty-rush/src/race";
+import { startRace, steer, tick } from "../../../games/almaty-rush/src/race";
+import { sampleCircuit } from "./rush-circuit";
 import { cameraFov, createRaceCamera } from "./rush-camera";
 
 function straight(
@@ -115,11 +116,17 @@ describe("Almaty chase camera", () => {
 	it("a distant or retired trailer cannot zoom out the broadcast", () => {
 		const race = startRace();
 		const baseline = snapshot(race).position;
+		const broadcast = snapshot(race, 0, 16 / 9, [
+			true,
+			true,
+			true,
+			false,
+		]).position;
 		race.rivals[2].distance = -7.5;
 		expect(snapshot(race).position.distanceTo(baseline)).toBeGreaterThan(2);
 		expect(
 			snapshot(race, 0, 16 / 9, [true, true, true, false]).position.equals(
-				baseline,
+				broadcast,
 			),
 		).toBe(true);
 		race.rivals[2].distance = -110;
@@ -170,7 +177,8 @@ describe("cinematic camera rig", () => {
 	});
 
 	it("preserves hero screen size when a sparse snapshot advances the whole pack", () => {
-		const race = startRace(), rig = createRaceCamera(straight);
+		const race = startRace(),
+			rig = createRaceCamera(straight);
 		const cam = new PerspectiveCamera(45, 16 / 9, 0.1, 260);
 		const imageWidth = () => {
 			cam.updateMatrixWorld();
@@ -185,7 +193,9 @@ describe("cinematic camera rig", () => {
 		race.seconds = 0.367;
 		rig(cam, race, 0, undefined, 376);
 		expect(imageWidth() / original).toBeGreaterThan(0.94);
-		expect(new Vector3(0, 0.75, -race.distance).project(cam).y).toBeLessThan(-0.4);
+		expect(new Vector3(0, 0.75, -race.distance).project(cam).y).toBeLessThan(
+			-0.4,
+		);
 	});
 
 	it("widens on the selected crew's real nitro and eases back without a cut", () => {
@@ -209,7 +219,8 @@ describe("cinematic camera rig", () => {
 	});
 
 	it("eases inward rather than jumping when the rear crew leaves", () => {
-		const race = startRace(), rig = createRaceCamera(straight);
+		const race = startRace(),
+			rig = createRaceCamera(straight);
 		const cam = new PerspectiveCamera(45, 16 / 9, 0.1, 260);
 		race.rivals[2].distance = -7.5;
 		rig(cam, race, 0, [true, true, true, true], 0);
@@ -236,35 +247,125 @@ describe("cinematic camera rig", () => {
 });
 
 it("recoils less than a hand's width without tilting the horizon or shaking reduced-motion users", () => {
-	const race = startRace(), rig = createRaceCamera(straight);
+	const race = startRace(),
+		rig = createRaceCamera(straight);
 	const cam = new PerspectiveCamera(45, 16 / 9, 0.1, 260);
 	rig(cam, race, 1, undefined, 0);
-	const neutral = cam.position.clone(), level = cam.quaternion.clone();
+	const neutral = cam.position.clone(),
+		level = cam.quaternion.clone();
 	rig(cam, race, 1, undefined, 60, false, false, 0.76);
-	expect(cam.position.distanceTo(neutral)).toBeGreaterThan(.03);
-	expect(cam.position.distanceTo(neutral)).toBeLessThan(.12);
+	expect(cam.position.distanceTo(neutral)).toBeGreaterThan(0.03);
+	expect(cam.position.distanceTo(neutral)).toBeLessThan(0.12);
 	expect(cam.quaternion.angleTo(level)).toBeLessThan(1e-6);
-	rig(cam, race, 1, undefined, 75, false, true, .745);
+	rig(cam, race, 1, undefined, 75, false, true, 0.745);
 	expect(cam.position.distanceTo(neutral)).toBeLessThan(1e-9);
-	rig(cam, race, 1, undefined, 325, false, false, .495);
+	rig(cam, race, 1, undefined, 325, false, false, 0.495);
 	expect(cam.position.distanceTo(neutral)).toBeLessThan(1e-9);
 });
 
 it("at higher speed looks farther into a bend without moving the camera eye outside its clearance", () => {
 	const race = startRace();
 	const view = (speed: number) => {
-		const cam = new PerspectiveCamera(45, 16 / 9, .1, 260);
+		const cam = new PerspectiveCamera(45, 16 / 9, 0.1, 260);
 		race.velocity = speed;
-		createRaceCamera((o,m,x,h) => {
+		createRaceCamera((o, m, x, h) => {
 			const a = m / 52;
 			o.position.set(52 * (1 - Math.cos(a)) + x, h, -52 * Math.sin(a));
 			o.rotation.y = -a;
 		})(cam, race, 0);
 		return cam;
 	};
-	const slow = view(16), fast = view(37);
+	const slow = view(16),
+		fast = view(37);
 	expect(fast.position.distanceTo(slow.position)).toBeLessThan(1e-9);
-	const slowRay = slow.getWorldDirection(new Vector3()), fastRay = fast.getWorldDirection(new Vector3());
+	const slowRay = slow.getWorldDirection(new Vector3()),
+		fastRay = fast.getWorldDirection(new Vector3());
 	expect(fastRay.x).toBeGreaterThan(slowRay.x);
 	expect(MathUtils.radToDeg(fastRay.angleTo(slowRay))).toBeLessThan(3);
+});
+
+describe("Physics V3 chase", () => {
+	const tangent = new Vector3();
+	function route(node: Object3D, m: number, x: number, h: number) {
+		sampleCircuit(m, x, node.position, tangent);
+		node.position.y += h;
+		node.rotation.y = Math.atan2(-tangent.x, -tangent.z);
+	}
+
+	it("separates cruise and nitro FOV and removes both in reduced motion", () => {
+		const race = startRace();
+		race.velocity = 41;
+		const cam = new PerspectiveCamera(45, 16 / 9);
+		createRaceCamera(route)(cam, race, 0);
+		expect(cam.fov).toBeCloseTo(48.2);
+		createRaceCamera(route)(cam, race, 0, undefined, 0, true);
+		expect(cam.fov).toBeCloseTo(54.7);
+		createRaceCamera(route)(cam, race, 0, undefined, 0, true, true);
+		expect(cam.fov).toBe(45);
+	});
+
+	it("uses nearby occupied crews to centre the venue shot; solo still follows the player", () => {
+		const race = startRace();
+		race.x = -1;
+		for (const car of race.rivals) {
+			car.x = 1;
+			car.distance = 10;
+		}
+		const solo = snapshot(race);
+		const broadcast = snapshot(race, 0, 16 / 9, [true, true, true, true]);
+		expect(broadcast.position.x - solo.position.x).toBeGreaterThan(2);
+		const onlyDriver = snapshot(race, 0, 16 / 9, [true, false, false, false]);
+		expect(onlyDriver.position.distanceTo(solo.position)).toBeLessThan(0.001);
+		for (const car of broadcast.drivers) {
+			const uv = broadcast.project(car, 0.75);
+			expect(Math.max(Math.abs(uv.x), Math.abs(uv.y))).toBeLessThan(0.94);
+		}
+	});
+
+	it("smooths orientation through yaw wrap while locking the horizon across a whole lap", () => {
+		const race = startRace(),
+			cam = new PerspectiveCamera(45, 16 / 9),
+			rig = createRaceCamera(route);
+		for (let distance = 0; distance <= 1056; distance += 0.5) {
+			race.distance = distance;
+			race.seconds = distance / 30;
+			for (const r of race.rivals) r.distance = distance + 40;
+			const previous = cam.quaternion.clone();
+			rig(cam, race, 0, undefined, race.seconds * 1000);
+			if (distance) expect(cam.quaternion.angleTo(previous)).toBeLessThan(0.08);
+			cam.updateMatrixWorld();
+			expect(Math.abs(cam.matrixWorld.elements[1])).toBeLessThan(1e-8);
+		}
+	});
+
+	it("actual steering projects on the requested side of the no-input shot on both curves and grades", () => {
+		for (const distance of [
+			15, 62, 180, 310, 465, 535, 610, 675, 852, 974, 1049,
+		]) {
+			for (const side of [-1, 1] as const) {
+				const driven = startRace(),
+					neutral = startRace();
+				driven.distance = neutral.distance = distance;
+				const cams = [
+					new PerspectiveCamera(45, 16 / 9),
+					new PerspectiveCamera(45, 16 / 9),
+				];
+				const rigs = [createRaceCamera(route), createRaceCamera(route)];
+				steer(driven, side);
+				for (let i = 0; i < 12; i++) {
+					const uv = [driven, neutral].map((r, j) => {
+						for (const rival of r.rivals) rival.distance = r.distance + 70;
+						rigs[j](cams[j], r, 0, undefined, (i * 1000) / 60);
+						cams[j].updateMatrixWorld();
+						const p = sampleCircuit(r.distance, 4.3 * r.x, new Vector3());
+						p.y += 0.8;
+						return p.project(cams[j]).x;
+					});
+					if (i) expect((uv[0] - uv[1]) * side).toBeGreaterThan(0);
+					tick(driven);
+					tick(neutral);
+				}
+			}
+		}
+	});
 });

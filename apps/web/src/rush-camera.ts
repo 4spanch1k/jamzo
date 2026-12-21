@@ -23,22 +23,29 @@ export function cameraFov(aspect: number) {
 	);
 }
 
-// First-order follow of a linearly moving target, integrated over real elapsed time.
-// A 30 Hz host and a 120 Hz host therefore trail the same steady line by the same distance.
-function follow(
-	from: number,
-	to: number,
-	filtered: number,
-	dt: number,
-	tau: number,
-) {
-	if (dt <= 0) return filtered;
-	const decay = Math.exp(-dt / tau);
-	return (
-		to +
-		(filtered - from) * decay -
-		(to - from) * (tau / dt) * -Math.expm1(-dt / tau)
-	);
+// Exact critically damped response to a target moving linearly between samples.
+// Keeping both velocity and position avoids a frame-rate-dependent lerp cascade.
+class CameraSpring {
+	value = 0;
+	target = 0;
+	private velocity = 0;
+	follow(target: number, dt: number, omega: number, cut: boolean) {
+		if (cut) {
+			this.velocity = 0;
+			this.value = target;
+		} else if (dt > 0) {
+			const speed = (target - this.target) / dt;
+			const lag = (2 * speed) / omega;
+			const offset = this.value - this.target + lag;
+			const relativeSpeed = this.velocity - speed;
+			const slope = relativeSpeed + omega * offset;
+			const decay = Math.exp(-omega * dt);
+			this.value = target - lag + (offset + slope * dt) * decay;
+			this.velocity = speed + (relativeSpeed - omega * slope * dt) * decay;
+		}
+		this.target = target;
+		return this.value;
+	}
 }
 
 // All scratch vectors belong to one circuit instance; no allocation on moving frames.
@@ -52,11 +59,13 @@ export function createRaceCamera(place: Place) {
 	const localToCamera = new Matrix4();
 	let lastTime = NaN,
 		lastRaceSeconds = 0,
-		lastDistance = 0,
-		lastLane = 0;
-	let rail = 0,
-		lane = 0,
-		lens = 0,
+		lastDistance = 0;
+	const railSpring = new CameraSpring(),
+		laneSpring = new CameraSpring(),
+		yawSpring = new CameraSpring(),
+		pitchSpring = new CameraSpring(),
+		packSpring = new CameraSpring();
+	let lens = 0,
 		packArm = 0,
 		bumperArm = 0;
 	return (
@@ -79,24 +88,40 @@ export function createRaceCamera(place: Place) {
 			dt > 1 ||
 			race.seconds < lastRaceSeconds ||
 			Math.abs(subject.distance - lastDistance) > 30;
-		const goal = boosting && !reducedMotion ? 6.5 : 0;
-		if (cut || reducedMotion) {
-			rail = subject.distance;
-			lane = subject.x;
-			lens = goal;
-		} else {
-			// A low-frequency host/projector can receive a whole simulation step
-			// just after a render. Prevent a stale rail from turning a chase
-			// shot into a distant wide shot, without moving any actual car.
-			const filteredRail = follow(lastDistance, subject.distance, rail, dt, 0.07);
-			rail = MathUtils.clamp(filteredRail, subject.distance - 0.75, subject.distance + 0.75);
-			lane = follow(lastLane, subject.x, lane, dt, 0.14);
-			lens = MathUtils.damp(lens, goal, boosting ? 5 : 3.4, dt);
+		// A player's view stays with the chassis. On the venue screen pan gently
+		// toward the pack, fading out distant cars rather than zooming across the map.
+		let packOffset = 0,
+			packLane = 0,
+			weight = 1;
+		if (present) {
+			for (let i = 0; i <= race.rivals.length; i++) {
+				const car = i === 0 ? race : race.rivals[i - 1];
+				if (car === subject || !present[i]) continue;
+				const gap = car.distance - subject.distance;
+				const proximity = 1 - MathUtils.smoothstep(Math.abs(gap), 18, 52);
+				packOffset += gap * proximity;
+				packLane += (car.x - subject.x) * proximity;
+				weight += proximity;
+			}
 		}
+		const bias = MathUtils.clamp((packOffset / weight) * 0.45, -5, 5);
+		const lateral = subject.x + (packLane / weight) * 0.65;
+		const snap = cut || reducedMotion;
+		// Bound rail lag when a host gets a delayed snapshot. Never move any car to frame it.
+		const anchor = subject.distance + bias;
+		const rail =
+			MathUtils.clamp(
+				railSpring.follow(subject.distance, dt, 30, snap),
+				subject.distance - 0.75,
+				subject.distance + 0.75,
+			) + packSpring.follow(bias, dt, 10, snap);
+		const lane = laneSpring.follow(lateral, dt, 15, snap);
+		const speedFov = 3.2 * MathUtils.smoothstep(subject.velocity, 20, 41);
+		const goal = reducedMotion ? 0 : speedFov + (boosting ? 6.5 : 0);
+		lens = snap ? goal : MathUtils.damp(lens, goal, boosting ? 5 : 3.4, dt);
 		lastTime = now;
 		lastRaceSeconds = race.seconds;
 		lastDistance = subject.distance;
-		lastLane = subject.x;
 		const fov = cameraFov(camera.aspect) + lens * Math.min(1, camera.aspect);
 		if (Math.abs(fov - camera.fov) > 0.005) {
 			camera.fov = fov;
@@ -105,8 +130,8 @@ export function createRaceCamera(place: Place) {
 		let settling =
 			!reducedMotion &&
 			(Math.abs(goal - lens) > 0.015 ||
-				Math.abs(rail - subject.distance) > 0.015 ||
-				Math.abs(lane - subject.x) > 0.003);
+				Math.abs(rail - anchor) > 0.015 ||
+				Math.abs(lane - lateral) > 0.003);
 		let pullback = 0;
 		for (let i = 0; i <= race.rivals.length; i++) {
 			if (present && !present[i]) continue;
@@ -121,9 +146,10 @@ export function createRaceCamera(place: Place) {
 		}
 		// Keep a newly-visible car in frame immediately. When a trailer exits or
 		// disconnects, ease the crane back inward instead of jolting closer.
-		packArm = cut || reducedMotion ? pullback : Math.max(
-			pullback, MathUtils.damp(packArm, pullback, 5, dt),
-		);
+		packArm =
+			cut || reducedMotion
+				? pullback
+				: Math.max(pullback, MathUtils.damp(packArm, pullback, 5, dt));
 		settling ||= packArm - pullback > 0.015;
 		place(foot, rail, lane * 4.3, 0);
 		place(line, rail, 0, 0);
@@ -142,17 +168,43 @@ export function createRaceCamera(place: Place) {
 		look.y += 2.35 + next.position.y - line.position.y;
 		// The crane stays on the tested sightline. Only its aim looks deeper
 		// into a fast bend, so the lens never swings outside the clearance zone.
-		const lead = reducedMotion ? 0 : MathUtils.smoothstep(subject.velocity, 20, 37);
+		const lead = reducedMotion
+			? 0
+			: MathUtils.smoothstep(subject.velocity, 20, 37);
 		if (lead > 0) {
 			place(next, rail + 13 + lead * 7, 0, 0);
 			corner.subVectors(next.position, line.position);
 			corner.addScaledVector(forward, -corner.dot(forward));
 			look.addScaledVector(corner, 0.24 * lead);
 		}
-		camera.lookAt(look);
+		// Filter the aim separately from the dolly. Unwrap yaw so crossing north
+		// never turns the camera through 360°, and keep world up even as the car banks.
+		look.sub(camera.position);
+		const rawYaw = Math.atan2(-look.x, -look.z);
+		const yaw = snap
+			? rawYaw
+			: yawSpring.target +
+				Math.atan2(
+					Math.sin(rawYaw - yawSpring.target),
+					Math.cos(rawYaw - yawSpring.target),
+				);
+		const pitch = Math.atan2(look.y, Math.hypot(look.x, look.z));
+		const smoothYaw = yawSpring.follow(yaw, dt, 20, snap);
+		const smoothPitch = pitchSpring.follow(pitch, dt, 15, snap);
+		camera.rotation.set(
+			MathUtils.clamp(smoothPitch, pitch - 0.025, pitch + 0.025),
+			MathUtils.clamp(smoothYaw, yaw - 0.045, yaw + 0.045),
+			0,
+			"YXZ",
+		);
+		settling ||=
+			Math.abs(smoothYaw - yaw) + Math.abs(smoothPitch - pitch) > 0.0003;
 		// A brief, level-horizon recoil from the server's impact timer.
 		const age = MathUtils.clamp((0.82 - impact) / 0.32, 0, 1);
-		const recoil = reducedMotion || age >= 1 ? 0 : Math.sin(age * Math.PI * 2) * (1 - age) ** 2 * .12;
+		const recoil =
+			reducedMotion || age >= 1
+				? 0
+				: Math.sin(age * Math.PI * 2) * (1 - age) ** 2 * 0.12;
 		if (pullback === 0 && !present && bumperArm < 0.001) {
 			if (recoil) camera.translateY(recoil);
 			return settling;
@@ -186,9 +238,10 @@ export function createRaceCamera(place: Place) {
 				retreat = Math.max(retreat, (depth + corner.z) * weight);
 			}
 		}
-		bumperArm = cut || reducedMotion ? retreat : Math.max(
-			retreat, MathUtils.damp(bumperArm, retreat, 5, dt),
-		);
+		bumperArm =
+			cut || reducedMotion
+				? retreat
+				: Math.max(retreat, MathUtils.damp(bumperArm, retreat, 5, dt));
 		camera.translateZ(bumperArm);
 		if (recoil) camera.translateY(recoil);
 		return settling || bumperArm - retreat > 0.015;
