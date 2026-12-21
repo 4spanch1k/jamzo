@@ -48,6 +48,11 @@ class CameraSpring {
 	}
 }
 
+// Smoothly limit angular lag on tight turns without a hard stop in pan speed.
+function boundedAim(smoothed: number, target: number, maxLag: number) {
+	return target + maxLag * Math.tanh((smoothed - target) / maxLag);
+}
+
 // All scratch vectors belong to one circuit instance; no allocation on moving frames.
 export function createRaceCamera(place: Place) {
 	const line = new Object3D(),
@@ -192,8 +197,8 @@ export function createRaceCamera(place: Place) {
 		const smoothYaw = yawSpring.follow(yaw, dt, 20, snap);
 		const smoothPitch = pitchSpring.follow(pitch, dt, 15, snap);
 		camera.rotation.set(
-			MathUtils.clamp(smoothPitch, pitch - 0.025, pitch + 0.025),
-			MathUtils.clamp(smoothYaw, yaw - 0.045, yaw + 0.045),
+			boundedAim(smoothPitch, pitch, 0.025),
+			boundedAim(smoothYaw, yaw, 0.075),
 			0,
 			"YXZ",
 		);
