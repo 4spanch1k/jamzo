@@ -17,8 +17,8 @@ derivatives only. The private visual reference is not part of this repository.
 - [x] `recovery/almaty-vegetation`: foliage, planted scenery and efficient placement.
 - [x] `recovery/almaty-vfx`: haze, nitro and accelerator tiles tied to real game state.
 - [x] `recovery/almaty-lighting`: color, continuity, light bake and performance.
-- [ ] `recovery/almaty-qa`: native pairs, exact replay, benchmark and full-lap footage.
-- [ ] Integrate tested changes into `performance/almaty-v8` without touching accepted physics,
+- [x] `recovery/almaty-qa`: native pairs, exact replay, benchmark and full-lap footage.
+- [x] Integrate tested changes into `performance/almaty-v8` without touching accepted physics,
   multiplayer, vehicle geometry or the two repaired road boundaries.
 
 After each meaningful stage, record the reachable remote SHA and test/artifact
@@ -60,3 +60,15 @@ the original ID and four server scores.
 contains the assembled cinematic changes and a verified close-camera lamp
 fix found during the inspection of all nine requested lap stations.
 [Cinematic report, screenshots, and basic production verification](art/reports/cinematic/README.md).
+
+## Gameplay v2
+
+Working branch: `feature/almaty-gameplay-v2`. Its confirmed starting point is
+[8c24e5b on develop](https://github.com/4spanch1k/jamzo/commit/8c24e5b7dc8e3da620fb8e59398d63f92c787b39),
+the already integrated cinematic build. Its
+[independent audit](https://github.com/4spanch1k/jamzo/blob/2d4efd8cf4da480fd2faf097bbbaeb9b8dae9028/art/reports/cinematic-qa/results.md)
+supersedes the preliminary recovery QA. Hardware performance is unverified.
+
+Keep `main`, `develop`, and the other four games unchanged during this work.
+The original 240 m build remains the short-track comparison point. Validate
+steering and barrier behavior there before integrating the expanded loop.
