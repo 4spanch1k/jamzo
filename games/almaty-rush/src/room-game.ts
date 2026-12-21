@@ -54,7 +54,7 @@ export interface AlmatyRoomState {
 const stepMs = 1000 / 60;
 const steeringWindowFrames = 12;
 const nitroWindowMs = 800;
-const durationMs = 38_000;
+const durationMs = 120_000;
 
 interface Car {
 	team: AlmatyTeam;

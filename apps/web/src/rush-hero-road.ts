@@ -49,10 +49,16 @@ function bakedRoad(
 	end: number,
 	redraw: () => void,
 ) {
+	// The recovered return bake covers 61.5 m, not a kilometre. An odd number of
+	// mirrored tiles preserves both previously matched seam ends and texel density.
+	const repeats = prefix === "return-tarmac"
+		? Math.max(1, 2 * Math.round(((end - start) / 61.5 - 1) / 2) + 1)
+		: 1;
 	const atlas = (file: string) => {
 		const texture = loader.load(`/rush-art/${file}.webp`, redraw);
-		texture.repeat.set(5 / 14.4, 5 / (end - start));
-		texture.offset.y = -start / (end - start);
+		if (repeats > 1) texture.wrapT = T.MirroredRepeatWrapping;
+		texture.repeat.set(5 / 14.4, (5 * repeats) / (end - start));
+		texture.offset.y = (-start * repeats) / (end - start);
 		texture.anisotropy = 4;
 		return texture;
 	};
