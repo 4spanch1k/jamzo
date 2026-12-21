@@ -20,3 +20,15 @@ Real browser screenshots of the compiled track branch, staged inspection of the 
 Remaining views after repair: [Kok-Tobe, 492 m](after-492.jpg) · [Tunnel, 589 m](after-589.jpg) · [Final approach, 934 m](after-934.jpg). These are JPEG encodings of the real browser PNGs. The lookout earthwork remains fairly geometric; architecture is more detailed in the original shopping district.
 
 Branch checkpoints: [geometry and stationing](https://github.com/4spanch1k/jamzo/commit/49f3d0a9af94769af3b52630fa5280be9514ff14), [sector art and tiling](https://github.com/4spanch1k/jamzo/commit/4be91e4788ca5c911e613ccf6e2563763b77130e), [clearance and sampling](https://github.com/4spanch1k/jamzo/commit/66322027eeb47b22872df219fa4d12a14dd81087), [deck fix](https://github.com/4spanch1k/jamzo/commit/544f60d723f368d336816f887d35da8e3e7ba989).
+
+### Reproduce the visual inspection
+
+Check out the track branch with its evidence helper, install the pinned dependencies, then fetch the branch history and run from the repo root:
+
+```sh
+git fetch origin feature/almaty-gameplay-v2-track
+pnpm exec playwright install chromium
+node apps/web/bench/almaty-route-survey.mjs /tmp/almaty-route-survey 66322027eeb47b22872df219fa4d12a14dd81087
+```
+
+Use `ALMATY_CHROME=/path/to/chromium` for an already-installed browser and `ALMATY_SOFTWARE=1` for explicit SwiftShader inspection. The helper uses two isolated production builds with a fixed pose, writes PNGs plus camera/buffer/draw statistics, removes its temporary builds, and does not modify the shipped application. It swaps only the pre-repair deck assembly from the supplied commit, not the entire previous release.
