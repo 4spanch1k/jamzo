@@ -1,0 +1,25 @@
+# Physics V3 independent checks
+
+## Baseline
+
+The fixed-input solo clock regression in `games/almaty-rush/src/fixed-driving-qa.test.ts` checks **each second**, including between-frame input, instead of comparing only the clamped finish. V2 failed at 1,000 ms: 59 simulation ticks at 60 display Hz, 60 at 15 Hz. Elapsed wall time and input times were identical. This separate floating-point accumulation issue is not an explanation of every subjective driving complaint.
+
+### What the 720p measurements actually show
+
+Same cloud host and Chromium 158 SwiftShader, 1280×720 actual draw buffer, adaptive resolution off, five warmups and 16 timed poses. Identical inputs on authority ticks 30–270 finish at **136.303 m** on both revisions. The route geometry, camera and game code differ. The revision and raw frame samples are in each linked JSON. The sample is a paired **opening** pass, not three full circuits. No elapsed timing from these runs represents an Apple GPU.
+
+| Build | FPS | Mean / p95 (ms) | Median calls / triangles | Median JS submit / render GPU query (ms) | Geometries / textures allocated |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| [Short circuit, 8c24e5b](short-baseline.json) | 0.600 | 1666 / 2416 | 110 / 74,990 | 14.35 / 1337 | 76 / 33 |
+| [Gameplay V2 long, 7bf748a](v2-baseline.json) | 0.567 | 1762 / 3129 | 152 / 119,485 | 9.05 / 1158 | 113 / 35 |
+
+The longer city submitted 42 more calls and 44,495 more triangles at the median. But **the short course also runs at ~0.60 FPS** here. The larger mesh count is therefore not the sole cause. Median GPU time was substantially larger than JS submission in both. The GPU query for this device measures *software* rendering. Broad timing variability and only one pair preclude attributing a causal speedup/slowdown or extrapolating to a hardware GPU.
+
+Eight district groups use per-sector distance culling; grouped facade instancing and window-detail LOD avoid some unnecessary submissions. A detail batch's bounding sphere represents its whole sector; an intersecting sphere can submit multiple offscreen instances in that batch. Narrower sub-batches can reduce triangles but increase draw calls. Do not disable those groups or PBR globally without a controlled GPU test. In the opt-in benchmark, `raw.finalScene` additionally inspects the actual Three render lists **after** measurement: compare hierarchy-visible meshes to submitted meshes, active instanced copies and listed materials. These endpoint counts are neither mean counts over a lap nor VRAM.
+
+Reproduce each opening pass in its revision:
+```sh
+pnpm install --frozen-lockfile
+pnpm benchmark:almaty --software --all-on --chrome=/path/to/chrome --modes=720p --warmup=5 --frames=16 --repeats=1
+```
+On Mac omit `--software` and verify renderer/drawing buffer. Add `--through-lap` for a separate whole-course workload; its endpoints differ by track length.
