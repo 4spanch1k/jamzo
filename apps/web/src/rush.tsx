@@ -131,19 +131,20 @@ export function RushPage() {
 		clock.current.advance(performance.now());
 		if (action === "boost") boost(race.current);
 		else steer(race.current, action);
-		liveFrame.current = { ...race.current };
-		setFrame(liveFrame.current);
+		liveFrame.current = clock.current.sample();
+		setFrame({ ...race.current });
 	}, []);
 	useEffect(() => {
 		const timeline = clock.current;
 		if (!run || !timeline) return;
 		let id = 0, lastHud = -Infinity;
 		const draw = (now: number) => {
-			if (!document.hidden && timeline.advance(now)) {
-				liveFrame.current = { ...race.current };
+			if (!document.hidden) {
+				timeline.advance(now);
+				liveFrame.current = timeline.sample();
 				// The clock displays tenths; the canvas still receives every physics update.
 				if (now - lastHud >= 100 || status(race.current) !== "racing") {
-					setFrame(liveFrame.current);
+					setFrame({ ...race.current });
 					lastHud = now;
 				}
 			}
