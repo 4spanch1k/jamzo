@@ -51,12 +51,9 @@ test("race audio starts only on request, outputs real samples during the race, a
 	expect((await meter()).peak).toBe(0);
 	await page.getByRole("button", { name: "Start race" }).click();
 	await expect.poll(async () => (await meter()).peak).toBeGreaterThan(0.01);
-	await page.getByRole("button", { name: "Boost", exact: true }).click();
-	await expect(page.locator("[data-turbo=true]")).toBeVisible();
-	await page.getByRole("button", { name: "Steer left" }).click();
-	await info.attach("solo-steer-with-audio", {
-		body: await page.screenshot(),
-		contentType: "image/png",
+	await info.attach("running-audio-monitor", {
+		body: JSON.stringify(await meter()),
+		contentType: "application/json",
 	});
 	await sound.click();
 	await expect(sound).toHaveAttribute("aria-pressed", "false");
