@@ -40,13 +40,13 @@ export function createCatalogFeedback() {
         context = undefined; // Haptics can still work without an audio device.
       }
     },
-    play(cue: CatalogCue) {
+    play(cue: CatalogCue, haptics = true) {
       if (!enabled || disposed || typeof window === "undefined") return;
       const now = performance.now();
       if (now - lastPlayed < 100 || document.hidden) return;
       lastPlayed = now;
       const tone = tones[cue];
-      if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      if (haptics && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
         navigator.vibrate?.(tone.pulse);
       }
       if (context?.state !== "running") return;

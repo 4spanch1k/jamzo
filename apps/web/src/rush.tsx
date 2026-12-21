@@ -14,6 +14,7 @@ import { soloClock } from "../../../games/almaty-rush/src/solo-clock";
 import "./rush.css";
 import { RushMinimap } from "./rush-minimap";
 import { almatyTeams } from "../../../games/almaty-rush/src/room-game";
+import { tyreScrub } from "./rush-driving-feedback";
 import { RushAudio } from "./rush-audio";
 import { Circuit } from "./rush-scene";
 import { RushMark, RaceCourse } from "./rush-broadcast";
@@ -271,7 +272,7 @@ export function RushPage() {
 								<b>{standings.length}</b> {t.cars}
 							</span>
 						</div>
-						<RushAudio language={lang} speed={frame.velocity} turbo={frame.turbo} hits={frame.hits} seconds={frame.seconds} racing={phase === "racing"} />
+						<RushAudio language={lang} distance={frame.distance} scrub={tyreScrub(frame)} speed={frame.velocity} turbo={frame.turbo} hits={frame.hits} seconds={frame.seconds} racing={phase === "racing"} />
 						<a className="rush-back" href="/" aria-label={t.back}>
 							<span aria-hidden="true">←</span> {t.back}
 						</a>

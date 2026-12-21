@@ -4,6 +4,7 @@ import { teamLabel } from "../game-catalog";
 import { RaceCourse, RushMark } from "../rush-broadcast";
 import { chaseSlot, finishGrid } from "../rush-spectator";
 import { RushMinimap } from "../rush-minimap";
+import { tyreScrub } from "../rush-driving-feedback";
 import { RushAudio } from "../rush-audio";
 import { Circuit } from "../rush-scene";
 import type { AlmatyRoomState } from "../../../../games/almaty-rush/src/room-game";
@@ -94,6 +95,7 @@ export default function AlmatyRushRoomScene({ room, language }: GameSceneProps) 
   const slots = teamIds.map((team) => snapshot.cars.find((car) => car.team === team));
   const focusSlot = chaseSlot(slots, snapshot.complete);
   const heard = slots[focusSlot];
+  const heardPose = focusSlot === 0 ? visual : visual.rivals[focusSlot - 1];
   return <section className="rush-room" aria-label={t.round}>
     <div style={{ position: "relative", aspectRatio: "16 / 9", overflow: "hidden", borderRadius: 12 }}>
       <Circuit race={visual} failed={failed} onFailed={setFailed} unavailable={t.no3d} label={t.track}
@@ -117,7 +119,7 @@ export default function AlmatyRushRoomScene({ room, language }: GameSceneProps) 
         <div className="rush-badges">
           <div className="rush-stage"><span>{t.lap}</span><b>{leadingLap}<small>/{snapshot.lapCount}</small></b></div>
           <div className="rush-field"><span>{t.crew}: <b>{standings.reduce((n,car)=>n+car.crew,0)}</b></span></div>
-          <RushAudio subject={focusSlot} language={language} speed={heard?.speed ?? 0} turbo={heard?.turbo ?? 0}
+          <RushAudio distance={heard?.distance ?? 0} scrub={heardPose ? tyreScrub(heardPose) : 0} subject={focusSlot} language={language} speed={heard?.speed ?? 0} turbo={heard?.turbo ?? 0}
             hits={heard?.hits ?? 0} seconds={snapshot.elapsedMs / 1000} racing={active && !snapshot.complete} />
         </div>
       </div>

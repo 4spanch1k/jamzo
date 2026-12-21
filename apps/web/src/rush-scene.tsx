@@ -14,6 +14,7 @@ import * as T from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { DDSLoader } from "three/addons/loaders/DDSLoader.js";
 import { coupeInputs } from "./rush-coupe-optics";
+import { tyreScrub } from "./rush-driving-feedback";
 import { addSkidMarks } from "./rush-skid-marks";
 import { createSuspension } from "./rush-suspension";
 import { installRushCarModels } from "./rush-cars";
@@ -981,7 +982,7 @@ export function Circuit({
 					v.car.rotation.x = Math.asin(T.MathUtils.clamp(tangent.y, -1, 1));
 					const contact = liveContacts.current?.[i] ?? (i === 0 ? r : undefined);
 					const p = v.solve(driver, now * .001, v.car.rotation.y, contact?.impact);
-					drawSkid(i, driver.distance, driver.x, driver.sideSpeed, r.seconds);
+					drawSkid(i, driver, r.seconds);
 					v.chassis.position.y = p.heave;
 					v.chassis.rotation.set(p.pitch, 0, p.roll, "YXZ");
 					v.chassis.updateMatrix();
@@ -1052,7 +1053,9 @@ export function Circuit({
 				for (let i = 0; i < cars.length; i++) {
 					const state = liveContacts.current?.[i] ?? (i === 0 ? r : undefined);
 					const driver = i === 0 ? r : r.rivals[i - 1];
-					if (state && driver && cars[i].car.visible) contacts.emit(state, driver.distance, camera, motionPreference.matches);
+					if (!driver || !cars[i].car.visible) continue;
+					contacts.tyres(i, r.seconds, tyreScrub(driver), cars[i].car, camera, motionPreference.matches);
+					if (state) contacts.emit(state, driver.distance, camera, motionPreference.matches);
 				}
 				contacts.end();
 				updatePromenade(camera.position, r.seconds);
