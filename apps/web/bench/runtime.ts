@@ -195,7 +195,7 @@ export function createPerfReplay(
 			gpuStatus,
 			buffers: [...buffers].map((s) => s.split("x").map(Number)),
 			adaptiveDisabled: true,
-			replay: throughLap ? "solo-v1-ticks-30..510" : "solo-v1-ticks-30..270",
+			replay: throughLap ? "solo-v2-first-lap-by-authoritative-distance" : "solo-v1-ticks-30..270",
 			frameDefinition:
 				"Completed-render throughput with at most two frames in flight; 0-timeout completion fences polled at RAF cadence. GPU drained before and after measured block. Not display presentation timestamps.",
 			cpuDefinition:

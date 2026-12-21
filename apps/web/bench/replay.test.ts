@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { lapLength } from "../../../games/almaty-rush/src/race";
 import { createTape } from "./replay";
 describe("deterministic Almaty benchmark", () => {
 	it("runs the same inputs across real physics independent of output sample rate", () => {
@@ -23,7 +24,8 @@ describe("deterministic Almaty benchmark", () => {
 			if (previous < 160.5 && pose.race.distance >= 160.5) crossed = true;
 		}
 		expect(crossed).toBe(true);
-		expect(pose.race.distance).toBeGreaterThan(240);
+		expect(pose.race.distance).toBeGreaterThanOrEqual(lapLength);
+		expect(pose.race.distance).toBeLessThan(lapLength + 1);
 		const tape = createTape(2, 241);
 		for (let i = 0; i < 22; i++) tape(i);
 		expect(tape(22).race.turbo).toBeGreaterThan(0);
