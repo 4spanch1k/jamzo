@@ -25,6 +25,7 @@ export interface FrameFacts {
 	renderedFrame: number;
 	cameraWorld: number[];
 	vehicleWorld: number[];
+	suspension: { pitchRad: number; rollRad: number; heaveM: number; tyreHeightsM: number[] };
 	playerX: number;
 	rivalDistances: number[];
 	calls: number;
@@ -56,6 +57,8 @@ export function observeEvidenceFrame(
 	race: Race,
 	vehicle: T.Object3D,
 	place: Place,
+	chassis: T.Object3D,
+	tyreHeights: T.Vector4,
 ) {
 	// Optional live recording callback, after the real WebGL draw and before
 	// the compositor discards the default framebuffer. This file is QA-build only.
@@ -90,6 +93,7 @@ export function observeEvidenceFrame(
 				fov: usedFov,
 				cameraWorld: usedCamera.matrixWorld.toArray(),
 				vehicleWorld: vehicle.matrixWorld.toArray(),
+				suspension: { pitchRad: chassis.rotation.x, rollRad: chassis.rotation.z, heaveM: chassis.position.y, tyreHeightsM: tyreHeights.toArray() },
 				playerX: race.x,
 				rivalDistances: race.rivals.map((r) => r.distance),
 				renderedFrame: renderer.info.render.frame,

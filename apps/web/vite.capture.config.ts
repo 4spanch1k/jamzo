@@ -26,7 +26,7 @@ const probe: Plugin = {
 					.replace(
 						draw,
 						draw +
-							"\n observeEvidenceFrame(gl, scene, camera, r, cars[0].car, place);",
+							"\n observeEvidenceFrame(gl, scene, camera, r, cars[0].car, place, cars[0].chassis, cars[0].inputs.contacts);",
 					),
 			map: null,
 		};
