@@ -87,6 +87,24 @@ describe("single-track arcade chassis", () => {
 			expect(car[key]).toBeGreaterThan(0);
 	});
 
+	it("aligns with the road when another car denies entry into its lane", () => {
+		const follower = startRace(),
+			neighbour = startRace();
+		follower.distance = neighbour.distance = 201;
+		follower.velocity = neighbour.velocity = 30;
+		follower.x = follower.lane = -1;
+		steer(follower, 1);
+		for (let t = 0; t < 90; t++) tickFleet([follower, neighbour]);
+		expect(follower.x).toBeCloseTo(-0.69, 8);
+		expect(follower.sideSpeed).toBe(0);
+		expect(Math.abs(follower.bodyYaw)).toBeLessThan(0.003);
+		expect(Math.abs(follower.slipAngle)).toBeLessThan(0.003);
+		expect(follower.lane).toBe(0); // Resume the originally requested merge when clear.
+		neighbour.distance += 100;
+		for (let t = 0; t < 90; t++) tickFleet([follower, neighbour]);
+		expect(follower.x).toBe(0);
+	});
+
 	it("samples between authoritative ticks without mutating the physical state", () => {
 		const car = cruising(30);
 		const clock = soloClock(car, 0);

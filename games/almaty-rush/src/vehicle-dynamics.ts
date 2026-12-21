@@ -62,15 +62,28 @@ export function steerAxle(car: Chassis) {
 
 // Resolve heading after traffic/road limits. This keeps tire slip tied to *actual*
 // velocity, not the unconstrained target trajectory. No independent visual wobble.
-export function resolveAxle(car: Chassis, proposed: number) {
+export function resolveAxle(car: Chassis, proposed: number, intended: number) {
+	// A neighbouring car can deny some or all lateral travel. With no movement
+	// into that gap, rack input must not keep rotating the chassis into its door.
+	const authority =
+		intended === car.x ? 1 : (proposed - car.x) / (intended - car.x);
 	car.sideSpeed = proposed === car.lane ? 0 : (proposed - car.x) / dt;
 	car.x = proposed;
 	const u = Math.max(0, car.velocity);
 	const travelYaw = Math.atan2(car.sideSpeed * laneWidth, Math.max(4, u));
-	const yawFromRack = (u * Math.tan(car.steerAngle)) / wheelbase;
-	const align = 6 * (travelYaw - car.bodyYaw);
-	const wanted = clamp(yawFromRack + align, -1.3, 1.3);
-	const rawRate = car.yawRate + (wanted - car.yawRate) * 0.31;
+	const yawFromRack = (authority * u * Math.tan(car.steerAngle)) / wheelbase;
+	const error = travelYaw - car.bodyYaw;
+	// Nonlinear tyre self-alignment: a fast opposite tap can cancel translation, but
+	// the old nose angle must unwind promptly rather than holding a prolonged skid.
+	const catchup = clamp((Math.abs(error) - 0.08) / 0.14, 0, 1);
+	const rateLimit = 1.3 + 0.85 * catchup;
+	const wanted = clamp(
+		yawFromRack * (1 - catchup) + (6 + 14 * catchup) * error,
+		-rateLimit,
+		rateLimit,
+	);
+	const rawRate =
+		car.yawRate + (wanted - car.yawRate) * (0.31 + 0.15 * catchup);
 	// Limit the heading, not the instantaneous slip: a reversal or impact may
 	// redirect the contact velocity without teleporting the body orientation.
 	const heading = clamp(car.bodyYaw + rawRate * dt, -0.48, 0.48);

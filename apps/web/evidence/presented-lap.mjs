@@ -76,14 +76,14 @@ try {
 	// This does not skip or pause any part of the race.
 	await page.waitForTimeout(3500);
 	const data = await page.evaluate(
-		async ({ width, height, impactOnly }) => {
+		async ({ width, height, impactOnly, curveReview }) => {
 			const canvas = document.querySelector(".rush-scene canvas"),
 				gl = canvas.getContext("webgl2"),
 				api = window.jamzoEvidence;
 			const { lapLength, firstCentreGate } = api.read();
 			const events = impactOnly ? [] : [
 				[firstCentreGate+25, "ArrowLeft"], [firstCentreGate+45, "ArrowRight"],
-				[lapLength*.47, "ArrowRight"], [lapLength*.5, "Space"], [lapLength*.56, "ArrowLeft"],
+				...(curveReview && lapLength>1000 ? [[350, "ArrowRight"], [418,"Space"], [455,"ArrowLeft"]] : [[lapLength*.47, "ArrowRight"], [lapLength*.5, "Space"], [lapLength*.56, "ArrowLeft"]]),
 			].sort((a,b)=>a[0]-b[0]), inputs = [], frames = [];
 			let firstImpactSeconds = null;
 			let when = performance.now();
@@ -152,7 +152,7 @@ try {
 				),
 			};
 		},
-		{ width, height, impactOnly:process.env.IMPACT_ONLY==="1" },
+		{ width, height, impactOnly:process.env.IMPACT_ONLY==="1", curveReview:process.env.CURVE_REVIEW==="1" },
 	);
 	const { frames, inputs, renderer } = data;
 	assert.deepEqual(errors, []);
@@ -245,6 +245,22 @@ try {
 	if(visibleImpact) clip(visibleImpact.t,7,"barrier-impact.mp4");
 	const turn=inputs.find((x,i)=>x.code?.startsWith("Arrow") && inputs[i+1] && inputs[i+1].t-x.t>400 && inputs[i+1].code!==x.code);
 	if(turn) clip(turn.t,8,"steering.mp4");
+	if (!impactOnly && data.lapLength>1000 && process.env.CURVE_REVIEW==="1") {
+		// Export actual presentations, not a nearest official tick projected after the take.
+		const sectors = [["viaduct",308],["serpentine",423],["tunnel",624]];
+		const stills = [];
+		for (const [label, targetM] of sectors) {
+			const selected = frames.reduce((best,frame)=>Math.abs(frame.metres-targetM)<Math.abs(best.metres-targetM)?frame:best);
+			await writeFile(path.join(out,label+".jpg"),Buffer.from(selected.frame,"base64"));
+			stills.push({label,targetM,actualM:selected.metres,wallMs:selected.t});
+		}
+		const start = records.filter(f=>f.metres<=345).at(-1) || records[0];
+		const end = records.find(f=>f.metres>=492) || records.at(-1);
+		const startS = Math.max(0, start.t/1000-0.05);
+		const duration = (end.t-start.t)/1000 + 0.15;
+		execFileSync("ffmpeg",["-loglevel","error","-y","-ss",String(startS),"-i",mp4,"-t",String(duration),"-c:v","libx264","-threads","2","-fps_mode","vfr","-movflags","+faststart",path.join(out,"serpentine-live.mp4")]);
+		await writeFile(path.join(out,"review-sectors.json"),JSON.stringify({stills,turn:{firstM:start.metres,lastM:end.metres,startS,duration,observedInputs:inputs.filter(a=>a.t>=start.t&&a.t<=end.t),presentations:records.filter(f=>f.t>=start.t&&f.t<=end.t).length}},null,2));
+	}
 	await writeFile(
 		path.join(out, "live-lap.json"),
 		JSON.stringify(

@@ -368,4 +368,34 @@ describe("Physics V3 chase", () => {
 			}
 		}
 	});
+
+	it("does not give the opening steer an opposite screen-space nudge as a bend changes curvature", () => {
+		for (const [m, side] of [
+			[25, 1],
+			[190, -1],
+			[310, 1],
+			[480, 1],
+		] as const) {
+			const r = startRace(),
+				cam = new PerspectiveCamera(45, 16 / 9),
+				rig = createRaceCamera(route);
+			r.distance = m - 15;
+			r.velocity = 30;
+			let priorX = 0;
+			for (let i = 0; i <= 31; i++) {
+				for (const bot of r.rivals) bot.distance = r.distance + 50;
+				rig(cam, r, 0, undefined, (i * 1000) / 60);
+				cam.updateMatrixWorld();
+				const p = sampleCircuit(r.distance, r.x * 4.3, new Vector3());
+				p.y += 0.8;
+				const x = p.project(cam).x;
+				if (i === 30) {
+					priorX = x;
+					steer(r, side);
+				}
+				if (i === 31) expect((x - priorX) * side).toBeGreaterThan(0);
+				tick(r);
+			}
+		}
+	});
 });

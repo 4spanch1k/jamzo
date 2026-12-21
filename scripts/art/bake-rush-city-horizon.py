@@ -80,17 +80,17 @@ def main():
     # panorama. Invert a camera projection with ONE focal length for both axes.
     # With separate yaw/elevation scales, peaks grow wide even at the optical centre.
     h, w = snow.shape[:2]
-    focal = 0.75*w
-    angle = np.deg2rad(np.clip(yaw,-43,43))
+    focal = 0.90*w
+    azimuth = np.abs(yaw)
+    edge = np.rad2deg(np.arctan(.5*w/focal))
+    # Continue the photographic foothills beyond the edges of the hero photo;
+    # never spread a few edge columns over the rest of the hemisphere. Only
+    # distant rock survives beyond the plates, not a mirrored tower or city.
+    angle = np.deg2rad(np.sign(yaw)*np.clip(edge-np.abs(azimuth-edge),-edge,edge))
     south_u = .5 + focal*np.tan(angle)/w
-    # The camera photo is finite. Two smaller clear-cut foothill plates bridge
-    # its edges down to the city. Use rock only, not copies of the famous tower.
-    wing = np.deg2rad(np.abs(yaw)-34)
-    wing_u = .26 + 1.33*np.tan(np.clip(wing,-.7,.7)) * np.where(yaw>0,1,-1)
-    wing_visible = smooth((.27-np.abs(wing_u-.26))/.055)[...,None]
-    wing_relief = 1-.97*smooth((np.abs(yaw)-35)/9)
-    shoulder = 1-.92*smooth((np.abs(yaw)-22)/12)
-    south_end = smooth((.50-np.abs(south_u-.5))/.05)[...,None]
+    shoulder = 1-.965*smooth((azimuth-edge)/47)
+    side = smooth((azimuth-edge)/9)[...,None]
+    distant = smooth((azimuth-edge)/34)[...,None]
     # Wrap within the photograph; clamping the city at the ends of the old
     # 280-degree mapping smeared its last scanline through the foothills.
     north_u = .045+.91*(np.mod(yaw,360)/360)
@@ -104,15 +104,19 @@ def main():
         # A camera viewing the plate from another heading must sample Z-depth,
         # not horizontal ring distance. The cosine term preserves flank perspective.
         rise = np.tan(np.deg2rad(elevation+.3))
-        south_v = .615-focal*(np.maximum(rise,0)/shoulder+np.minimum(rise,0))/(h*np.cos(angle))
+        south_v = .565-focal*(np.maximum(rise,0)/shoulder+np.minimum(rise,0))/(h*np.cos(angle))
         s = sample(snow, south_u, south_v)
         ridge = sample(matte,south_u,south_v)
-        # Only the terminal rock relief recedes. Streets and the hill below the
-        # tower stay level, instead of following a warped vertical image strip.
-        wing_v = .46 - (1.33*w/h)*np.tan(np.deg2rad(elevation+.35))/(wing_relief*np.cos(np.clip(wing,-.7,.7)))
-        wcolor = sample(snow,wing_u,wing_v)*.67 + np.array([126,119,149])*.33
-        wmask = sample(matte,wing_u,wing_v)*wing_visible*smooth((elevation-.15)/2)[...,None]
-        land = ridge*south_end
+        # Eastern continuations take only a second piece of granite from the
+        # left side. The central antenna and the actual city are never repeated.
+        wing_u = np.minimum(south_u,1-south_u)
+        wcolor = sample(snow,wing_u,south_v)
+        wrock = sample(matte,wing_u,south_v)
+        s = s*(1-side)+wcolor*side
+        land = ridge*(1-side)+wrock*side
+        s = s*(1-.45*distant)+np.array([123,120,145])*.45*distant
+        land *= 1-side*(1-smooth((elevation+4)/2)[...,None])
+        land *= (1-smooth((azimuth-71)/6))[...,None]
         # The source ends above the ridge. Extend with an actual angular sky gradient and
         # the northern plate's cloud field, not columns of its uppermost scanline.
         zenith = np.array([91,106,160]) + 8*np.cos(np.deg2rad(yaw+88))[...,None]
@@ -124,8 +128,6 @@ def main():
         n = cap*(1-north_weight)+n*north_weight
         earth = smooth((-9-elevation)/2.3)[...,None]
         n = n*(1-earth)+np.array([60,63,57])*earth
-        # Low shoulders terminate in atmospheric haze, not transparent sky through solid cliffs.
-        n = n*(1-wmask)+wcolor*wmask
         rgb = s*land+n*(1-land)
         below = smooth((-9-elevation)/3)[...,None]
         rgb = rgb*(1-below) + np.array([60,63,57])*below

@@ -1,0 +1,86 @@
+{
+  "details": "Production browser /rush?lang=en; viewport 640x360, clock-driven 450+17ms after Start, real ArrowLeft, adaptive resolution left on. HUD distance is equal in each pair; movement comparison only, not a timing benchmark. V3 includes initial camera and body integrations; not a single-variable yaw diagnostic.",
+  "baseline": "7bf748ada130b04548b3096d4a80590b1bdfb488",
+  "i1": {
+    "rec": [
+      {
+        "t": 120,
+        "dist": "13 m",
+        "lane": "Lane 1/3",
+        "buffer": [
+          640,
+          360
+        ]
+      },
+      {
+        "t": 300,
+        "dist": "18 m",
+        "lane": "Lane 1/3",
+        "buffer": [
+          640,
+          360
+        ]
+      },
+      {
+        "t": 540,
+        "dist": "25 m",
+        "lane": "Lane 1/3",
+        "buffer": [
+          640,
+          360
+        ]
+      },
+      {
+        "t": 800,
+        "dist": "33 m",
+        "lane": "Lane 1/3",
+        "buffer": [
+          640,
+          360
+        ]
+      }
+    ],
+    "errors": []
+  },
+  "v2": {
+    "rec": [
+      {
+        "t": 120,
+        "dist": "13 m",
+        "lane": "Lane 1/3",
+        "buffer": [
+          640,
+          360
+        ]
+      },
+      {
+        "t": 300,
+        "dist": "18 m",
+        "lane": "Lane 1/3",
+        "buffer": [
+          640,
+          360
+        ]
+      },
+      {
+        "t": 540,
+        "dist": "25 m",
+        "lane": "Lane 1/3",
+        "buffer": [
+          428,
+          241
+        ]
+      },
+      {
+        "t": 800,
+        "dist": "33 m",
+        "lane": "Lane 1/3",
+        "buffer": [
+          428,
+          241
+        ]
+      }
+    ],
+    "errors": []
+  }
+}

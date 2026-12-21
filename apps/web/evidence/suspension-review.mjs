@@ -45,15 +45,22 @@ try {
 		deviceScaleFactor: 1,
 	});
 	const errors = [];
-	page.on("pageerror", (e) => errors.push(e.message));
+	page.on("pageerror", (e) => {
+		errors.push(e.message);
+		console.error(e.message);
+	});
 	page.on("console", (m) => {
-		if (m.type() === "error") errors.push(m.text());
+		if (m.type() === "error") { errors.push(m.text()); console.error(m.text()); }
 	});
 	await page.clock.install({ time: new Date("2026-01-01T00:00:00Z") });
 	await page.goto(server.resolvedUrls.local[0] + "rush?lang=en", {
 		waitUntil: "networkidle",
 	});
-	await page.locator(".rush-world-markers i:not([hidden])").nth(3).waitFor();
+	await page.waitForFunction(
+		() => window.jamzoEvidence?.read().geometryCount > 30,
+		undefined,
+		{ timeout: 120_000 },
+	);
 	await page.clock.pauseAt(new Date("2026-01-01T01:00:00Z"));
 	await page.clock.runFor(48);
 	await page
@@ -61,7 +68,9 @@ try {
 		.dispatchEvent("click");
 	await page.evaluate(() => document.activeElement?.blur());
 	// These markers are projected with the race camera, not the close-up lens.
-	await page.addStyleTag({content:".rush-world-markers { visibility: hidden }"});
+	await page.addStyleTag({
+		content: ".rush-world-markers { visibility: hidden }",
+	});
 	const client = await page.context().newCDPSession(page),
 		samples = [];
 	for (let i = 0; i < 49; i++) {
@@ -94,6 +103,7 @@ try {
 			metres: state.metres,
 			x: state.playerX,
 			turbo: state.turbo,
+			...state.suspension,
 		});
 		if ([0, 8, 16, 32, 48].includes(i))
 			await writeFile(
