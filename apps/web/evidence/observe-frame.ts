@@ -1,7 +1,7 @@
 // Injected only by vite.capture.config.ts. Keep the same renderer, assets,
 // race state and HUD. Inspection cameras are explicitly labelled non-gameplay.
 import * as T from "three";
-import type { Race } from "../../../games/almaty-rush/src/race";
+import { lapLength, gates, type Race } from "../../../games/almaty-rush/src/race";
 import { textureInventory } from "./texture-inventory";
 
 type Place = (o: T.Object3D, m: number, x: number, y: number) => void;
@@ -12,6 +12,8 @@ export type EvidenceView =
 	| "inspection-reverse";
 export interface FrameFacts {
 	view: EvidenceView;
+	lapLength: number;
+	firstCentreGate: number;
 	drawingBuffer: number[];
 	canvas: number[];
 	css: number[];
@@ -37,6 +39,8 @@ declare global {
 			metres: number,
 			seconds: number,
 			turbo: number,
+			hits: number,
+			impact: number,
 		) => void;
 		jamzoEvidence?: {
 			read(): FrameFacts;
@@ -60,6 +64,8 @@ export function observeEvidenceFrame(
 		race.distance,
 		race.seconds,
 		race.turbo,
+		race.hits,
+		race.impact,
 	);
 	let view: EvidenceView = "gameplay";
 	let usedFov = camera.fov;
@@ -72,6 +78,8 @@ export function observeEvidenceFrame(
 			const rect = canvas.getBoundingClientRect();
 			return {
 				view,
+				lapLength,
+				firstCentreGate: gates.find(g => g.lane===0)!.distance,
 				drawingBuffer: [gl.drawingBufferWidth, gl.drawingBufferHeight],
 				canvas: [canvas.width, canvas.height],
 				css: [rect.width, rect.height],

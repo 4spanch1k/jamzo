@@ -42,7 +42,7 @@ if (o.help) {
   three counterbalanced repetitions, eight independent switches and a 2×2 top-pair check.
   JSON, HTML, PNGs and a separately timed CPU/GC trace under artifacts/almaty-benchmark/.
   --modes=720p,1080p,native --repeats=3 --frames=120 --warmup=24 --out=DIR
-  --through-lap Measure ticks 30..510, crossing the 160.5 m seam and the lap line
+  --through-lap Sample the deterministic race from tick 30 through the first actual lap crossing
   --all-on      Full-quality only, for comparing two game revisions at identical settings
   --smoke       Only all-on and shadows-off, short single-repeat single-resolution run (not a release test)
   --quick-matrix Short cloud diagnostic matrix including all eight switches and pair; not a release test

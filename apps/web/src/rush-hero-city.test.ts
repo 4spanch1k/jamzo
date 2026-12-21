@@ -1,3 +1,4 @@
+import { lapLength } from "../../../games/almaty-rush/src/race";
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { circuit } from "./rush-circuit";
@@ -32,8 +33,8 @@ describe("Almaty hero architecture", () => {
 			const x1 = Math.max(...extents.map((a) => a.max[0])) * scale;
 			const z0 = Math.min(...extents.map((a) => a.min[2])) * scale;
 			const z1 = Math.max(...extents.map((a) => a.max[2])) * scale;
-			const center = circuit.getPointAt(meter / 240),
-				dir = circuit.getTangentAt(meter / 240);
+			const center = circuit.getPointAt(meter / lapLength),
+				dir = circuit.getTangentAt(meter / lapLength);
 			const angle = Math.atan2(-dir.x, -dir.z),
 				cs = Math.cos(angle + yaw),
 				sn = Math.sin(angle + yaw);
@@ -80,7 +81,7 @@ it("grounds the return-quarter homes, keeps the mountain sightline, and shares a
 	const apron = scene.accessors[primitives[0].attributes.POSITION];
 	expect(homes.length).toBeGreaterThanOrEqual(12);
 	for (const [, meter, , base, , scale] of homes) {
-		const y = circuit.getPointAt(meter / 240).y + base;
+		const y = circuit.getPointAt(meter / lapLength).y + base;
 		expect(y + apron.min[1] * scale).toBeLessThan(-12.05);
 		expect(y + apron.max[1] * scale).toBeLessThan(3.2);
 	}

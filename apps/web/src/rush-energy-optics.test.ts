@@ -1,8 +1,9 @@
 import * as T from "three";
 import { expect, it } from "vitest";
+import { lapLength, pads, pickups } from "../../../games/almaty-rush/src/race";
 import { addEnergyOptics } from "./rush-energy-optics";
 
-it("keeps light tied to collected IDs and fits all five practicals in one depth-tested draw", () => {
+it("keeps light tied to collected IDs and fits all lap pickups and pads in one depth-tested draw", () => {
 	const scene = new T.Scene();
 	const fx = addEnergyOptics(
 		scene,
@@ -14,12 +15,15 @@ it("keeps light tied to collected IDs and fits all five practicals in one depth-
 	expect(mesh.material.depthTest).toBe(true);
 	expect(mesh.material.depthWrite).toBe(false);
 	expect(mesh.material.forceSinglePass).toBe(true);
-	expect((mesh.geometry.index?.count ?? 0) / 3).toBe(62);
+	const pickupCount = pickups.filter((p) => p.distance < lapLength).length;
+	const padCount = pads.filter((p) => p.distance < lapLength).length;
+	expect((mesh.geometry.index?.count ?? 0) / 3).toBe(10 * pickupCount + 16 * padCount);
 	fx.pickup(1, false, 0.08);
 	fx.pad(1, 1);
 	const power = Array.from(mesh.material.uniforms.energy.value as Float32Array);
-	expect(power.slice(0, 4)).toEqual([1, 0, 1, 1]);
-	expect(power[4]).toBeCloseTo(1.45);
+	expect(power).toHaveLength(pickupCount + padCount);
+	for (const [i, value] of power.entries())
+		expect(value).toBeCloseTo(i === 1 ? 0 : i === pickupCount + 1 ? 1.45 : 1);
 	const tag = mesh.geometry.getAttribute("tag"),
 		p = mesh.geometry.getAttribute("position");
 	for (let i = 0; i < p.count; i++) {

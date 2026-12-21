@@ -1,0 +1,59 @@
+import * as T from "three";
+
+type Place = (o: T.Object3D, metres: number, side: number, height: number) => void;
+
+// Paint the two rear contact patches on the road, not a sprite glued to the car.
+// All four cars share one fixed-size draw buffer; parked cars produce no geometry.
+export function addSkidMarks(scene: T.Scene, place: Place) {
+	const capacity = 192;
+	const positions = new T.BufferAttribute(new Float32Array(capacity * 12), 3).setUsage(T.DynamicDrawUsage);
+	const index = new Uint16Array(capacity * 6);
+	for (let i = 0; i < capacity; i++) {
+		const v = i * 4;
+		index.set([v, v + 1, v + 2, v + 2, v + 1, v + 3], i * 6);
+	}
+	const geo = new T.BufferGeometry();
+	geo.setIndex(new T.BufferAttribute(index, 1));
+	geo.setAttribute("position", positions);
+	geo.setDrawRange(0, 0);
+	const mesh = new T.Mesh(geo, new T.MeshBasicMaterial({
+		color: 0x18141e, transparent: true, opacity: 0.29, depthWrite: false,
+		polygonOffset: true, polygonOffsetFactor: -2, side: T.FrontSide,
+	}));
+	mesh.frustumCulled = false;
+	mesh.name = "rush-tyre-marks";
+	scene.add(mesh);
+	const probe = new T.Object3D();
+	const cars = Array.from({ length: 4 }, () => ({ at: NaN, x: 0 }));
+	let cursor = 0, used = 0, lastSecond = 0;
+	return (slot: number, distance: number, lane: number, sideSpeed: number, seconds: number) => {
+		if (seconds < lastSecond) {
+			for (const car of cars) car.at = NaN;
+			cursor = used = 0;
+			geo.setDrawRange(0, 0);
+		}
+		lastSecond = seconds;
+		const car = cars[slot], step = distance - car.at;
+		if (step >= 0 && step < 0.27) return;
+		if (step >= 0.27 && step <= 3.5 && Math.abs(sideSpeed) > 1.5) {
+			// Both tyres share the rear axle's road sample (two spline calls, not eight).
+			for (let end = 0; end < 2; end++) {
+				place(probe, (end ? distance : car.at) - 1.44, (end ? lane : car.x) * 4.3, .022);
+				const rightX = Math.cos(probe.rotation.y), rightZ = -Math.sin(probe.rotation.y);
+				for (let tyre = 0; tyre < 2; tyre++) {
+					for (let edge = 0; edge < 2; edge++) {
+						const side = (tyre ? .805 : -.805) + (edge ? .085 : -.085);
+						const vertex = ((cursor + tyre) % capacity) * 4 + end * 2 + edge;
+						positions.setXYZ(vertex, probe.position.x + rightX * side, probe.position.y, probe.position.z + rightZ * side);
+					}
+				}
+			}
+			cursor = (cursor + 2) % capacity;
+			used = Math.min(used + 2, capacity);
+			positions.needsUpdate = true;
+			geo.setDrawRange(0, used * 6);
+		}
+		car.at = distance;
+		car.x = lane;
+	};
+}

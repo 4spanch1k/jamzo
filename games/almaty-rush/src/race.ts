@@ -1,4 +1,6 @@
-export const lapLength = 240;
+import { routeLength } from "./route";
+
+export const lapLength = routeLength;
 export const lapCount = 3;
 export const finish = lapLength * lapCount;
 
@@ -20,16 +22,37 @@ const circuitGates = [
 	{ lane: -1, distance: 98 },
 	{ lane: 1, distance: 143 },
 	{ lane: 0, distance: 189 },
+	{ lane: -1, distance: 276 },
+	{ lane: 1, distance: 361 },
+	{ lane: 0, distance: 433 },
+	{ lane: 1, distance: 536 },
+	{ lane: -1, distance: 666 },
+	{ lane: 0, distance: 790 },
+	{ lane: 1, distance: 890 },
+	{ lane: -1, distance: 975 },
 ];
 export const gates = everyLap(circuitGates);
 export const pads = everyLap([
 	{ lane: -1, distance: 71 },
 	{ lane: 1, distance: 157 },
+	{ lane: 0, distance: 246 },
+	{ lane: -1, distance: 344 },
+	{ lane: 1, distance: 488 },
+	{ lane: 0, distance: 647 },
+	{ lane: -1, distance: 815 },
+	{ lane: 1, distance: 931 },
 ]);
 export const pickups = everyLap([
 	{ lane: -1, distance: 32 },
 	{ lane: 1, distance: 115 },
 	{ lane: 0, distance: 176 },
+	{ lane: 1, distance: 306 },
+	{ lane: 0, distance: 413 },
+	{ lane: -1, distance: 515 },
+	{ lane: 1, distance: 620 },
+	{ lane: 0, distance: 754 },
+	{ lane: -1, distance: 873 },
+	{ lane: 1, distance: 1004 },
 ]);
 
 const dt = 1 / 60;

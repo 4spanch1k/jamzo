@@ -1,3 +1,4 @@
+import { lapLength } from "../../../games/almaty-rush/src/race";
 import * as T from "three";
 import { describe, expect, it } from "vitest";
 import { cityBatches, prepareWindowLod } from "./rush-city-lod";
@@ -80,7 +81,7 @@ it("uses unique window primitives and bounds from every shipped site on the benc
 	expect(geometries.length).toBeGreaterThan(0);
 	expect(new Set(geometries).size).toBe(geometries.length);
 	const place = (o: T.Object3D, metres: number, x: number, y = 0) => {
-		const u = T.MathUtils.euclideanModulo(metres, 240) / 240,
+		const u = T.MathUtils.euclideanModulo(metres, lapLength) / lapLength,
 			d = circuit.getTangentAt(u),
 			p = circuit.getPointAt(u);
 		o.rotation.y = Math.atan2(-d.x, -d.z);

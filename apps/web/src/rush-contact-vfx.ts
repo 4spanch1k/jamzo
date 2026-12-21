@@ -1,8 +1,14 @@
 import * as T from "three";
-import { gates, pickups } from "../../../games/almaty-rush/src/race";
+import {
+	gates,
+	impactSeconds,
+	pickups,
+} from "../../../games/almaty-rush/src/race";
 
 export type ContactState = {
 	impact: number;
+	lastBarrier: number;
+	impactSide: -1 | 1;
 	pickupFlash: number;
 	collected: readonly number[];
 };
@@ -15,10 +21,8 @@ type Place = (
 
 // Use gameplay counters, never screen-space proximity. The same counters survive
 // skipped host snapshots and don't need a second, visual-only event stream.
-export function activeContact(driver: ContactState, distance: number) {
-	if (driver.impact <= 0) return;
-	// A remote presentation interpolates up to 100ms behind its authoritative state.
-	return gates.find((g) => Math.abs(g.distance - distance) < 20);
+export function activeContact(driver: ContactState) {
+	return driver.impact > 0 ? gates[driver.lastBarrier] : undefined;
 }
 export function activePickup(driver: ContactState) {
 	const last = driver.collected.at(-1);
@@ -74,12 +78,28 @@ export function createContactVfx(
 	mesh.frustumCulled = false;
 	mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
 	scene.add(mesh);
+	// Stripe and plastic fragments use a single pooled draw only while a gate is hit.
+	const chips = new T.InstancedMesh(
+		new T.BoxGeometry(1, 1, 1),
+		new T.MeshStandardMaterial({ roughness: 0.84 }),
+		4 * 4,
+	);
+	chips.name = "rush-barrier-fragments";
+	chips.count = 0;
+	chips.visible = false;
+	chips.frustumCulled = false;
+	chips.instanceMatrix.setUsage(T.DynamicDrawUsage);
+	const orange = new T.Color(0xfd813e),
+		reflector = new T.Color(0xffdf91);
+	for (let i = 0; i < 16; i++) chips.setColorAt(i, i % 2 ? reflector : orange);
+	scene.add(chips);
 	const stamp = new T.Object3D(),
 		anchor = new T.Object3D();
 	const smoke = new T.Color(0xd9c7bd),
 		spark = new T.Color(0xffc371),
 		glint = new T.Color(0xe9bcff);
-	let count = 0;
+	let count = 0,
+		chipCount = 0;
 	function sprite(
 		camera: T.Camera,
 		tile: number,
@@ -106,7 +126,7 @@ export function createContactVfx(
 	}
 	return {
 		begin() {
-			count = 0;
+			count = chipCount = 0;
 		},
 		emit(
 			state: ContactState,
@@ -114,10 +134,39 @@ export function createContactVfx(
 			camera: T.Camera,
 			reducedMotion: boolean,
 		) {
-			const gate = activeContact(state, distance);
-			if (gate) {
-				const t = T.MathUtils.clamp((0.82 - state.impact) / 0.82, 0, 1);
+			const gate = activeContact(state);
+			if (gate && Math.abs(distance - gate.distance) < 60) {
+				const t = T.MathUtils.clamp(
+					(impactSeconds - state.impact) / impactSeconds,
+					0,
+					1,
+				);
 				place(anchor, gate.distance, gate.lane * 4.3, 0.22);
+				if (!reducedMotion) {
+					anchor.updateMatrix();
+					for (let i = 0; i < 4; i++) {
+						const side = i % 2 ? 1 : -1;
+						const age = t * impactSeconds;
+						const shrink = Math.min(1, 5 * (1 - t));
+						stamp.position.set(
+							side * (0.32 + i * 0.15 + age * 2.1) +
+								state.impactSide * age * 0.6,
+							Math.max(-0.14, 0.38 + age * (2.5 + i * 0.43) - 5.7 * age * age),
+							0.18 - age * (1.7 + i * 0.47),
+						);
+						stamp.rotation.set(
+							age * (4 + i),
+							side * age * 3,
+							side * (0.32 + age * 6),
+						);
+						stamp.scale
+							.set(0.24 + i * 0.085, 0.15, 0.065)
+							.multiplyScalar(shrink);
+						stamp.updateMatrix();
+						stamp.matrix.premultiply(anchor.matrix);
+						chips.setMatrixAt(chipCount++, stamp.matrix);
+					}
+				}
 				for (let i = 0; i < (reducedMotion ? 1 : 3); i++) {
 					const side = reducedMotion ? 0 : i - 1;
 					sprite(
@@ -172,6 +221,9 @@ export function createContactVfx(
 			}
 		},
 		end() {
+			chips.count = chipCount;
+			chips.visible = chipCount > 0;
+			if (chipCount) chips.instanceMatrix.needsUpdate = true;
 			mesh.count = count;
 			mesh.visible = count > 0;
 			if (count) {
@@ -181,6 +233,7 @@ export function createContactVfx(
 			}
 		},
 		dispose() {
+			chips.dispose();
 			mesh.dispose();
 		},
 	};

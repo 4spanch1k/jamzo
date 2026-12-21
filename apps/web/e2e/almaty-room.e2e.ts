@@ -8,7 +8,7 @@ test("four touch crews race, rejoin with the same identity and receive the serve
 	browser,
 	baseURL,
 }, info) => {
-	test.setTimeout(105_000);
+	test.setTimeout(210_000);
 	const capture = process.env.JAMZO_HERO_CAPTURE === "1";
 	const host = await browser.newPage({
 		viewport: capture
@@ -169,6 +169,42 @@ test("four touch crews race, rejoin with the same identity and receive the serve
 				),
 			)
 			.toBe(true);
+		const venueMap = host.locator('.rush-minimap[data-layout="venue"]');
+		await expect(venueMap.locator('g[data-team]')).toHaveCount(4);
+		await expect(venueMap.locator('[data-own="true"]')).toHaveCount(0);
+		await expect(venueMap.locator('[data-start-finish]')).toBeVisible();
+		for (const [i, phone] of phones.entries()) {
+			const map = phone.locator('.rush-minimap[data-layout="controller"]');
+			await expect(map.locator('g[data-team]')).toHaveCount(4);
+			await expect(map.locator('[data-own="true"]')).toHaveAttribute('data-team', roster[i]?.team ?? 'missing');
+		}
+		// Independent oracle: walk the displayed SVG centreline by authoritative lap
+		// fraction. True cartographic anchors (not separated arrow glyphs) additionally
+		// include a lane offset. Compare time-coherent snapshots, not four best-ofs.
+		const observed = await blue.locator('.rush-minimap svg').evaluate(svg => {
+			const road = svg.querySelector('path')!, len = road.getTotalLength();
+			const n = 512;
+			return {
+				road: Array.from({length:n},(_,i)=>{
+					const p=road.getPointAtLength(i*len/n); return [p.x,p.y];
+				}),
+				teams:Array.from(svg.querySelectorAll('g[data-team]'),g=>{
+					const point=g.querySelector('circle')!;
+					return {team:g.getAttribute('data-team'),x:Number(point.getAttribute('cx')),y:Number(point.getAttribute('cy'))};
+				})
+			};
+		});
+		const mapError = (s: AlmatyRoomState) => Math.max(...observed.teams.map(p => {
+			const c=s.cars.find(c=>c.team===p.team)!;
+			const fraction=((c.distance%s.lapLength)+s.lapLength)%s.lapLength/s.lapLength;
+			const q=observed.road[Math.round(fraction*observed.road.length)%observed.road.length];
+			return Math.hypot(p.x-q[0],p.y-q[1]);
+		}));
+		await expect.poll(()=>snapshots.some(s=>mapError(s)<5),{timeout:5000}).toBe(true);
+		const mapWorstError = Math.min(...snapshots.map(mapError));
+		const mapPng = info.outputPath("route-map-in-game.png");
+		await venueMap.screenshot({path:mapPng, timeout:85000, animations:"disabled"});
+		await info.attach("route-map-in-game",{path:mapPng, contentType:"image/png"});
 		// Navigating to a blank page can preserve a live socket in a retained
 		// document. Closing the actual controller tab simulates a real transport
 		// loss; reopening the same browser context keeps the phone identity.
@@ -226,12 +262,13 @@ test("four touch crews race, rejoin with the same identity and receive the serve
 		await host.bringToFront();
 		await expect(
 			host.getByRole("heading", { name: "Round finished", exact: true }),
-		).toBeVisible({ timeout: 60_000 });
+		).toBeVisible({ timeout: 145_000 });
 		await expect.poll(() => room?.phase).toBe("finished");
 		expect(room?.players).toHaveLength(4);
 		const final = snapshots.at(-1);
 		if (!final?.complete || !room?.game)
 			throw Error("Server did not broadcast a finished race");
+		expect(final.cars.filter(c=>c.crew>0).every(c=>c.lapTimes.length===3 && c.status==="finished")).toBe(true);
 		const scores = room.game.scores;
 		for (const [i, phone] of phones.entries()) {
 			const team = roster[i]?.team;
@@ -256,6 +293,7 @@ test("four touch crews race, rejoin with the same identity and receive the serve
 					scores,
 					rejoinedSamePlayer: true,
 					decodedProjectorQR: decodeQR,
+					mapVenueMarkers:4, mapOwnMarkerVerifiedOnAllPhones:true, mapWorstAnchorErrorSvgPx:mapWorstError,
 					reconnectVerifiedOn: mobileRoom?.players.some(
 						(p) => p.id === returnId && p.connected,
 					)

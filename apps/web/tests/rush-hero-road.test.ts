@@ -14,22 +14,26 @@ describe("Almaty hero pavement", () => {
 		expect(length).toBeGreaterThan(150);
 		expect(length).toBeLessThanOrEqual(200);
 		expect(circuit.closed).toBe(true);
-		expect(circuit.arcLengthDivisions).toBe(768);
+		expect(circuit.arcLengthDivisions).toBeGreaterThan(lapLength * 3);
 	});
 	it("preserves geometry for markings crossing the atlas boundaries", () => {
 		expect(hasBakedMarking(0)).toBe(true);
 		expect(hasBakedMarking(152)).toBe(true);
 		expect(hasBakedMarking(160)).toBe(false);
-		expect(hasBakedMarking(216)).toBe(true);
-		expect(hasBakedMarking(224)).toBe(true);
+		expect(hasBakedMarking(166)).toBe(true);
+		expect(hasBakedMarking(216)).toBe(false);
+		expect(hasBakedMarking(lapLength - 26)).toBe(true);
+		expect(hasBakedMarking(lapLength - 16)).toBe(true);
 	});
 	it("never doubles baked lamp pools and keeps boundary objects on the geometry path", () => {
 		expect(hasBakedLamp(7)).toBe(true);
 		expect(hasBakedLamp(154)).toBe(true);
-		expect(hasBakedLamp(175)).toBe(true);
-		expect(hasBakedLamp(217)).toBe(true);
-		expect(hasBakedLamp(238)).toBe(true);
+		expect(hasBakedLamp(166)).toBe(true);
+		expect(hasBakedLamp(175)).toBe(false);
+		expect(hasBakedLamp(217)).toBe(false);
+		expect(hasBakedLamp(lapLength - 23)).toBe(true);
+		expect(hasBakedLamp(lapLength - 2)).toBe(true);
 		expect(hasBakedLamp(160.5)).toBe(false);
-		expect(hasBakedLamp(222)).toBe(false);
+		expect(hasBakedLamp(lapLength - 18)).toBe(false);
 	});
 });

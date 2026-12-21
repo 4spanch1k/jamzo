@@ -1,3 +1,4 @@
+import { lapLength } from "../../../games/almaty-rush/src/race";
 import * as T from "three";
 import { expect, it } from "vitest";
 import { recoveredBedMatrices, addTreeWells } from "./rush-planted-verges";
@@ -5,8 +6,8 @@ import { heroCitySites } from "./rush-hero-city";
 import { promenadeSites } from "./rush-promenade";
 import { circuit } from "./rush-circuit";
 function place(o: T.Object3D, m: number, x: number, h = 0) {
-	const p = circuit.getPointAt(m / 240),
-		d = circuit.getTangentAt(m / 240);
+	const p = circuit.getPointAt(m / lapLength),
+		d = circuit.getTangentAt(m / lapLength);
 	o.rotation.y = Math.atan2(-d.x, -d.z);
 	o.position.set(
 		p.x + x * Math.cos(o.rotation.y),

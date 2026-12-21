@@ -1,3 +1,4 @@
+import { lapLength } from "../../../games/almaty-rush/src/race";
 import { readFileSync } from "node:fs";
 import { expect, it } from "vitest";
 import { walkRoutes, walkPose } from "./rush-city-walkers";
@@ -13,8 +14,8 @@ it("keeps four moving people on supported access walks and clear of raised terra
 			for (const [m, x] of promenadeSites)
 				if (Math.sign(x) === r[0])
 					expect(Math.abs(p.m - m)).toBeGreaterThan(4.05);
-			const d = circuit.getTangentAt(p.m / 240),
-				center = circuit.getPointAt(p.m / 240),
+			const d = circuit.getTangentAt(p.m / lapLength),
+				center = circuit.getPointAt(p.m / lapLength),
 				yaw = Math.atan2(-d.x, -d.z);
 			expect(
 				Math.min(

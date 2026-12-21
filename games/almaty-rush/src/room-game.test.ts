@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { almatyRush, type AlmatyRoomState } from "./room-game";
-import { gates, lapLength, trafficGap, trafficWidth } from "./race";
+import { finish, gates, lapCount, lapLength, trafficGap, trafficWidth } from "./race";
 
 const start = 100_000;
 const players = [
@@ -21,9 +21,9 @@ describe("Almaty Rush room authority", () => {
 		const first = game.view();
 		expect(almatyRush.teamCount).toBe(4);
 		expect(state(game)).toMatchObject({
-			lapLength: 240,
-			lapCount: 3,
-			finish: 720,
+			lapLength,
+			lapCount,
+			finish,
 			complete: false,
 		});
 		expect(state(game).cars.map(({ team, crew }) => [team, crew])).toEqual([
@@ -170,7 +170,7 @@ describe("Almaty Rush room authority", () => {
 		const result = state(game);
 		const winner = result.cars.find((car) => car.place === 1);
 		expect(result.complete).toBe(true);
-		expect(winner).toMatchObject({ status: "finished", distance: 720, lap: 3 });
+		expect(winner).toMatchObject({ status: "finished", distance: finish, lap: lapCount });
 		expect(winner?.lapTimes).toHaveLength(3);
 		expect(winner?.finishTime).toBeGreaterThan(10);
 		expect(

@@ -167,7 +167,7 @@ describe("Almaty Rush closed circuit", () => {
 		const r = startRace();
 		let minimum = Infinity;
 		// Deliberate steering with room before each barrier. Uses the genuine player actions.
-		for (let i = 0; i < 3200 && status(r) === "racing"; i++) {
+		for (let i = 0; i < Math.ceil(finish * 3) && status(r) === "racing"; i++) {
 			const next = gates.find((g) => g.distance >= r.distance);
 			if (next && next.distance - r.distance < 40) {
 				const safe = next.lane === -1 ? 0 : -1;
@@ -212,7 +212,7 @@ describe("Almaty Rush closed circuit", () => {
 		expect(rank(r)).toBe(4);
 		r.distance = lapLength + 12;
 		expect(lap(r)).toBe(2);
-		expect(lapProgress(r)).toBeCloseTo(0.05);
+		expect(lapProgress(r)).toBeCloseTo(12 / lapLength, 9);
 		expect(rank(r)).toBe(1);
 		r.distance = finish;
 		r.seconds = 25;

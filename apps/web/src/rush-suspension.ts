@@ -65,7 +65,7 @@ export function createSuspension() {
 		vx = 0,
 		yaw = 0,
 		previousDistance = 0;
-	return (driver: AxleInput, t: number, facing: number) => {
+	return (driver: AxleInput, t: number, facing: number, impact = 0) => {
 		const { distance: s, x: lane, velocity } = driver,
 			lateral = lane * 4.3;
 		const dt = t - lastTime;
@@ -117,7 +117,10 @@ export function createSuspension() {
 				inertial;
 			vx = lateralSpeed;
 		}
-		pose.heave = heave.p;
+		// Short sprung-body kick. Wheel contact and authoritative motion are unchanged.
+		const contactAge = clamp((0.82 - impact) / 0.34, 0, 1);
+		const bump = Math.sin(Math.PI * contactAge) * (1 - contactAge);
+		pose.heave = heave.p + 0.14 * bump;
 		pose.roll = roll.p;
 		pose.pitch = pitch.p;
 		x = lateral;
