@@ -70,7 +70,8 @@ export function createRaceCamera(place: Place) {
 		yawSpring = new CameraSpring(),
 		pitchSpring = new CameraSpring(),
 		packSpring = new CameraSpring();
-	let lens = 0,
+	let yawBias = 0,
+		lens = 0,
 		packArm = 0,
 		bumperArm = 0;
 	return (
@@ -196,14 +197,24 @@ export function createRaceCamera(place: Place) {
 		const pitch = Math.atan2(look.y, Math.hypot(look.x, look.z));
 		const smoothYaw = yawSpring.follow(yaw, dt, 20, snap);
 		const smoothPitch = pitchSpring.follow(pitch, dt, 15, snap);
+		// At steering onset a rapidly changing pan offset can slide the chassis
+		// a few pixels opposite the requested lane. Limit that relative drift,
+		// not the track heading or the driver's authoritative movement.
+		const desiredBias = boundedAim(smoothYaw, yaw, 0.075) - yaw;
+		const correctingLane =
+			Math.abs(subject.x - subject.lane) > 0.02 ||
+			Math.abs(subject.sideSpeed) > 0.06;
+		const biasStep = dt * (correctingLane ? 0.012 : 0.65);
+		yawBias = snap
+			? desiredBias
+			: yawBias + MathUtils.clamp(desiredBias - yawBias, -biasStep, biasStep);
 		camera.rotation.set(
 			boundedAim(smoothPitch, pitch, 0.025),
-			boundedAim(smoothYaw, yaw, 0.075),
+			yaw + yawBias,
 			0,
 			"YXZ",
 		);
-		settling ||=
-			Math.abs(smoothYaw - yaw) + Math.abs(smoothPitch - pitch) > 0.0003;
+		settling ||= Math.abs(yawBias) + Math.abs(smoothPitch - pitch) > 0.0003;
 		// A brief, level-horizon recoil from the server's impact timer.
 		const age = MathUtils.clamp((0.82 - impact) / 0.32, 0, 1);
 		const recoil =

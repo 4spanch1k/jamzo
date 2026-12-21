@@ -321,19 +321,39 @@ export function addRouteDistricts(scene: T.Scene, place: Place) {
 					block(m, side * 9.23, 4.32, 0.33, 8.64, 0.38, 0x657782);
 					block(m, side * 9.23, 6.91, 0.49, 2.91, 0.51, 0x64bbbe, true);
 				}
+			// Leave headroom for the camera as it pulls back to include a trailing crew.
+			const lintelHeight = 14.0;
 			for (const side of sides) {
-				block(1049, side * 8.75, 4.7, 0.68, 9.4, 0.76, 0x676272);
+				const postHeight = lintelHeight - 0.2;
+				block(
+					1049,
+					side * 8.75,
+					postHeight / 2,
+					0.68,
+					postHeight,
+					0.76,
+					0x676272,
+				);
 				brace(
-					at(1049, side * 8.7, 7.3),
-					at(1049, side * 6.3, 9.48),
+					at(1049, side * 8.7, lintelHeight - 2.3),
+					at(1049, side * 6.3, lintelHeight - 0.12),
 					0.28,
 					0.35,
 					0xab96a1,
 				);
 			}
-			block(1049, 0, 9.6, 18.4, 0.58, 0.66, 0x504457);
+			block(1049, 0, lintelHeight, 18.4, 0.58, 0.66, 0x504457);
 			for (let k = -8; k <= 8; k++)
-				block(1049, k, 9.58, 1, 0.27, 0.74, k % 2 ? 0x252331 : 0xebdfbe, true);
+				block(
+					1049,
+					k,
+					lintelHeight - 0.02,
+					1,
+					0.27,
+					0.74,
+					k % 2 ? 0x252331 : 0xebdfbe,
+					true,
+				);
 		}
 		for (const [stamps, material] of [
 			[solid, built],
