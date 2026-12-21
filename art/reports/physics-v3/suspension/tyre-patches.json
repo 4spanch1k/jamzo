@@ -1,0 +1,76 @@
+{
+  "measurement": "offline real 60 Hz authority tape; nominal centre tyre contact vs road mesh, not a rendered-vertex bound or FPS measurement",
+  "units": "metres, millimetres, degrees as labelled",
+  "versions": {
+    "v2": "7bf748ada130b04548b3096d4a80590b1bdfb488",
+    "v3_runtime_tree": "d339bc9 measuring integrated authority + I2 suspension"
+  },
+  "trials": [
+    {
+      "version": "V2",
+      "samples": 2072,
+      "metres": 1054.2906351462793,
+      "hits": 3,
+      "grade_relative_roll_deg": [
+        -5.67,
+        5.442,
+        5.672
+      ],
+      "grade_relative_pitch_deg": [
+        -3.506,
+        3.53,
+        4.435
+      ],
+      "nitro_max_pitch_deg": 4.4351184137510264,
+      "tyre_vs_deck_mm": [
+        -61.067,
+        22.848,
+        35.929,
+        89.903
+      ],
+      "sectors_p95_tyre_gap_mm": {
+        "shopping": 37.462,
+        "avenue": 31.489,
+        "viaduct": 50.412,
+        "serpentine": 39.832,
+        "kok-tobe": 37.64,
+        "tunnel": 33.324,
+        "sprint": 24.83,
+        "finish": 27.585
+      }
+    },
+    {
+      "version": "V3",
+      "samples": 2083,
+      "metres": 1054.1596255666398,
+      "hits": 3,
+      "grade_relative_roll_deg": [
+        -4.851,
+        4.637,
+        4.819
+      ],
+      "grade_relative_pitch_deg": [
+        -2.8,
+        2.814,
+        3.037
+      ],
+      "nitro_max_pitch_deg": 3.0368137412982454,
+      "tyre_vs_deck_mm": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "sectors_p95_tyre_gap_mm": {
+        "shopping": 0,
+        "avenue": 0,
+        "viaduct": 0,
+        "serpentine": 0,
+        "kok-tobe": 0,
+        "tunnel": 0,
+        "sprint": 0,
+        "finish": 0
+      }
+    }
+  ]
+}
