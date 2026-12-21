@@ -1,3 +1,4 @@
+import type { Motion } from "./vehicle-dynamics";
 import type { Game, Participant } from "../../../packages/game-sdk/src/index";
 import {
 	boost,
@@ -20,7 +21,7 @@ export type AlmatyRoomInput =
 	{ type: "steer"; direction: -1 | 1 } | { type: "boost" };
 
 type CarStatus = ReturnType<typeof status> | "inactive" | "timeout";
-export interface AlmatyCarView {
+export interface AlmatyCarView extends Motion {
 	team: AlmatyTeam;
 	distance: number;
 	x: number;
@@ -194,6 +195,12 @@ function createRound(players: readonly Participant[], startAt = Date.now()) {
 						distance: race.distance,
 						x: race.x,
 						lane: race.lane,
+						sideSpeed: race.sideSpeed,
+						bodyYaw: race.bodyYaw,
+						yawRate: race.yawRate,
+						steerAngle: race.steerAngle,
+						slipAngle: race.slipAngle,
+						longAccel: race.longAccel,
 						speed: crew && !complete && phase === "racing" ? speed(race) : 0,
 						hits: race.hits,
 						charges: race.charges,

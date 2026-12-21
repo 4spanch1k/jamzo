@@ -36,7 +36,10 @@ describe("presentation suspension", () => {
 		const s = createSuspension();
 		const p = s({ ...driver, distance: 17.1 }, 0, 0);
 		expect(p.fl + p.fr).toBeGreaterThan(p.rl + p.rr + 0.02);
-		expect(roadContact(18.5 + lapLength, 0)).toBeCloseTo(roadContact(18.5, 0), 10);
+		expect(roadContact(18.5 + lapLength, 0)).toBeCloseTo(
+			roadContact(18.5, 0),
+			10,
+		);
 		const reset = s({ ...driver, distance: 196 }, 8, 1.2);
 		expect(reset.pitch).toBeCloseTo(0, 10);
 		expect(reset.roll).toBeCloseTo(0, 10);
@@ -48,9 +51,28 @@ it("bumps the sprung body on contact without lifting tyres or accumulating a sid
 	const moving = { ...driver, distance: 195 };
 	solve(moving, 0, 0);
 	const hit = solve(moving, 0.08, 0, 0.74);
-	expect(hit.heave).toBeGreaterThan(.05);
+	expect(hit.heave).toBeGreaterThan(0.05);
 	expect(hit.fl + hit.fr + hit.rl + hit.rr).toBe(0);
-	const recovered = solve(moving, 0.45, 0, .37);
+	const recovered = solve(moving, 0.45, 0, 0.37);
 	expect(recovered.heave).toBe(0);
 	expect(recovered.roll).toBe(0);
+});
+
+it("keeps the four measured contacts under the tyres, including after the old 160m section", () => {
+	const solve = createSuspension();
+	const bumps = { x: 0.034, y: -0.003, z: -0.012, w: 0.006 };
+	const p = solve(driver, 0, 0, 0, bumps);
+	expect([p.fl, p.fr, p.rl, p.rr]).toEqual([
+		bumps.x,
+		bumps.y,
+		bumps.z,
+		bumps.w,
+	]);
+});
+it("uses the actual front steering angle and does not spin the wheels backwards", () => {
+	const solve = createSuspension();
+	const first = solve({ ...driver, steerAngle: 0.12 }, 0, 0).spin;
+	const p = solve({ ...driver, distance: 190.05, steerAngle: 0.12 }, 1 / 60, 0);
+	expect(p.steer).toBeCloseTo(-0.12, 6);
+	expect(Math.sin(p.spin - first)).toBeLessThan(0);
 });

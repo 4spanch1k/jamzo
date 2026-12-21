@@ -7,7 +7,8 @@ import { RushMinimap } from "../rush-minimap";
 import { tyreScrub } from "../rush-driving-feedback";
 import { RushAudio } from "../rush-audio";
 import { Circuit } from "../rush-scene";
-import type { AlmatyRoomState } from "../../../../games/almaty-rush/src/room-game";
+import { interpolateRace } from "../../../../games/almaty-rush/src/presentation";
+import type { AlmatyCarView, AlmatyRoomState } from "../../../../games/almaty-rush/src/room-game";
 import { startRace, type Race } from "../../../../games/almaty-rush/src/race";
 import "../rush.css";
 
@@ -18,20 +19,28 @@ const label = {
   en: { track: "Almaty race circuit", no3d: "3D rendering is unavailable", round: "Team race", wait: "The host will start the race", lap: "Lap", crew: "Racers", standings:"Team standings", progress:"Distance" },
 };
 
+function driverView(car: AlmatyCarView) {
+  return {
+    distance: car.distance, x: car.x, lane: car.lane, velocity: car.speed,
+    sideSpeed: car.sideSpeed, bodyYaw: car.bodyYaw, yawRate: car.yawRate,
+    steerAngle: car.steerAngle, slipAngle: car.slipAngle, longAccel: car.longAccel,
+  };
+}
+
 function projection(snapshot: AlmatyRoomState): Race {
   const initial = startRace();
   const blue = snapshot.cars.find((car) => car.team === "blue");
   return {
     ...initial,
     ...(blue ? {
-      x: blue.x, lane: blue.lane, distance: blue.distance, velocity: blue.speed,
+      ...driverView(blue),
       hits: blue.hits, charges: blue.charges, turbo: blue.turbo, impact: blue.impact,
       collected: blue.collected, pickupFlash: blue.pickupFlash, lapTimes: blue.lapTimes,
     } : {}),
     seconds: snapshot.elapsedMs / 1000,
     rivals: initial.rivals.map((rival, index) => {
       const car = snapshot.cars.find((candidate) => candidate.team === teamIds[index + 1]);
-      return car ? { ...rival, x: car.x, lane: car.lane, distance: car.distance, velocity: car.speed } : rival;
+      return car ? { ...rival, ...driverView(car) } : rival;
     }),
   };
 }
@@ -66,17 +75,7 @@ export default function AlmatyRushRoomScene({ room, language }: GameSceneProps) 
       const next = stream.current;
       if (next && current.current !== next.target) {
         const p = Math.max(0, Math.min(1, (now - next.start) / 100));
-        const blend = (from: number, to: number) => from + (to - from) * p;
-        const to = next.target, from = next.initial;
-        current.current = p === 1 ? to : {
-          ...to,
-          distance: blend(from.distance, to.distance), x: blend(from.x, to.x),
-          sideSpeed: (to.x - from.x) * 10,
-          rivals: to.rivals.map((rival, i) => ({
-            ...rival, distance: blend(from.rivals[i].distance, rival.distance),
-            x: blend(from.rivals[i].x, rival.x), sideSpeed: (rival.x - from.rivals[i].x) * 10,
-          })),
-        };
+        current.current = interpolateRace(next.initial, next.target, p);
         setVisual(current.current);
       }
       frame = requestAnimationFrame(render);
