@@ -85,3 +85,11 @@ they arrive, and retains one vote per person per window for larger crews.
 An authoritative barricade hit is counted once, cuts current speed by 35%,
 and recovers over 1.8 s rather than eliminating the car. At this gate,
 `pnpm check` passed 155 tests across 40 files and built client and server.
+
+### Expanded-route integration
+
+The tested runtime is [93f09de](https://github.com/4spanch1k/jamzo/commit/93f09de6f5a0f72aadf15cd13edad0122f79181a).
+The branch integrates steering, contact, 1054 m spline and shaped road deck,
+minimaps, camera, and audio. Three laps and reconnect were verified with four
+independent Chromium controllers. The [gameplay report](art/reports/gameplay-v2/README.md)
+links staged commits and separates software timing from Mac hardware.

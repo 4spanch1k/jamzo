@@ -86,7 +86,7 @@ try {
 				[lapLength*.47, "ArrowRight"], [lapLength*.5, "Space"], [lapLength*.56, "ArrowLeft"],
 			].sort((a,b)=>a[0]-b[0]), inputs = [], frames = [];
 			let firstImpactSeconds = null;
-			const when = performance.now();
+			let when = performance.now();
 			let lastMetres = -1;
 			const capture = (canvas, metres, seconds, turbo, hits, impact) => {
 				if (canvas.width !== width || canvas.height !== height)
@@ -102,6 +102,10 @@ try {
 			const seed = api.read();
 			if (seed.metres !== 0) throw Error("not on the starting grid");
 			capture(canvas, 0, 0, 0, 0, 0);
+			// The first synchronous readback can compile shaders for seconds on SwiftShader.
+			// This is the still grid BEFORE Start is pressed, not racing time.
+			// Begin wall timestamps only once that actual grid JPEG is ready.
+			when=performance.now(); frames[0].t=0;
 			await new Promise((resolve, reject) => {
 				const timeout = setTimeout(
 					() => reject(Error("wall clock race timeout")),
@@ -232,13 +236,15 @@ try {
 	assert(Math.abs(Number(stream.duration) - wallSeconds) < 0.18);
 	assert(stream.width === width && stream.height === height);
 	await copyFile(mp4, path.join(out, impactOnly ? "almaty-impact-take-live.mp4" : "almaty-entire-lap-live.mp4"));
-	const primaryHit = records.find(f=>f.hits>0);
+
 	const clip = (at,duration,name) => {
 		const start=Math.max(0,(at-records[0].t)/1000-1.25);
 		execFileSync("ffmpeg",["-loglevel","error","-y","-ss",String(start),"-i",mp4,"-t",String(duration),"-c:v","libx264","-threads","2","-fps_mode","vfr","-movflags","+faststart",path.join(out,name)]);
 	};
-	if(primaryHit) clip(primaryHit.t,4.5,"barrier-impact.mp4");
-	if(inputs.length) clip(inputs[0].t,6,"steering.mp4");
+	const visibleImpact=records.filter(f=>f.impact>0 && f.hits>0).sort((a,b)=>b.impact-a.impact)[0];
+	if(visibleImpact) clip(visibleImpact.t,7,"barrier-impact.mp4");
+	const turn=inputs.find((x,i)=>x.code?.startsWith("Arrow") && inputs[i+1] && inputs[i+1].t-x.t>400 && inputs[i+1].code!==x.code);
+	if(turn) clip(turn.t,8,"steering.mp4");
 	await writeFile(
 		path.join(out, "live-lap.json"),
 		JSON.stringify(
