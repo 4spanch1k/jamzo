@@ -34,6 +34,8 @@ export const pickups = everyLap([
 
 const dt = 1 / 60;
 const chargeLimit = 3;
+const recoverySeconds = 1.8;
+export const impactSeconds = 0.82;
 // Lane centers are 4.3 m apart. Each chassis is ~2.25 × 4.5 m. Allow room for
 // yaw and for the shorter arc on the inner lane, not just axis-aligned mesh bounds.
 export const trafficWidth = 0.69;
@@ -59,6 +61,10 @@ export interface Race extends Driver {
 	charges: number;
 	turbo: number;
 	impact: number;
+	lastBarrier: number;
+	impactSide: -1 | 1;
+	recovery: number;
+	exitSpeed: number;
 	collected: number[];
 	pickupFlash: number;
 	lapTimes: number[];
@@ -87,6 +93,10 @@ export function startRace(): Race {
 		charges: chargeLimit,
 		turbo: 0,
 		impact: 0,
+		lastBarrier: -1,
+		impactSide: 1,
+		recovery: 0,
+		exitSpeed: 0,
 		collected: [],
 		pickupFlash: 0,
 		lapTimes: [],
@@ -116,11 +126,7 @@ export function rank(race: Race) {
 }
 
 export function status(race: Race) {
-	return race.hits >= 3
-		? "wrecked"
-		: race.distance >= finish
-			? "finished"
-			: "racing";
+	return race.distance >= finish ? "finished" : "racing";
 }
 
 export function steer(race: Race, direction: -1 | 1) {
@@ -262,8 +268,35 @@ const crossingTime = (
 	step: number,
 ) => seconds + (dt * (distance - from)) / step;
 
-const targetSpeed = (race: Race) =>
-	race.impact > 0 ? 13 : race.turbo > 0 ? 43 : 30;
+function targetSpeed(race: Race) {
+	const cruise = race.turbo > 0 ? 43 : 30;
+	if (race.recovery <= 0) return cruise;
+	const remaining = Math.max(0, race.recovery - dt) / recoverySeconds;
+	return cruise + (race.exitSpeed - cruise) * remaining;
+}
+
+function hitBarrier(race: Race, gate: TrackPoint, index: number) {
+	// A per-car absolute crossing ID also survives replays and snapshots.
+	// An adjacent lane or a following crew never inherits this crew's cooldown.
+	if (race.lastBarrier === index) return;
+	race.lastBarrier = index;
+	race.hits++;
+	race.turbo = 0;
+	race.impact = impactSeconds;
+	race.recovery = recoverySeconds;
+	race.velocity *= 0.65;
+	race.exitSpeed = race.velocity;
+	const offset = race.x - gate.lane;
+	if (gate.lane !== 0) race.impactSide = gate.lane < 0 ? 1 : -1;
+	else if (Math.abs(offset) > 0.03) race.impactSide = offset < 0 ? -1 : 1;
+	else race.impactSide = index % 2 === 0 ? 1 : -1;
+	// Do not change the chosen lane. The existing tyre/traffic solver damps
+	// this short deflection and prevents a push through a neighbour or rail.
+	race.sideSpeed = Math.max(
+		-4.4,
+		Math.min(4.4, race.sideSpeed + race.impactSide * 2.8),
+	);
+}
 
 function advanceRace(race: Race, movement: number) {
 	const previous = race.distance;
@@ -278,6 +311,7 @@ function advanceRace(race: Race, movement: number) {
 	race.velocity = movement / dt;
 	race.turbo = Math.max(0, race.turbo - elapsed);
 	race.impact = Math.max(0, race.impact - elapsed);
+	race.recovery = Math.max(0, race.recovery - elapsed);
 	race.pickupFlash = Math.max(0, race.pickupFlash - elapsed);
 
 	const lapLine = (Math.floor(previous / lapLength) + 1) * lapLength;
@@ -299,11 +333,10 @@ function advanceRace(race: Race, movement: number) {
 		if (race.charges < chargeLimit) race.charges++;
 		else race.turbo = Math.max(0.55, race.turbo);
 	}
-	if (gates.some((gate) => crossed(gate, previous, race.distance, race.x))) {
-		race.hits++;
-		race.turbo = 0;
-		race.impact = 0.82;
-	}
+	const index = gates.findIndex((gate) =>
+		crossed(gate, previous, race.distance, race.x),
+	);
+	if (index >= 0) hitBarrier(race, gates[index], index);
 	return elapsed;
 }
 

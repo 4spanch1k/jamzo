@@ -7,7 +7,7 @@ import { chaseSlot, finishGrid } from "./rush-spectator";
 
 describe("Almaty broadcast camera", () => {
 	const live = { crew: 1, status: "racing", place: null } as const;
-	const wreck = { ...live, status: "wrecked" } as const;
+	const finished = { ...live, status: "finished" } as const;
 	it("retains the blue framing while blue can race, regardless of ranking", () => {
 		expect(
 			chaseSlot(
@@ -21,14 +21,14 @@ describe("Almaty broadcast camera", () => {
 	});
 	it("cuts from an invisible or unoccupied car to a live crew, not a phantom car", () => {
 		expect(
-			chaseSlot([wreck, undefined, { ...live, crew: 0 }, live], false),
+			chaseSlot([finished, undefined, { ...live, crew: 0 }, live], false),
 		).toBe(3);
 	});
 	it("frames the authoritative winner after the finish instead of a retired blue team", () => {
 		expect(
 			chaseSlot(
 				[
-					{ ...wreck, place: 2 },
+					{ ...finished, place: 2 },
 					undefined,
 					{ ...live, status: "finished", place: 1 },
 				],
@@ -38,12 +38,12 @@ describe("Almaty broadcast camera", () => {
 	});
 });
 
-it("hands off the chase camera as real server crews wreck, then frames the winner", () => {
+it("keeps a racing crew in view after its third hit, then frames the winner", () => {
 	const round = almatyRush.create(
 		almatyTeams.map((team) => ({ id: team, team })),
 		0,
 	);
-	let observedHandoff = false;
+	let observedRecovery = false;
 	let observedFinish = false;
 	for (let ms = 0; ms <= almatyRush.durationMs; ms += 100) {
 		if (ms === 200) {
@@ -58,17 +58,17 @@ it("hands off the chase camera as real server crews wreck, then frames the winne
 			observedFinish = true;
 			break;
 		}
-		if (s.cars[0].status === "wrecked") {
+		if (s.cars[0].hits >= 3 && s.cars[0].status === "racing") {
 			expect(car.status).toBe("racing");
-			expect(car.team).not.toBe("blue");
-			observedHandoff = true;
+			expect(car.team).toBe("blue");
+			observedRecovery = true;
 		}
 	}
-	expect(observedHandoff && observedFinish).toBe(true);
+	expect(observedRecovery && observedFinish).toBe(true);
 });
 
 it("does not paint two team liveries onto the same stopped car at the finish", () => {
-	// Independent server-simulation positions for teams wrecked at the same barrier.
+	// Two stopped cars near a lap boundary can occupy the same projected road footprint.
 	const blue = { x: -1, distance: 578.27639 },
 		yellow = { x: -1, distance: 578.07346 },
 		previousLap = { x: -1, distance: 338.5 },

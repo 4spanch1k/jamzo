@@ -30,6 +30,8 @@ export interface AlmatyCarView {
 	charges: number;
 	turbo: number;
 	impact: number;
+	lastBarrier: number;
+	impactSide: -1 | 1;
 	collected: number[];
 	pickupFlash: number;
 	lapTimes: number[];
@@ -99,9 +101,7 @@ function standing(a: AlmatyCarView, b: AlmatyCarView) {
 	if (a.finishTime !== null)
 		return b.finishTime !== null ? a.finishTime - b.finishTime : -1;
 	if (b.finishTime !== null) return 1;
-	const disqualified =
-		Number(a.status === "wrecked") - Number(b.status === "wrecked");
-	return disqualified || b.distance - a.distance;
+	return b.distance - a.distance;
 }
 
 function createRound(players: readonly Participant[], startAt = Date.now()) {
@@ -196,6 +196,8 @@ function createRound(players: readonly Participant[], startAt = Date.now()) {
 						charges: race.charges,
 						turbo: race.turbo,
 						impact: race.impact,
+						lastBarrier: race.lastBarrier,
+						impactSide: race.impactSide,
 						collected: [...race.collected],
 						pickupFlash: race.pickupFlash,
 						lapTimes: [...race.lapTimes],
