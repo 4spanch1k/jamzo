@@ -86,3 +86,32 @@ it("draws bounded, world-space barrier fragments only for actual contact; reduce
 		load.mockRestore();
 	}
 });
+
+it("detaches light smoke from the axle, bounds all four trails and respects reduced motion", () => {
+	const load = vi.spyOn(T.TextureLoader.prototype, "load").mockReturnValue(new T.Texture());
+	try {
+		const scene = new T.Scene(), axle = new T.Object3D(), camera = new T.PerspectiveCamera();
+		const effect = createContactVfx(scene, () => {}, () => {});
+		const mesh = scene.getObjectByName("rush-contact-bursts") as T.InstancedMesh;
+		for (const seconds of [1, 1.1, 1.2]) {
+			effect.begin();
+			for (let i = 0; i < 4; i++) effect.tyres(i, seconds, .9, axle, camera, false);
+			effect.end();
+		}
+		expect(mesh.count).toBe(12);
+		axle.position.z = -40;
+		effect.begin();
+		effect.tyres(0, 1.201, 0, axle, camera, false);
+		effect.end();
+		const matrix = new T.Matrix4();
+		mesh.getMatrixAt(0, matrix);
+		expect(matrix.elements[14]).toBeCloseTo(1.44);
+		for (const [at, scrub, reduced] of [[1.6, 0, false], [1.7, 1, true]] as const) {
+			effect.begin(); effect.tyres(0, at, scrub, axle, camera, reduced); effect.end();
+			expect(mesh.count).toBe(0);
+		}
+		effect.dispose();
+	} finally {
+		load.mockRestore();
+	}
+});

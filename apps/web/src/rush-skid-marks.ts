@@ -1,5 +1,8 @@
 import * as T from "three";
 
+import { tyreScrub } from "./rush-driving-feedback";
+
+type Tyres = Parameters<typeof tyreScrub>[0] & { distance: number; x: number; bodyYaw?: number };
 type Place = (o: T.Object3D, metres: number, side: number, height: number) => void;
 
 // Paint the two rear contact patches on the road, not a sprite glued to the car.
@@ -24,9 +27,10 @@ export function addSkidMarks(scene: T.Scene, place: Place) {
 	mesh.name = "rush-tyre-marks";
 	scene.add(mesh);
 	const probe = new T.Object3D();
-	const cars = Array.from({ length: 4 }, () => ({ at: NaN, x: 0 }));
+	const cars = Array.from({ length: 4 }, () => ({ at: NaN, x: 0, yaw: 0 }));
 	let cursor = 0, used = 0, lastSecond = 0;
-	return (slot: number, distance: number, lane: number, sideSpeed: number, seconds: number) => {
+	return (slot: number, driver: Tyres, seconds: number) => {
+		const { distance, x: lane, bodyYaw = 0 } = driver;
 		if (seconds < lastSecond) {
 			for (const car of cars) car.at = NaN;
 			cursor = used = 0;
@@ -35,14 +39,17 @@ export function addSkidMarks(scene: T.Scene, place: Place) {
 		lastSecond = seconds;
 		const car = cars[slot], step = distance - car.at;
 		if (step >= 0 && step < 0.27) return;
-		if (step >= 0.27 && step <= 3.5 && Math.abs(sideSpeed) > 1.5) {
-			// Both tyres share the rear axle's road sample (two spline calls, not eight).
+		if (step >= 0.27 && step <= 3.5 && tyreScrub(driver) > 0.24) {
+			// Trace the yawed rear axle (positive body yaw points toward road-right).
 			for (let end = 0; end < 2; end++) {
-				place(probe, (end ? distance : car.at) - 1.44, (end ? lane : car.x) * 4.3, .022);
-				const rightX = Math.cos(probe.rotation.y), rightZ = -Math.sin(probe.rotation.y);
+				const station = end ? distance : car.at, x = (end ? lane : car.x) * 4.3;
+				const yaw = end ? bodyYaw : car.yaw, c = Math.cos(yaw), s = Math.sin(yaw);
 				for (let tyre = 0; tyre < 2; tyre++) {
+					const axleX = tyre ? 0.805 : -0.805;
+					place(probe, station - 1.44 * c - axleX * s, x - 1.44 * s + axleX * c, .022);
+					const rightX = Math.cos(probe.rotation.y - yaw), rightZ = -Math.sin(probe.rotation.y - yaw);
 					for (let edge = 0; edge < 2; edge++) {
-						const side = (tyre ? .805 : -.805) + (edge ? .085 : -.085);
+						const side = edge ? .085 : -.085;
 						const vertex = ((cursor + tyre) % capacity) * 4 + end * 2 + edge;
 						positions.setXYZ(vertex, probe.position.x + rightX * side, probe.position.y, probe.position.z + rightZ * side);
 					}
@@ -55,5 +62,6 @@ export function addSkidMarks(scene: T.Scene, place: Place) {
 		}
 		car.at = distance;
 		car.x = lane;
+		car.yaw = bodyYaw;
 	};
 }

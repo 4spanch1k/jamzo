@@ -42,7 +42,7 @@ export function createContactVfx(
 	);
 	texture.colorSpace = T.SRGBColorSpace;
 	const geometry = new T.PlaneGeometry(1, 1);
-	const data = new T.InstancedBufferAttribute(new Float32Array(4 * 12 * 2), 2);
+	const data = new T.InstancedBufferAttribute(new Float32Array(4 * 16 * 2), 2);
 	data.setUsage(T.DynamicDrawUsage);
 	geometry.setAttribute("rushFxData", data);
 	const material = new T.MeshBasicMaterial({
@@ -71,7 +71,7 @@ export function createContactVfx(
 				"#include <map_fragment>\ndiffuseColor.a*=rushFxAlpha;",
 			);
 	};
-	const mesh = new T.InstancedMesh(geometry, material, 4 * 12);
+	const mesh = new T.InstancedMesh(geometry, material, 4 * 16);
 	mesh.name = "rush-contact-bursts";
 	mesh.count = 0;
 	mesh.visible = false;
@@ -98,6 +98,11 @@ export function createContactVfx(
 	const smoke = new T.Color(0xd9c7bd),
 		spark = new T.Color(0xffc371),
 		glint = new T.Color(0xe9bcff);
+	// Three short-lived puffs per car share the existing smoke atlas and draw.
+	const trails = Array.from({ length: 4 }, () => ({
+		last: -Infinity, next: 0,
+		puffs: Array.from({ length: 3 }, () => ({ born: -Infinity, origin: new T.Vector3(), scale: 0 })),
+	}));
 	let count = 0,
 		chipCount = 0;
 	function sprite(
@@ -127,6 +132,31 @@ export function createContactVfx(
 	return {
 		begin() {
 			count = chipCount = 0;
+		},
+		tyres(slot: number, seconds: number, scrub: number, axle: T.Object3D, camera: T.Camera, reduced: boolean) {
+			const trail = trails[slot];
+			if (seconds < trail.last || reduced) {
+				for (const puff of trail.puffs) puff.born = -Infinity;
+				trail.last = -Infinity;
+			}
+			if (reduced) return;
+			if (scrub > 0.48 && seconds - trail.last >= 0.095) {
+				const puff = trail.puffs[trail.next];
+				trail.next = (trail.next + 1) % trail.puffs.length;
+				const side = Math.floor(seconds / 0.095) % 2 ? 0.805 : -0.805;
+				puff.origin.set(side, 0.12, 1.44).applyQuaternion(axle.quaternion).add(axle.position);
+				puff.scale = scrub;
+				puff.born = trail.last = seconds;
+			}
+			anchor.quaternion.identity();
+			for (const puff of trail.puffs) {
+				const age = seconds - puff.born;
+				if (age < 0 || age >= 0.28) continue;
+				const t = age / 0.28;
+				anchor.position.copy(puff.origin);
+				sprite(camera, 0, 0, age * 0.75, 0, 0.34 + t * 0.8, 0.24 + t * 0.52,
+					t * 0.28, smoke, puff.scale * (1 - t) * 0.38);
+			}
 		},
 		emit(
 			state: ContactState,

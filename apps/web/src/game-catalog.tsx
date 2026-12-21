@@ -5,6 +5,7 @@ import type { BombPartyState } from "../../../games/bomb-party/src/index";
 import type { RoomView } from "@partyverse/protocol";
 import type { Language } from "./locale";
 import { createCatalogFeedback } from "./catalog-feedback";
+import { RushControllerHaptics } from "./rush-controller-haptics";
 import { RushSteerButton } from "./rush-steer-button";
 import { RocketControllerResult } from "./rocket-controller-result";
 import "./game-catalog.css";
@@ -82,7 +83,7 @@ export function CatalogController({ room, playerId, language, enabled, send }: {
   useEffect(() => () => feedback.current?.dispose(), []);
   function play(input: unknown) {
     const type = input && typeof input === "object" && "type" in input ? input.type : null;
-    feedback.current?.play(type === "boost" || type === "drop" || type === "pass" ? type : "tap");
+    feedback.current?.play(type === "boost" || type === "drop" || type === "pass" ? type : "tap", room.gameId !== "almaty-rush");
     send(input);
   }
   const ownScore = player && Object.entries(room.game?.scores ?? {}).find(([team]) => team === player.team)?.[1];
@@ -131,6 +132,8 @@ export function CatalogController({ room, playerId, language, enabled, send }: {
       feedback.current.setEnabled(!sound);
       setSound(!sound);
     }}>{sound ? t.off : t.on}</button>
+    {room.gameId === "almaty-rush" && <RushControllerHaptics language={language} ms={almaty?.elapsedMs ?? 0}
+      car={enabled && player && room.phase === "playing" ? almaty?.cars.find(car => car.team === player.team && car.status === "racing") : undefined} />}
     {player && <p>{teamLabel(player.team, language)} · {room.code}{ownScore == null ? "" : ` · ${ownScore}`}</p>}
     {rocketResult ? <RocketControllerResult room={room} team={player.team} language={language} /> : spectating && <p role="status">{room.phase === "lobby" ? t.waiting : t.spectator}</p>}
     {room.gameId === "almaty-rush" && <div className="catalog-keys">

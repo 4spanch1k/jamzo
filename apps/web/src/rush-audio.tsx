@@ -1,6 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { gearbox, tunnelMix } from "./rush-driving-feedback";
+
 type Telemetry = {
+	distance: number;
+	scrub: number;
 	subject?: number;
 	speed: number;
 	turbo: number;
@@ -26,6 +30,14 @@ function createRushMixer(ctx: AudioContext) {
 	roar.gain.value = 0.07;
 	engine.connect(roar).connect(master);
 	engine.start();
+	// Only reflected engine energy enters the tunnel return. The silent dry mix,
+	// the unmounted mixer and background tabs all retain the existing master gate.
+	const earlyReflection = ctx.createDelay(0.1), wall = ctx.createBiquadFilter(), wet = ctx.createGain();
+	earlyReflection.delayTime.value = 0.057;
+	wall.type = "lowpass";
+	wall.frequency.value = 1450;
+	wet.gain.value = 0;
+	roar.connect(earlyReflection).connect(wall).connect(wet).connect(master);
 	const samples = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
 	const noiseData = samples.getChannelData(0);
 	for (let i = 0; i < noiseData.length; i++)
@@ -47,6 +59,7 @@ function createRushMixer(ctx: AudioContext) {
 	const thump = filter("lowpass", 530);
 	air.start();
 	let previous: Telemetry | null = null;
+	let gear = 0;
 	function quiet() {
 		master.gain.setTargetAtTime(0, ctx.currentTime, 0.018);
 		previous = null;
@@ -68,15 +81,23 @@ function createRushMixer(ctx: AudioContext) {
 				dt < 0.8;
 			const decel =
 				contiguous && previous ? Math.max(0, (previous.speed - speed) / dt) : 0;
+			const next = gearbox(speed, contiguous ? gear : 0);
+			if (contiguous && gear !== next.gear) {
+				roar.gain.cancelScheduledValues(at);
+				roar.gain.setValueAtTime(0.041, at);
+				roar.gain.linearRampToValueAtTime(0.07, at + 0.09);
+			}
+			gear = next.gear;
+			wet.gain.setTargetAtTime(tunnelMix(car.distance) * 0.42, at, 0.075);
 			master.gain.setTargetAtTime(0.74, at, 0.05);
 			engine.frequency.setTargetAtTime(
-				43 + Math.min(65, speed) * 2.25 + (car.turbo > 0 ? 9 : 0),
+				next.rpm / 30,
 				at,
 				0.075,
 			);
 			induction.setTargetAtTime(car.turbo > 0 ? 0.1 : 0.006, at, 0.1);
 			tyres.setTargetAtTime(
-				Math.min(0.095, Math.max(0, decel - 2) * 0.006),
+				Math.min(0.095, car.scrub * 0.073 + Math.max(0, decel - 2) * 0.003),
 				at,
 				0.06,
 			);
@@ -93,6 +114,8 @@ function createRushMixer(ctx: AudioContext) {
 export function RushAudio({
 	language,
 	subject,
+	distance,
+	scrub,
 	speed,
 	turbo,
 	hits,
@@ -123,13 +146,15 @@ export function RushAudio({
 		if (enabled && !document.hidden)
 			audio.current?.mix.drive({
 				subject,
+				distance,
+				scrub,
 				speed,
 				turbo,
 				hits,
 				seconds,
 				racing,
 			});
-	}, [subject, speed, turbo, hits, seconds, racing, enabled]);
+	}, [subject, distance, scrub, speed, turbo, hits, seconds, racing, enabled]);
 	const label =
 		language === "en"
 			? "Race audio"
