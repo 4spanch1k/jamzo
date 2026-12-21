@@ -23,3 +23,9 @@ pnpm install --frozen-lockfile
 pnpm benchmark:almaty --software --all-on --chrome=/path/to/chrome --modes=720p --warmup=5 --frames=16 --repeats=1
 ```
 On Mac omit `--software` and verify renderer/drawing buffer. Add `--through-lap` for a separate whole-course workload; its endpoints differ by track length.
+
+## First integrated driving pass
+
+On the first integrated tree (before mountain correction and the second suspension tune), 39/39 Almaty simulation tests passed, including the fixed 1,000 ms discrepancy. In a complete authority lap sampled on the production spline the car never moved backwards. The [route ledger](i1-route.json) covers both S-turn directions, up/down slopes, four contacts, eight opposing lane commands, and nitro through a bend. The maximum body-to-velocity slip was 21.0° immediately after a reversal near 446 m; the longest interval above 12° was 20 fixed ticks. This is an arcade model, not tire-force measurement. Reproduce the integrated version with `node --import tsx apps/web/evidence/vehicle-path.mts`.
+
+In separate production runs of the mobile UI, [V2](v2-touch.json) and [first integrated V3](i1-touch.json) yielded 8/8 authoritative replies at each configured local RTT (50/100/200 ms). Median UI send → observed official lane acknowledgment in ms: V2 171/179.5/282; I1 167/156/254. This captures the chosen lane, not the time until the chassis reaches its centre. Proxied local WebSocket connections, not physical phones.

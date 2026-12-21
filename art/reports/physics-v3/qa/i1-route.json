@@ -1,0 +1,18 @@
+{
+  "stepHz": 60,
+  "routeM": 1054,
+  "elapsedSeconds": 34.16666666666601,
+  "hits": 4,
+  "commands": 8,
+  "minWorldForwardStepM": 0.27352258642853633,
+  "climbingFrames": 520,
+  "descendingFrames": 479,
+  "sCurveLeftFrames": 99,
+  "sCurveRightFrames": 90,
+  "nitroDuringSCurveFrames": 50,
+  "peakSlipStation": 446.134930555554,
+  "slipAbove12Ticks": 45,
+  "longestSlipRun": 20,
+  "peakAbsoluteBodyYawRateRadPerSec": 1.2992327486232635,
+  "peakAbsoluteSlipDeg": 21.00678682038681
+}

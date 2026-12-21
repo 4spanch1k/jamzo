@@ -1,0 +1,51 @@
+{
+  "browser": "158.0.8127.0",
+  "method": "Eight actual touch controls per case; controller outbound WebSocket steering packet to the first inbound authoritative target-lane snapshot. Fixed symmetric TCP delay on controller only; not Internet/mobile-radio latency.",
+  "summary": [
+    {
+      "configuredAdditionalRttMs": 50,
+      "samplesMs": [
+        233,
+        116,
+        169,
+        141,
+        188,
+        177,
+        173,
+        131
+      ],
+      "medianMs": 171,
+      "maxMs": 233
+    },
+    {
+      "configuredAdditionalRttMs": 100,
+      "samplesMs": [
+        264,
+        127,
+        216,
+        185,
+        89,
+        156,
+        174,
+        196
+      ],
+      "medianMs": 179.5,
+      "maxMs": 264
+    },
+    {
+      "configuredAdditionalRttMs": 200,
+      "samplesMs": [
+        285,
+        289,
+        279,
+        248,
+        306,
+        293,
+        222,
+        218
+      ],
+      "medianMs": 282,
+      "maxMs": 306
+    }
+  ]
+}
