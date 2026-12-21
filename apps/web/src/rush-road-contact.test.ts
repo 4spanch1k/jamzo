@@ -83,7 +83,7 @@ it("puts each tyre on the rendered triangles through grades, bends and both ribb
 			up.set(0, 1, 0).transformDirection(car.matrix);
 			for (let i = 0; i < 4; i++) {
 				point
-					.set(i % 2 ? 0.805 : -0.805, 0.8, i < 2 ? -1.4 : 1.442)
+					.set(i % 2 ? 0.805 : -0.805, 0.8, i < 2 ? -1.4 : 1442 / 1000)
 					.applyMatrix4(car.matrix);
 				ray.set(point, up.clone().negate());
 				const hit = ray.intersectObjects(meshes, false)[0];
