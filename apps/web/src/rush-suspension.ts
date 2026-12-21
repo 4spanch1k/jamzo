@@ -1,5 +1,4 @@
 import { MathUtils } from "three";
-import { lapLength } from "../../../games/almaty-rush/src/race";
 
 type AxleInput = {
 	distance: number;
@@ -14,24 +13,16 @@ const clamp = MathUtils.clamp;
 // Coupe faces local -Z. The authority expresses positive yaw/steering to the right.
 export const chassisSteering = (driver: AxleInput) => -(driver.bodyYaw ?? 0);
 
-// Four tire contacts sample the same surveyed-scale, shallow deck irregularities.
-// Position-based rather than time noise: stopped cars cannot continue bouncing.
-export function roadContact(m: number, lateral: number) {
-	const s = MathUtils.euclideanModulo(m + 18, lapLength) - 18;
-	const edge =
-		MathUtils.smoothstep(s, -18, -10) * (1 - MathUtils.smoothstep(s, 153, 160));
-	const seam = (s - 18.5 - lateral * 0.09) % 35.5;
-	const d = Math.min(Math.abs(seam), 35.5 - Math.abs(seam));
-	return (
-		edge *
-		(0.006 * Math.sin(s * 0.69 + lateral * 0.52) +
-			0.0035 * Math.sin(s * 1.61 - lateral * 0.82) +
-			0.024 * Math.exp((-d * d) / 0.39))
-	);
-}
-
+// Wheel hubs measured from the production GLB; metres in the chassis frame.
+export const coupeAxles = {
+	front: 1.4,
+	rear: 1442 / 1000,
+	halfTrack: 0.805,
+	radius: 0.3108,
+};
+const wheelbase = coupeAxles.front + coupeAxles.rear;
 type Patch = { x: number; y: number; z: number; w: number };
-
+const levelDeck: Patch = { x: 0, y: 0, z: 0, w: 0 };
 export function createSuspension() {
 	const springs = new Float64Array(4),
 		rates = new Float64Array(4);
@@ -57,24 +48,25 @@ export function createSuspension() {
 		t: number,
 		roadYaw: number,
 		impact = 0,
-		ground?: Patch,
+		ground: Patch = levelDeck,
 		boosting = false,
 	) => {
 		const { distance: s, velocity } = driver,
 			lateral = driver.x * 4.3;
 		const dt = t - lastTime;
-		pose.fl = ground?.x ?? roadContact(s + 1.4, lateral - 0.805);
-		pose.fr = ground?.y ?? roadContact(s + 1.4, lateral + 0.805);
-		pose.rl = ground?.z ?? roadContact(s - 1.442, lateral - 0.805);
-		pose.rr = ground?.w ?? roadContact(s - 1.442, lateral + 0.805);
-		pose.spin = (-s / 0.3108) % (Math.PI * 2);
+		pose.fl = ground.x;
+		pose.fr = ground.y;
+		pose.rl = ground.z;
+		pose.rr = ground.w;
+		pose.spin = (-s / coupeAxles.radius) % (Math.PI * 2);
 		const cut =
 			lastTime < 0 ||
 			dt < 0 ||
 			dt > 0.85 ||
 			Math.abs(s - previousDistance) >
 				Math.max(12, dt * Math.max(speed, velocity) * 1.6 + 1);
-		let pitch = 0,
+		let trackSteer = 0,
+			pitch = 0,
 			roll = 0;
 		if (cut) {
 			vx = driver.sideSpeed * 4.3;
@@ -87,6 +79,8 @@ export function createSuspension() {
 					: vx + (clamp((lateral - x) / dt, -15, 15) - vx) * filter;
 			const trackTurn =
 				Math.atan2(Math.sin(roadYaw - yaw), Math.cos(roadYaw - yaw)) / dt;
+			// Front tyres also point into the road itself on a steady bend.
+			trackSteer = Math.atan((wheelbase * trackTurn) / Math.max(1, velocity));
 			const lateralAccel = (lateralSpeed - vx) / dt - velocity * trackTurn;
 			const accel = driver.longAccel ?? (velocity - speed) / dt;
 			roll = clamp(lateralAccel * 0.005, -0.081, 0.081);
@@ -97,7 +91,8 @@ export function createSuspension() {
 				filter;
 			vx = lateralSpeed;
 		}
-		if (driver.steerAngle !== undefined) pose.steer = -driver.steerAngle;
+		if (driver.steerAngle !== undefined && (cut || dt > 0))
+			pose.steer = clamp(trackSteer - driver.steerAngle, -0.46, 0.46);
 		if (cut || dt > 0) {
 			// Four independent dampers; the tyres follow the mesh, the sprung
 			// chassis lags. Closed-form underdamped step (omega=13, zeta=.76).
@@ -110,8 +105,8 @@ export function createSuspension() {
 					i === 0 ? pose.fl : i === 1 ? pose.fr : i === 2 ? pose.rl : pose.rr;
 				const target =
 					patch +
-					(i % 2 ? 0.805 : -0.805) * roll +
-					(i < 2 ? 1.4 : -1.442) * pitch;
+					(i % 2 ? coupeAxles.halfTrack : -coupeAxles.halfTrack) * roll +
+					(i < 2 ? coupeAxles.front : -coupeAxles.rear) * pitch;
 				const error = springs[i] - target,
 					v = rates[i];
 				springs[i] = cut
@@ -126,11 +121,12 @@ export function createSuspension() {
 		const front = (springs[0] + springs[1]) / 2,
 			rear = (springs[2] + springs[3]) / 2;
 		pose.heave =
-			(front * 1.442 + rear * 1.4) / 2.842 +
+			(front * coupeAxles.rear + rear * coupeAxles.front) / wheelbase +
 			0.115 * Math.sin(Math.PI * age) * (1 - age);
-		pose.pitch = Math.atan((front - rear) / 2.842);
+		pose.pitch = Math.atan((front - rear) / wheelbase);
 		pose.roll = Math.atan(
-			(springs[1] + springs[3] - springs[0] - springs[2]) / 3.22,
+			(springs[1] + springs[3] - springs[0] - springs[2]) /
+				(4 * coupeAxles.halfTrack),
 		);
 		x = lateral;
 		speed = velocity;

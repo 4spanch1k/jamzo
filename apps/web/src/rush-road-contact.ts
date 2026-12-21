@@ -8,6 +8,7 @@ import {
 } from "three";
 import { lapLength } from "../../../games/almaty-rush/src/race";
 import { roadEnd, roadStart } from "./rush-hero-road";
+import { coupeAxles } from "./rush-suspension";
 
 // The two rendered strips use different station spacing. Look up a handful of
 // nearby quads, not the whole scene; tyres must also work across both strip joins.
@@ -28,8 +29,10 @@ export function createTyreSampler(shop: BufferGeometry, outer: BufferGeometry) {
 	return (distance: number, frame: Matrix4, contacts: Vector4) => {
 		ray.direction.setFromMatrixColumn(frame, 1).negate();
 		for (let wheel = 0; wheel < 4; wheel++) {
-			const z = wheel < 2 ? -1.4 : 1.442;
-			ray.origin.set(wheel % 2 ? 0.805 : -0.805, 1, z).applyMatrix4(frame);
+			const z = wheel < 2 ? -coupeAxles.front : coupeAxles.rear;
+			ray.origin
+				.set(wheel % 2 ? coupeAxles.halfTrack : -coupeAxles.halfTrack, 1, z)
+				.applyMatrix4(frame);
 			const station = MathUtils.euclideanModulo(
 				distance - z - roadStart,
 				lapLength,

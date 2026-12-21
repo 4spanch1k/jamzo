@@ -59,6 +59,12 @@ def ridge_matte(image):
 def main():
     snow = np.array(Image.open(DEST / 'almaty-dusk.webp').convert('RGB'))
     matte = ridge_matte(snow)
+    # Preserve the actual tower antenna above the traced rock. Against the local
+    # sky it is a dark vertical silhouette, only a few source pixels wide.
+    needle = snow[44:180,1218:1237].astype(float)
+    sky = (snow[44:180,1213].astype(float)+snow[44:180,1241].astype(float))[:,None]/2
+    needle_alpha = np.clip((sky-needle).mean(axis=2,keepdims=True)/32,0,1)
+    matte[44:180,1218:1237] = np.maximum(matte[44:180,1218:1237],needle_alpha)
     # Sharpen the granite/snow boundaries without turning the sky into grain.
     detail = np.asarray(Image.fromarray(snow).filter(ImageFilter.UnsharpMask(2,80,3))).astype(float)
     hi = smooth((detail[:,:,0]-99)/102)
@@ -70,27 +76,24 @@ def main():
     out = np.empty((H,W,4), dtype='uint8')
     # Give the less distant, original southern ridge 1/2 of the horizontal texels.
     yaw = np.interp((np.arange(W)+.5)/W, [0,.25,.75,1], [-180,-52,52,180])[None,:]
-    # Keep southern landmarks away from the lap HUD. Place the physical hill above
-    # the midground roofline rather than enlarging an antenna floating above shops.
-    # The unrolled sides descend into the plain, while the central range keeps
-    # its scale and the real Kok-Tobe hill stays beneath its original tower.
-    south_u = np.interp(yaw,[-97,-58,-26,24,62,94],[0,.08,.24,.84,.96,1])
-    flank = smooth((np.abs(yaw)-30)/68)
-    # Individual saddles interrupt the two shoulders; a single circular falloff
-    # produces an artificial dome when approaching the lap line from the west.
-    knots = [-97,-85,-77,-68,-58,-49,-38,-26,28,39,49,57,70,77,87,94]
-    relief = [.06,.19,.16,.44,.52,.78,.83,1,1,.94,.69,.78,.34,.38,.13,.06]
-    i = np.clip(np.searchsorted(knots,yaw)-1,0,len(knots)-2)
-    bounds = np.asarray(knots)
-    relief = np.asarray(relief)
-    local = smooth((yaw-bounds[i])/(bounds[i+1]-bounds[i]))
-    height = relief[i]*(1-local) + relief[i+1]*local
-    base = -.3 - .85*flank
-    # Both ends of the photographed ridge pass physically behind city roofs.
-    city_recedes = smooth((96-np.abs(yaw))/19)[...,None]
-    plate_sky = (1-smooth((np.abs(yaw)-23)/16))[...,None]
-    # One asymmetric exposure around the circuit. No reflection/reversal of the city or the sky.
-    north_u = (np.mod(yaw,360)-40)/280
+    # The original 1600x900 plate is a rectilinear photograph, not a cylindrical
+    # panorama. Invert a camera projection with ONE focal length for both axes.
+    # With separate yaw/elevation scales, peaks grow wide even at the optical centre.
+    h, w = snow.shape[:2]
+    focal = 0.75*w
+    angle = np.deg2rad(np.clip(yaw,-43,43))
+    south_u = .5 + focal*np.tan(angle)/w
+    # The camera photo is finite. Two smaller clear-cut foothill plates bridge
+    # its edges down to the city. Use rock only, not copies of the famous tower.
+    wing = np.deg2rad(np.abs(yaw)-34)
+    wing_u = .26 + 1.33*np.tan(np.clip(wing,-.7,.7)) * np.where(yaw>0,1,-1)
+    wing_visible = smooth((.27-np.abs(wing_u-.26))/.055)[...,None]
+    wing_relief = 1-.97*smooth((np.abs(yaw)-35)/9)
+    shoulder = 1-.92*smooth((np.abs(yaw)-22)/12)
+    south_end = smooth((.50-np.abs(south_u-.5))/.05)[...,None]
+    # Wrap within the photograph; clamping the city at the ends of the old
+    # 280-degree mapping smeared its last scanline through the foothills.
+    north_u = .045+.91*(np.mod(yaw,360)/360)
     sky_cycle = ((yaw+132)/360+.37)%1
     sky_u = .16+.84*sky_cycle
     sky_blend = smooth((sky_u-.84)/.16)[...,None]
@@ -98,33 +101,32 @@ def main():
         row = np.arange(y,min(FAR,y+24))[:,None]
         elevation = 46 - row/(FAR-1)*62
         n = sample(north, north_u, (.655 - elevation/33))
-        altitude = elevation-base
-        # Compress relief above the city datum, not the entire photograph:
-        # stretching its last scanline below the skyline produced vertical bars.
-        south_v = .615-(np.maximum(altitude,0)/height+np.minimum(altitude,0))/29.5
+        # A camera viewing the plate from another heading must sample Z-depth,
+        # not horizontal ring distance. The cosine term preserves flank perspective.
+        rise = np.tan(np.deg2rad(elevation+.3))
+        south_v = .615-focal*(np.maximum(rise,0)/shoulder+np.minimum(rise,0))/(h*np.cos(angle))
         s = sample(snow, south_u, south_v)
         ridge = sample(matte,south_u,south_v)
-        # Behind the north/east-facing flats, the range becomes a distant blue
-        # silhouette rather than a second semi-transparent horizon.
-        distance = .44*flank[...,None]
-        s = s*(1-distance) + np.array([114,109,143])*distance
-        land = ridge*city_recedes
+        # Only the terminal rock relief recedes. Streets and the hill below the
+        # tower stay level, instead of following a warped vertical image strip.
+        wing_v = .46 - (1.33*w/h)*np.tan(np.deg2rad(elevation+.35))/(wing_relief*np.cos(np.clip(wing,-.7,.7)))
+        wcolor = sample(snow,wing_u,wing_v)*.67 + np.array([126,119,149])*.33
+        wmask = sample(matte,wing_u,wing_v)*wing_visible*smooth((elevation-.15)/2)[...,None]
+        land = ridge*south_end
         # The source ends above the ridge. Extend with an actual angular sky gradient and
         # the northern plate's cloud field, not columns of its uppermost scanline.
         zenith = np.array([91,106,160]) + 8*np.cos(np.deg2rad(yaw+88))[...,None]
         cloud_v = np.clip(.60-elevation/85,0,.60)
         cloud = sample(north, sky_u, cloud_v)*(1-sky_blend) + sample(north, np.maximum(0,sky_u-.84), cloud_v)*sky_blend
         cap = cloud*.62+zenith*.38
-        south_weight = smooth((15.95-elevation)/1.20)[...,None]
         north_weight = smooth((23-elevation)/4.5)[...,None]
-        s = cap*(1-south_weight)+s*south_weight
+        north_weight = north_weight * smooth(np.abs(yaw)/32)[...,None]
         n = cap*(1-north_weight)+n*north_weight
         earth = smooth((-9-elevation)/2.3)[...,None]
         n = n*(1-earth)+np.array([60,63,57])*earth
-        mountains = s*land+n*(1-land)
-        # Keep the native southern sky (including the original antenna). The
-        # feather operates above the traced rock, never across the rock face.
-        rgb = mountains + (s-n)*(1-land)*plate_sky
+        # Low shoulders terminate in atmospheric haze, not transparent sky through solid cliffs.
+        n = n*(1-wmask)+wcolor*wmask
+        rgb = s*land+n*(1-land)
         below = smooth((-9-elevation)/3)[...,None]
         rgb = rgb*(1-below) + np.array([60,63,57])*below
         out[y:y+len(row),:,:3] = np.rint(rgb).clip(0,255)

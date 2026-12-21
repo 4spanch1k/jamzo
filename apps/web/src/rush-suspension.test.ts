@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { lapLength } from "../../../games/almaty-rush/src/race";
-import { createSuspension, roadContact } from "./rush-suspension";
+import { createSuspension } from "./rush-suspension";
 
 const driver = { distance: 190, x: 0, sideSpeed: 0, velocity: 16 };
 describe("presentation suspension", () => {
@@ -34,12 +33,13 @@ describe("presentation suspension", () => {
 	});
 	it("loads the front and rear axle at different times on the same joint and safely resets on teleport", () => {
 		const s = createSuspension();
-		const p = s({ ...driver, distance: 17.1 }, 0, 0);
+		const p = s({ ...driver, distance: 17.1 }, 0, 0, 0, {
+			x: 0.024,
+			y: 0.02,
+			z: 0,
+			w: 0,
+		});
 		expect(p.fl + p.fr).toBeGreaterThan(p.rl + p.rr + 0.02);
-		expect(roadContact(18.5 + lapLength, 0)).toBeCloseTo(
-			roadContact(18.5, 0),
-			10,
-		);
 		const reset = s({ ...driver, distance: 196 }, 8, 1.2);
 		expect(reset.pitch).toBeCloseTo(0, 10);
 		expect(reset.roll).toBeCloseTo(0, 10);
@@ -75,4 +75,43 @@ it("uses the actual front steering angle and does not spin the wheels backwards"
 	const p = solve({ ...driver, distance: 190.05, steerAngle: 0.12 }, 1 / 60, 0);
 	expect(p.steer).toBeCloseTo(-0.12, 6);
 	expect(Math.sin(p.spin - first)).toBeLessThan(0);
+});
+
+it("steers and leans into/out of a steady signed bend, preserving the pose on a duplicate timestamp", () => {
+	const solve = createSuspension();
+	const straight = { ...driver, velocity: 30, longAccel: 0, steerAngle: 0 };
+	solve(straight, 0, 0);
+	let p = solve(straight, 0, 0);
+	for (let i = 1; i <= 60; i++)
+		p = solve(
+			{ ...straight, distance: 190 + 0.5 * i },
+			i / 60,
+			(-0.7 * i) / 60,
+		);
+	expect(p.steer).toBeCloseTo(-Math.atan((2.842 * 0.7) / 30), 5);
+	expect((p.roll * 180) / Math.PI).toBeGreaterThan(2);
+	const angle = p.steer;
+	expect(solve({ ...straight, distance: 220 }, 1, -0.7).steer).toBe(angle);
+});
+it("gives consistent boost squat over constant physical load at 15, 30, 60 and 120 Hz", () => {
+	const angles = [];
+	for (const hz of [15, 30, 60, 120]) {
+		const solve = createSuspension();
+		const car = { ...driver, longAccel: 10, steerAngle: 0 };
+		solve(car, 0, 0);
+		let p = solve(car, 0, 0);
+		for (let i = 1; i <= hz; i++)
+			p = solve(
+				{ ...car, distance: 190 + (16 * i) / hz },
+				i / hz,
+				0,
+				0,
+				undefined,
+				true,
+			);
+		angles.push((p.pitch * 180) / Math.PI);
+	}
+	expect(Math.max(...angles) - Math.min(...angles)).toBeLessThan(0.002);
+	expect(Math.min(...angles)).toBeGreaterThan(1);
+	expect(Math.max(...angles)).toBeLessThan(3.05);
 });
