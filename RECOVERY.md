@@ -93,3 +93,22 @@ The branch integrates steering, contact, 1054 m spline and shaped road deck,
 minimaps, camera, and audio. Three laps and reconnect were verified with four
 independent Chromium controllers. The [gameplay report](art/reports/gameplay-v2/README.md)
 links staged commits and separates software timing from Mac hardware.
+
+## Vehicle Dynamics & Driving Feel v3
+
+Frozen baseline: [Gameplay V2 in develop](https://github.com/4spanch1k/jamzo/commit/7bf748ada130b04548b3096d4a80590b1bdfb488).
+Integration: `feature/almaty-physics-v3`. Keep `main`, `develop`, the four
+other games and Almaty's 1054 m layout unchanged.
+
+| Workstream | Protected working branch | Acceptance before integration |
+| --- | --- | --- |
+| Vehicle dynamics | `feature/almaty-physics-v3-dynamics` | Fixed-step authority, responsive reversal, no drift or regression of lane/nitro/crash rules |
+| Suspension | `feature/almaty-physics-v3-suspension` | Four road-relative wheel contacts and bounded, damped weight transfer |
+| Camera | `feature/almaty-physics-v3-camera` | No snap on reversals or corner entry, legible projector group and stable horizon |
+| Mountain panorama | `feature/almaty-physics-v3-panorama` | Correct ridge aspect and continuity on the full route with the original plates |
+| Driving feedback | `feature/almaty-physics-v3-feedback` | Physics-linked feedback, no fictitious contacts or always-on haptics |
+| Independent QA | `feature/almaty-physics-v3-qa` | Matched V2/V3 replays, actual browser and controller coverage, separated software/hardware metrics |
+
+No V3 runtime is passed at this checkpoint. Publish branch checkpoints after
+tests, retain the two tuning iterations' comparison evidence, and record
+actual renderer, drawing buffer and timing with each performance claim.
