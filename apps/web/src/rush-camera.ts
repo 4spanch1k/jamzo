@@ -67,10 +67,11 @@ export function createRaceCamera(place: Place) {
 		lastDistance = 0;
 	const railSpring = new CameraSpring(),
 		laneSpring = new CameraSpring(),
+		boomSpring = new CameraSpring(),
 		yawSpring = new CameraSpring(),
 		pitchSpring = new CameraSpring(),
 		packSpring = new CameraSpring();
-	let yawBias = 0,
+	let framingOffset = 0,
 		lens = 0,
 		packArm = 0,
 		bumperArm = 0;
@@ -166,6 +167,23 @@ export function createRaceCamera(place: Place) {
 		// Aim slightly into the bend, not directly at an offset on the far lane.
 		look.set(-Math.sin(line.rotation.y), 0, -Math.cos(line.rotation.y));
 		forward.lerp(look, 0.35).normalize();
+		// Filter the direction of the boom itself as the road changes curvature.
+		// A yaw-only filter fights the road pivot, whereas rotating the short
+		// boom by at most 1.7 degrees retains the lens clearance and stable aim.
+		const roadYaw = Math.atan2(-forward.x, -forward.z);
+		const boomTarget = snap
+			? roadYaw
+			: boomSpring.target +
+				Math.atan2(
+					Math.sin(roadYaw - boomSpring.target),
+					Math.cos(roadYaw - boomSpring.target),
+				);
+		const boom = boundedAim(
+			boomSpring.follow(boomTarget, dt, 24, snap),
+			boomTarget,
+			0.03,
+		);
+		forward.set(-Math.sin(boom), 0, -Math.cos(boom));
 		camera.position
 			.copy(foot.position)
 			.addScaledVector(forward, -(13.7 + packArm));
@@ -197,24 +215,37 @@ export function createRaceCamera(place: Place) {
 		const pitch = Math.atan2(look.y, Math.hypot(look.x, look.z));
 		const smoothYaw = yawSpring.follow(yaw, dt, 20, snap);
 		const smoothPitch = pitchSpring.follow(pitch, dt, 15, snap);
-		// At steering onset a rapidly changing pan offset can slide the chassis
-		// a few pixels opposite the requested lane. Limit that relative drift,
-		// not the track heading or the driver's authoritative movement.
-		const desiredBias = boundedAim(smoothYaw, yaw, 0.075) - yaw;
-		const correctingLane =
-			Math.abs(subject.x - subject.lane) > 0.02 ||
-			Math.abs(subject.sideSpeed) > 0.06;
-		const biasStep = dt * (correctingLane ? 0.012 : 0.65);
-		yawBias = snap
-			? desiredBias
-			: yawBias + MathUtils.clamp(desiredBias - yawBias, -biasStep, biasStep);
-		camera.rotation.set(
-			boundedAim(smoothPitch, pitch, 0.025),
-			yaw + yawBias,
-			0,
-			"YXZ",
-		);
-		settling ||= Math.abs(yawBias) + Math.abs(smoothPitch - pitch) > 0.0003;
+		// Keep a neutral lane stable in screen space, not just at a fixed bearing:
+		// grade, field of view and chase-arm movement all affect perspective.
+		// This follows the filtered rail, never the authoritative chassis.
+		place(next, anchor, lane * 4.3, 0.8);
+		const px = next.position.x - camera.position.x,
+			pz = next.position.z - camera.position.z;
+		const bearing = Math.atan2(-px, -pz);
+		const inclination =
+			(next.position.y - camera.position.y) / Math.max(1, Math.hypot(px, pz));
+		const aim = boundedAim(smoothYaw, yaw, 0.075);
+		const pitchOut = boundedAim(smoothPitch, pitch, 0.025);
+		const delta = aim - bearing,
+			cp = Math.cos(pitchOut),
+			zs = inclination * Math.sin(pitchOut);
+		const tanH = Math.tan(MathUtils.degToRad(camera.fov / 2)) * camera.aspect;
+		const ideal = Math.sin(delta) / ((Math.cos(delta) * cp + zs) * tanH);
+		// An underway bend must not pan across the first millimetres of a tyre
+		// response. The neutral target is independent of whether the driver taps.
+		if (snap) framingOffset = ideal;
+		else
+			framingOffset += MathUtils.clamp(
+				ideal - framingOffset,
+				-0.001 * dt,
+				0.001 * dt,
+			);
+		const u = framingOffset * tanH;
+		const pan =
+			Math.atan(u * cp) +
+			Math.asin(MathUtils.clamp((u * zs) / Math.hypot(1, u * cp), -1, 1));
+		camera.rotation.set(pitchOut, bearing + pan, 0, "YXZ");
+		settling ||= Math.abs(smoothPitch - pitch) + Math.abs(aim - yaw) > 0.0003;
 		// A brief, level-horizon recoil from the server's impact timer.
 		const age = MathUtils.clamp((0.82 - impact) / 0.32, 0, 1);
 		const recoil =
