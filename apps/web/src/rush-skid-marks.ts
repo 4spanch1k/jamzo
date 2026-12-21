@@ -36,16 +36,20 @@ export function addSkidMarks(scene: T.Scene, place: Place) {
 		const car = cars[slot], step = distance - car.at;
 		if (step >= 0 && step < 0.27) return;
 		if (step >= 0.27 && step <= 3.5 && Math.abs(sideSpeed) > 1.5) {
-			for (const offset of [-0.805, 0.805]) {
-				for (let i = 0; i < 4; i++) {
-					const m = i >= 2 ? distance : car.at;
-					const x = (i >= 2 ? lane : car.x) * 4.3;
-					place(probe, m - 1.44, x + offset + (i % 2 ? 0.085 : -0.085), 0.022);
-					positions.setXYZ(cursor * 4 + i, probe.position.x, probe.position.y, probe.position.z);
+			// Both tyres share the rear axle's road sample (two spline calls, not eight).
+			for (let end = 0; end < 2; end++) {
+				place(probe, (end ? distance : car.at) - 1.44, (end ? lane : car.x) * 4.3, .022);
+				const rightX = Math.cos(probe.rotation.y), rightZ = -Math.sin(probe.rotation.y);
+				for (let tyre = 0; tyre < 2; tyre++) {
+					for (let edge = 0; edge < 2; edge++) {
+						const side = (tyre ? .805 : -.805) + (edge ? .085 : -.085);
+						const vertex = ((cursor + tyre) % capacity) * 4 + end * 2 + edge;
+						positions.setXYZ(vertex, probe.position.x + rightX * side, probe.position.y, probe.position.z + rightZ * side);
+					}
 				}
-				cursor = (cursor + 1) % capacity;
-				used = Math.min(used + 1, capacity);
 			}
+			cursor = (cursor + 2) % capacity;
+			used = Math.min(used + 2, capacity);
 			positions.needsUpdate = true;
 			geo.setDrawRange(0, used * 6);
 		}

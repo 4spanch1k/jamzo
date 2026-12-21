@@ -649,3 +649,11 @@
 	content: ""; position: absolute; inset: 0; clip-path: polygon(0 0,100% 0,50% 100%); background: #fff;
 }
 .rush-world-markers i::after { inset: 2px 3px 4px; background: var(--marker); }
+
+.rush-page .rush-audio, .rush-room .rush-audio {
+	pointer-events: auto; justify-self: end; display: grid; place-items: center;
+	color: #f1f4fa; background: #202137df; border: 1px solid #ffffff42;
+	border-radius: 50%; inline-size: 2.5rem; block-size: 2.5rem; padding: 0;
+}
+.rush-page .rush-audio[aria-pressed="true"], .rush-room .rush-audio[aria-pressed="true"] { color: #7aeaff; }
+.rush-audio:focus-visible { outline: 2px solid #7aeaff; outline-offset: 2px; }
