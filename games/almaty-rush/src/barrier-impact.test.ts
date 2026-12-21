@@ -4,6 +4,7 @@ import {
 	gates,
 	lapLength,
 	startRace,
+	trafficGap,
 	status,
 	tick,
 	tickFleet,
@@ -60,6 +61,22 @@ describe("authoritative barrier impacts", () => {
 		r.distance = gates[0].distance + lapLength - 0.02;
 		tick(r);
 		expect(r.hits).toBe(2);
+	});
+	it("does not delete the shared barrier for the following crew or pin it behind the leader", () => {
+		const lead = approach(30),
+			tail = approach(30);
+		tail.distance -= 8;
+		let minGap = Infinity;
+		for (let frame = 0; frame < 100; frame++) {
+			const previous = tail.distance;
+			tickFleet([lead, tail]);
+			expect(tail.distance).toBeGreaterThan(previous);
+			minGap = Math.min(minGap, lead.distance - tail.distance);
+		}
+		expect(minGap).toBeGreaterThanOrEqual(trafficGap - 1e-8);
+		expect(lead.hits).toBe(1);
+		expect(tail.hits).toBe(1);
+		expect(tail.lastBarrier).toBe(lead.lastBarrier);
 	});
 	it("keeps outer-lane contacts inside the roadway and the third contact playable", () => {
 		const r = approach(30);
