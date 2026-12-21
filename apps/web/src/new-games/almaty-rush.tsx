@@ -3,6 +3,7 @@ import type { GameSceneProps } from "../game-catalog";
 import { teamLabel } from "../game-catalog";
 import { RaceCourse, RushMark } from "../rush-broadcast";
 import { chaseSlot, finishGrid } from "../rush-spectator";
+import { RushMinimap } from "../rush-minimap";
 import { Circuit } from "../rush-scene";
 import type { AlmatyRoomState } from "../../../../games/almaty-rush/src/room-game";
 import { startRace, type Race } from "../../../../games/almaty-rush/src/race";
@@ -106,6 +107,10 @@ export default function AlmatyRushRoomScene({ room, language }: GameSceneProps) 
               <span className="rush-driver-dot" aria-hidden="true" /><span className="rush-driver-name">{teamLabel(car.team, language)}</span>
               <b>{Math.max(0, Math.floor(car.distance))} {language==="en"?"m":"м"}</b></li>)}</ol>
         </div>
+        <RushMinimap layout="venue" language={language} cars={slots.flatMap((car, i) => {
+          const pose = i === 0 ? visual : visual.rivals[i-1];
+          return car && car.crew > 0 ? [{ team: car.team, distance: pose.distance, x: pose.x }] : [];
+        })} />
         <RaceCourse distance={Math.max(0,...standings.map((car)=>car.distance))} label={t.progress} />
         <div className="rush-badges">
           <div className="rush-stage"><span>{t.lap}</span><b>{leadingLap}<small>/{snapshot.lapCount}</small></b></div>

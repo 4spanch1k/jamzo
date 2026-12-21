@@ -11,6 +11,8 @@ import {
 } from "../../../games/almaty-rush/src/race";
 import { soloClock } from "../../../games/almaty-rush/src/solo-clock";
 import "./rush.css";
+import { RushMinimap } from "./rush-minimap";
+import { almatyTeams } from "../../../games/almaty-rush/src/room-game";
 import { Circuit } from "./rush-scene";
 import { RushMark, RaceCourse } from "./rush-broadcast";
 
@@ -242,6 +244,8 @@ export function RushPage() {
 							))}
 						</ol>
 					</div>
+					<RushMinimap layout="solo" language={lang === "en" || lang === "kk" ? lang : "ru"} own="blue"
+						cars={[frame,...frame.rivals].map((car,i) => ({ team: almatyTeams[i], distance: car.distance, x: car.x }))} />
 					<RaceCourse distance={frame.distance} label={t.distance} />
 					<div className="rush-badges">
 						<div className="rush-stage">

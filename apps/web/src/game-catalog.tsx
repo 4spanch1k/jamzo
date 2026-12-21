@@ -1,11 +1,14 @@
 /// <reference types="vite/client" />
 import { lazy, Suspense, useEffect, useRef, useState, type ComponentType } from "react";
+import type { AlmatyRoomState } from "../../../games/almaty-rush/src/room-game";
 import type { BombPartyState } from "../../../games/bomb-party/src/index";
 import type { RoomView } from "@partyverse/protocol";
 import type { Language } from "./locale";
 import { createCatalogFeedback } from "./catalog-feedback";
 import { RocketControllerResult } from "./rocket-controller-result";
 import "./game-catalog.css";
+
+const ControllerMinimap = lazy(() => import("./rush-minimap").then(m => ({ default: m.ControllerMinimap })));
 
 const titles: Record<string, string> = {
   "power-battle": "Power Battle",
@@ -83,6 +86,7 @@ export function CatalogController({ room, playerId, language, enabled, send }: {
   }
   const ownScore = player && Object.entries(room.game?.scores ?? {}).find(([team]) => team === player.team)?.[1];
   const rocketResult = room.gameId === "rocket-rush" && room.phase === "finished" && player && room.roundPlayers.includes(player.id);
+  const almaty = room.gameId === "almaty-rush" ? room.game?.state as AlmatyRoomState | undefined : undefined;
   const bomb = room.gameId === "bomb-party" ? room.game?.state as BombPartyState | undefined : undefined;
   const survivors = bomb && new Set(bomb.players.filter((p) => p.alive).map((p) => p.id));
   const spectating = !enabled || (!!survivors && !survivors.has(playerId));
@@ -133,6 +137,9 @@ export function CatalogController({ room, playerId, language, enabled, send }: {
       {button(t.boost, { type: "boost" })}
       {button(t.right, { type: "steer", direction: 1 })}
     </div>}
+    {almaty?.kind === "almaty-rush" && <Suspense fallback={null}>
+      <ControllerMinimap state={almaty} own={player?.team} language={language} />
+    </Suspense>}
     {room.gameId === "rocket-rush" && button(t.thrust, { type: "thrust" })}
     {room.gameId === "tower-rush" && button(t.drop, { type: "drop" })}
     {bomb?.holderId === playerId

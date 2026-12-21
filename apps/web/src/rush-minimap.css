@@ -1,0 +1,74 @@
+.rush-minimap {
+	box-sizing: border-box;
+	margin: 0;
+	padding: 0.45em 0.58em 0.15em;
+	border: 1px solid #a6cbee52;
+	border-radius: 0.8em;
+	background: linear-gradient(135deg, #101a32df, #101426bb);
+	color: #edf5ff;
+	font:
+		650 clamp(9px, 0.7vw, 14px) / 1.25 system-ui,
+		sans-serif;
+	font-variant-numeric: tabular-nums;
+	pointer-events: none;
+}
+.rush-minimap figcaption {
+	display: flex;
+	justify-content: space-between;
+	gap: 0.45em;
+	align-items: baseline;
+}
+.rush-minimap figcaption span {
+	text-transform: uppercase;
+	letter-spacing: 0.06em;
+}
+.rush-minimap figcaption b {
+	color: #ffd458;
+}
+.rush-minimap svg {
+	display: block;
+	width: 100%;
+}
+.rush-minimap[data-layout="venue"] {
+	position: absolute;
+	left: 2.1cqi;
+	bottom: 2cqi;
+	width: clamp(72px, 17cqi, 260px);
+	font-size: clamp(7px, 0.85cqi, 15px);
+}
+.rush-minimap[data-layout="solo"] {
+	position: absolute;
+	right: var(--rush-edge);
+	top: clamp(150px, 14vw, 200px);
+	width: clamp(145px, 12vw, 220px);
+}
+.rush-minimap[data-layout="controller"] {
+	width: min(100%, 265px);
+	margin: 0.85rem auto 0;
+	padding: 0.55em 0.85em 0.25em;
+	font-size: 0.74rem;
+}
+.rush-map-marker {
+	transition: transform 95ms linear;
+}
+.rush-minimap[data-layout="venue"] .rush-map-marker {
+	transition: none;
+}
+@media (max-width: 760px) and (orientation: portrait), (max-width: 570px) {
+	.rush-minimap[data-layout="solo"] {
+		top: 100px;
+		right: var(--rush-edge);
+		width: clamp(94px, 25vw, 144px);
+	}
+}
+@media (max-height: 460px) and (orientation: landscape) {
+	.rush-minimap[data-layout="solo"] {
+		top: 94px;
+		width: 112px;
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	.rush-map-marker {
+		transition: none;
+	}
+}
