@@ -124,8 +124,14 @@ export function status(race: Race) {
 }
 
 export function steer(race: Race, direction: -1 | 1) {
-	if (status(race) === "racing")
-		race.lane = Math.max(-1, Math.min(1, race.lane + direction));
+	if (status(race) !== "racing") return;
+	let target = race.lane + direction;
+	// On reversal cancel a queued second lane. A left tap must never target
+	// a lane still to the right of the car's *actual* position (or vice versa).
+	if ((target - race.x) * direction < 0)
+		target = direction < 0 ? Math.floor(race.x) : Math.ceil(race.x);
+	race.lane = Math.max(-1, Math.min(1, target));
+	if (race.sideSpeed * direction < 0) race.sideSpeed = 0;
 }
 
 export function boost(race: Race) {

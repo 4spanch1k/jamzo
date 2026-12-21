@@ -52,7 +52,7 @@ export interface AlmatyRoomState {
 }
 
 const stepMs = 1000 / 60;
-const steeringWindowFrames = 12;
+const steeringWindowFrames = 6;
 const nitroWindowMs = 800;
 const durationMs = 38_000;
 
@@ -164,7 +164,10 @@ function createRound(players: readonly Participant[], startAt = Date.now()) {
 			const race = car.race;
 			if (complete || status(race) !== "racing") return "round_closed";
 			if (action.type === "steer") {
-				car.steering.set(playerId, action.direction);
+				// One-person crews need no vote. Preserve each tap and apply it on
+				// receipt; multiplayer crews still get one ballot per person/window.
+				if (car.crew === 1) steer(race, action.direction);
+				else car.steering.set(playerId, action.direction);
 			} else {
 				if (!race.charges || race.turbo > 0 || race.impact > 0)
 					return "boost_unavailable";

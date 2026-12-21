@@ -1,3 +1,4 @@
+import { RushSteerButton } from "./rush-steer-button";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
 	boost,
@@ -312,13 +313,7 @@ export function RushPage() {
 							</span>
 						</div>
 						<div className="rush-controls">
-							<button
-								type="button"
-								aria-label={t.left}
-								onClick={() => drive(-1)}
-							>
-								←
-							</button>
+							<RushSteerButton label={t.left} arrow="←" press={() => drive(-1)} />
 							<button
 								type="button"
 								className="rush-boost"
@@ -339,13 +334,7 @@ export function RushPage() {
 								</svg>
 								{t.boost}
 							</button>
-							<button
-								type="button"
-								aria-label={t.right}
-								onClick={() => drive(1)}
-							>
-								→
-							</button>
+							<RushSteerButton label={t.right} arrow="→" press={() => drive(1)} />
 						</div>
 					</div>
 				) : (
