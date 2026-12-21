@@ -13,7 +13,7 @@ test("four touch crews race, rejoin with the same identity and receive the serve
 	const host = await browser.newPage({
 		viewport: capture
 			? { width: 2146, height: 1640 }
-			: { width: 1280, height: 800 },
+			: { width: 960, height: 600 },
 		deviceScaleFactor: 1,
 	});
 	const phoneContexts = await Promise.all(
@@ -27,6 +27,27 @@ test("four touch crews race, rejoin with the same identity and receive the serve
 		),
 	);
 	const phones = await Promise.all(phoneContexts.map((c) => c.newPage()));
+	// Observe (never replace or manufacture) this controller's authoritative packets.
+	// The projector renderer can deliver DevTools events many seconds behind a phone.
+	for (const phone of phones) await phone.addInitScript(() => {
+		const states: AlmatyRoomState[] = [];
+		const disconnected: string[] = [];
+		Object.defineProperty(window, "__qaDisconnected", {value:disconnected});
+		Object.defineProperty(window, "__qaPhoneStates", {value:states});
+		const NativeSocket = window.WebSocket;
+		window.WebSocket = class extends NativeSocket {
+			constructor(...args:ConstructorParameters<typeof WebSocket>) {
+				super(...args);
+				this.addEventListener("message", e => {
+					if(typeof e.data!=="string" || !e.data.startsWith("42[")) return;
+					const [type,data]=JSON.parse(e.data.slice(2));
+					if(type==="room" && Array.isArray(data.players)) for(const p of data.players) { if(!p.connected && !disconnected.includes(p.id)) disconnected.push(p.id); }
+					const snap=type==="room"?data.game?.state:type==="game"?data.state:null;
+					if(snap?.kind==="almaty-rush") { states.push(snap); if(states.length>32) states.shift(); }
+				});
+			}
+		};
+	});
 	const errors: string[] = [];
 	const snapshots: AlmatyRoomState[] = [];
 	let room: RoomView | undefined;
@@ -100,6 +121,7 @@ test("four touch crews race, rejoin with the same identity and receive the serve
 		const returnIndex = roster.findIndex((player) => player?.team === "green");
 		const returnId = roster[returnIndex]?.id;
 		if (!returnId) throw Error("Missing official green crew ID");
+		await host.bringToFront();
 		await host.getByRole("button", { name: "Start round" }).click();
 		await Promise.all([
 			(async () => {
@@ -114,7 +136,7 @@ test("four touch crews race, rejoin with the same identity and receive the serve
 				const stage = host.locator(".rush-room > div").first();
 				await expect(
 					stage.locator(".rush-world-markers i:not([hidden])"),
-				).toHaveCount(4);
+				).toHaveCount(4, {timeout:35000});
 				if (!capture) return;
 				await stage.scrollIntoViewIfNeeded();
 				const bounds = await stage.boundingBox();
@@ -185,6 +207,7 @@ test("four touch crews race, rejoin with the same identity and receive the serve
 			const road = svg.querySelector('path')!, len = road.getTotalLength();
 			const n = 512;
 			return {
+				states:(window as Window & {__qaPhoneStates?:AlmatyRoomState[]}).__qaPhoneStates ?? [],
 				road: Array.from({length:n},(_,i)=>{
 					const p=road.getPointAtLength(i*len/n); return [p.x,p.y];
 				}),
@@ -200,17 +223,16 @@ test("four touch crews race, rejoin with the same identity and receive the serve
 			const q=observed.road[Math.round(fraction*observed.road.length)%observed.road.length];
 			return Math.hypot(p.x-q[0],p.y-q[1]);
 		}));
-		await expect.poll(()=>snapshots.some(s=>mapError(s)<5),{timeout:5000}).toBe(true);
-		const mapWorstError = Math.min(...snapshots.map(mapError));
-		const mapPng = info.outputPath("route-map-in-game.png");
-		await venueMap.screenshot({path:mapPng, timeout:85000, animations:"disabled"});
-		await info.attach("route-map-in-game",{path:mapPng, contentType:"image/png"});
+		expect(observed.states.length).toBeGreaterThan(0);
+		const best = observed.states.map(s=>({at:s.elapsedMs, error:mapError(s)})).sort((a,b)=>a.error-b.error)[0];
+		const mapWorstError = best.error;
+		expect(mapWorstError, JSON.stringify({best,poses:observed.teams, last:observed.states.at(-1)?.cars.map(c=>c.distance)})).toBeLessThan(5);
 		// Navigating to a blank page can preserve a live socket in a retained
 		// document. Closing the actual controller tab simulates a real transport
 		// loss; reopening the same browser context keeps the phone identity.
 		await phones[returnIndex].close();
 		await expect
-			.poll(() => disconnected.has(returnId), { timeout: 15000 })
+			.poll(async () => disconnected.has(returnId) || await blue.evaluate(id => ((window as Window & { __qaDisconnected?: string[] }).__qaDisconnected ?? []).includes(id), returnId), { timeout: 35000 })
 			.toBe(true);
 		const green = await phoneContexts[returnIndex].newPage();
 		// Verify the authority's room snapshot on the returning controller as
@@ -293,7 +315,7 @@ test("four touch crews race, rejoin with the same identity and receive the serve
 					scores,
 					rejoinedSamePlayer: true,
 					decodedProjectorQR: decodeQR,
-					mapVenueMarkers:4, mapOwnMarkerVerifiedOnAllPhones:true, mapWorstAnchorErrorSvgPx:mapWorstError,
+					mapVenueMarkers:4, mapOwnMarkerVerifiedOnAllPhones:true, mapWorstAnchorErrorSvgPx:mapWorstError, mapMatchingAuthoritativeMs:best.at,
 					reconnectVerifiedOn: mobileRoom?.players.some(
 						(p) => p.id === returnId && p.connected,
 					)
@@ -314,6 +336,15 @@ test("four touch crews race, rejoin with the same identity and receive the serve
 			),
 			contentType: "application/json",
 		});
+	} catch (err) {
+		console.error("Host render check",await host.evaluate(()=>({
+			status:document.readyState, hidden:document.hidden, stage:!!document.querySelector(".rush-room"),
+			noGl:document.querySelector(".rush-no-gl")?.textContent,
+			canvas:Array.from(document.querySelectorAll(".rush-room canvas"),e=>[(e as HTMLCanvasElement).width,(e as HTMLCanvasElement).height]),
+			markers:Array.from(document.querySelectorAll(".rush-world-markers i"),e=>({hidden:(e as HTMLElement).hidden, transform:(e as HTMLElement).style.transform})),
+			headings:Array.from(document.querySelectorAll("h1,h2"),e=>e.textContent)
+		})), "pageerrors",errors, "lastRace", snapshots.at(-1)?.elapsedMs);
+		throw err;
 	} finally {
 		await Promise.all([host.close(), ...phoneContexts.map((c) => c.close())]);
 	}
