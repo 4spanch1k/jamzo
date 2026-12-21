@@ -1,5 +1,8 @@
 import * as T from "three";
-import { routeSectors } from "../../../games/almaty-rush/src/route";
+import {
+	routeLength,
+	routeSectors,
+} from "../../../games/almaty-rush/src/route";
 import { sampleCircuit } from "./rush-circuit";
 
 type Place = (
@@ -44,6 +47,35 @@ function sweep(
 	geometry.setIndex(index);
 	geometry.computeVertexNormals();
 	return geometry;
+}
+
+// The old two-metre flat deck boxes pierced the asphalt when a crest or a
+// ramp was steeper than their seven centimetres of clearance. Model only the
+// shoulders, fascia and soffit; nothing can cover the drivable surface.
+export function addRoadStructure(scene: T.Scene) {
+	const profile: [number, number][] = [
+		[-7.14, -0.08],
+		[-7.57, -0.08],
+		[-7.51, -1.18],
+		[7.51, -1.18],
+		[7.57, -0.08],
+		[7.14, -0.08],
+	];
+	const concrete = new T.MeshLambertMaterial({
+		vertexColors: true,
+		side: T.DoubleSide,
+	});
+	for (let m = 0; m < routeLength; m += 75) {
+		const geometry = sweep(
+			m,
+			Math.min(m + 75, routeLength),
+			profile,
+			[0x675d69, 0x655b66, 0x4c485a, 0x655b66, 0x675d69],
+		);
+		const mesh = new T.Mesh(geometry, concrete);
+		mesh.name = "Almaty deck underside";
+		scene.add(mesh);
+	}
 }
 
 export function addRouteDistricts(scene: T.Scene, place: Place) {

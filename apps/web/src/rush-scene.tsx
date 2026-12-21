@@ -5,7 +5,7 @@ import { facadeProbe } from "./rush-facade-probe";
 import { rushDiagnosticEnabled } from "./rush-diagnostics";
 import { installDistrictLight } from "./rush-district-light";
 import { circuit, circuitPhase, sampleCircuit } from "./rush-circuit";
-import { addRouteDistricts } from "./rush-route-districts";
+import { addRoadStructure, addRouteDistricts } from "./rush-route-districts";
 import { rushRoadMaterials, stitchRoadNormals, hasBakedMarking, hasBakedLamp, roadEnd, roadStart } from "./rush-hero-road";
 import { cameraFov, createRaceCamera } from "./rush-camera";
 import { renderQuality } from "./rush-render-quality";
@@ -284,6 +284,7 @@ function buildScenery(scene: T.Scene, redraw: () => void) {
 		if (side === 1) ribbon(scene, 0, lapLength, 7.29, 7.34, 0.79, lantern);
 	}
 	const cursor = new T.Object3D();
+	cursor.rotation.order = "YXZ";
 	const matrix = (
 		m: number,
 		x: number,
@@ -291,23 +292,23 @@ function buildScenery(scene: T.Scene, redraw: () => void) {
 		w: number,
 		h: number,
 		d: number,
+		followGrade = false,
 	) => {
 		place(cursor, m, x, y);
+		cursor.rotation.x = followGrade ? Math.asin(tangent.y) : 0;
 		cursor.scale.set(w, h, d);
 		cursor.updateMatrix();
 		return cursor.matrix.clone();
 	};
 	const bars: T.Matrix4[] = [],
 		marks: T.Matrix4[] = [],
-		decks: T.Matrix4[] = [],
 		pillars: T.Matrix4[] = [];
 	const reflectors: T.Matrix4[] = [];
 	for (let m = 0; m < lapLength; m += 2) {
-		decks.push(matrix(m, 0, -0.62, 15.5, 1.1, 2.85));
 		for (const side of [-1, 1]) {
-			bars.push(matrix(m, side * 7.42, 0.41, 0.15, 0.78, 2.65));
+			bars.push(matrix(m, side * 7.42, 0.41, 0.15, 0.78, 2.65, true));
 			if (m % 8 === 0 && !hasBakedMarking(m))
-				marks.push(matrix(m, side * 2.15, 0.025, 0.095, 0.035, 3.5));
+				marks.push(matrix(m, side * 2.15, 0.042, 0.095, 0.035, 3.5, true));
 			if (m % 6 === 0)
 				reflectors.push(matrix(m, side * 7.31, 0.62, 0.05, 0.14, 0.32));
 		}
@@ -315,7 +316,7 @@ function buildScenery(scene: T.Scene, redraw: () => void) {
 	}
 	spatialInstances(scene, box, concrete, bars);
 	instances(scene, box, white, marks);
-	spatialInstances(scene, box, matte(0x4c485a), decks);
+	addRoadStructure(scene);
 	instances(scene, box, matte(0x5c586e), pillars);
 	instances(scene, box, lantern, reflectors);
 
