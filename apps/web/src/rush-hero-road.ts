@@ -8,10 +8,11 @@ const localMeter = (meter: number) =>
 	meter >= lapLength + roadStart ? meter - lapLength : meter;
 function insideChart(meter: number, margin: number) {
 	const m = localMeter(meter);
-	return (
-		(m > roadStart + margin && m < roadEnd - margin) ||
-		(m > roadEnd + margin && m < lapLength + roadStart - margin)
-	);
+	// Only the hero district and both surviving seam shoulders contain authored paint.
+	const finishSeam = lapLength + roadStart;
+	return (m > roadStart + margin && m < roadEnd - margin)
+		|| (m > roadEnd + margin && m < roadEnd + 11 - margin)
+		|| (m > finishSeam - 11 + margin && m < finishSeam - margin);
 }
 export const hasBakedMarking = (meter: number) => insideChart(meter, 1.9);
 export const hasBakedLamp = (meter: number) => insideChart(meter, 4.5);
@@ -49,16 +50,11 @@ function bakedRoad(
 	end: number,
 	redraw: () => void,
 ) {
-	// The recovered return bake covers 61.5 m, not a kilometre. An odd number of
-	// mirrored tiles preserves both previously matched seam ends and texel density.
-	const repeats = prefix === "return-tarmac"
-		? Math.max(1, 2 * Math.round(((end - start) / 61.5 - 1) / 2) + 1)
-		: 1;
+	const extension = prefix === "return-tarmac";
 	const atlas = (file: string) => {
 		const texture = loader.load(`/rush-art/${file}.webp`, redraw);
-		if (repeats > 1) texture.wrapT = T.MirroredRepeatWrapping;
-		texture.repeat.set(5 / 14.4, (5 * repeats) / (end - start));
-		texture.offset.y = (-start * repeats) / (end - start);
+		texture.repeat.set(5 / 14.4, 5 / (end - start));
+		texture.offset.y = -start / (end - start);
 		texture.anisotropy = 4;
 		return texture;
 	};
@@ -74,6 +70,17 @@ function bakedRoad(
 		lightMap: lighting,
 		metalness: 0,
 	});
+	// The old return atlas is sampled at its original metres per texel only
+	// within the seam shoulders. Everything beyond them uses world-tiled asphalt.
+	if (extension) {
+		const stone = loader.load("/rush-art/road-albedo.webp", redraw);
+		stone.wrapS = stone.wrapT = T.RepeatWrapping;
+		stone.colorSpace = T.SRGBColorSpace;
+		stone.anisotropy = 4;
+		road.userData.arterialMap = stone;
+		road.addEventListener("dispose", () => stone.dispose());
+	}
+	road.customProgramCacheKey = () => extension ? "arterial-seam-v2" : "hero-bake-v1";
 	road.onBeforeCompile = (shader) => {
 		shader.fragmentShader = shader.fragmentShader
 			.replace(
@@ -99,6 +106,39 @@ function bakedRoad(
 				reflectedLight.directSpecular += pools * (0.035 + 0.38 * grazing * grazing) * (1.1 - roughnessFactor);
 			`,
 			);
+		if (!extension) return;
+		shader.uniforms.arterialMap = { value: road.userData.arterialMap };
+		const span = (end-start).toFixed(3), tunnel = String(562-roadEnd), exit = String(638-roadEnd);
+		shader.fragmentShader = shader.fragmentShader.replace(
+			"#include <common>",
+			`#include <common>
+			uniform sampler2D arterialMap;
+			float returnStation(vec2 uv) { return uv.y * ${span}; }
+			vec2 shoulderUv(vec2 uv, float m) {
+				return vec2(uv.x, clamp(m < ${span}*.5 ? m/61.5 : 1.-(${span}-m)/61.5, 0., 1.));
+			}
+			float openRoad(float m) { return smoothstep(7., 15., min(m, ${span}-m)); }`
+		).replace("#include <map_fragment>", `
+			float m = returnStation(vMapUv);
+			float open = openRoad(m);
+			vec4 asphalt = vec4(1.);
+			if (open < 1.) asphalt = texture2D(map, shoulderUv(vMapUv,m));
+			if (open > 0.) {
+				vec3 grain = texture2D(arterialMap, vNormalMapUv * .52).rgb;
+				// Bitumen under a warm sky, with tyre polish in each driving lane.
+				float x = abs(mod(vMapUv.x * 14.4 - 7.2 + 2.15,4.3)-2.15);
+				float track = 1.-smoothstep(.18,.52,abs(x-.7));
+				vec3 stone = vec3(.058,.054,.066) + grain*1.72 - track*.009;
+				asphalt = mix(asphalt, vec4(stone,.86-track*.14), open);
+			}
+			diffuseColor *= asphalt;
+		`).replace("vec4 bake = texture2D(lightMap, vLightMapUv);", `
+			float metre = returnStation(vLightMapUv);
+			float shoulder = openRoad(metre);
+			float underRoof = smoothstep(${tunnel},${tunnel}+7.,metre) * (1.-smoothstep(${exit}-7.,${exit},metre));
+			vec4 bake = mix(vec4(.44,.51,.62,1.), vec4(.31,.34,.40,.08), underRoof);
+			if (shoulder < 1.) bake = mix(texture2D(lightMap, shoulderUv(vLightMapUv,metre)), bake, shoulder);
+		`);
 	};
 	return road;
 }

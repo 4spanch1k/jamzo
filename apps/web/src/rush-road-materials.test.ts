@@ -24,12 +24,13 @@ it("keeps the hero bake, normal map and return-leg texture in the default artwor
 		throw Error("Missing baked road");
 	expect(hero.normalMap).toBe(outside.normalMap);
 	expect(hero.normalScale).toEqual(outside.normalScale);
-	expect(hero.customProgramCacheKey()).toBe(outside.customProgramCacheKey());
+	expect(hero.customProgramCacheKey()).not.toBe(outside.customProgramCacheKey());
 	expect(load.mock.calls.map(([url]) => url).sort()).toEqual([
 		"/rush-art/hero-tarmac-light.webp",
 		"/rush-art/hero-tarmac.webp",
 		"/rush-art/return-tarmac-light.webp",
 		"/rush-art/return-tarmac.webp",
+		"/rush-art/road-albedo.webp",
 		"/rush-art/road-normal.webp",
 	]);
 });
@@ -68,4 +69,13 @@ it("welds unit normals at both joins without moving road vertices", () => {
 		expect(n).toEqual(new T.Vector3().fromBufferAttribute(bv, j));
 		expect(n.length()).toBeCloseTo(1, 6);
 	}
+});
+
+it("doesn't suppress physical lane paint or lamps on the 876 m extension", async () => {
+	const {hasBakedMarking,hasBakedLamp} = await import("./rush-hero-road");
+	for(const station of [221,358,480,585,751,915]){
+		expect(hasBakedMarking(station)).toBe(false);
+		expect(hasBakedLamp(station)).toBe(false);
+	}
+	expect(hasBakedMarking(50)).toBe(true);
 });

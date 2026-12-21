@@ -4,7 +4,8 @@ import { createContactVfx, type ContactState } from "./rush-contact-vfx";
 import { facadeProbe } from "./rush-facade-probe";
 import { rushDiagnosticEnabled } from "./rush-diagnostics";
 import { installDistrictLight } from "./rush-district-light";
-import { circuit } from "./rush-circuit";
+import { circuit, circuitPhase, sampleCircuit } from "./rush-circuit";
+import { addRouteDistricts } from "./rush-route-districts";
 import { rushRoadMaterials, stitchRoadNormals, hasBakedMarking, hasBakedLamp, roadEnd, roadStart } from "./rush-hero-road";
 import { cameraFov, createRaceCamera } from "./rush-camera";
 import { renderQuality } from "./rush-render-quality";
@@ -31,18 +32,17 @@ import {
 
 const centerPoint = new T.Vector3();
 const tangent = new T.Vector3();
-const phase = (meter: number) =>
-	T.MathUtils.euclideanModulo(meter, lapLength) / lapLength;
+const phase = circuitPhase;
 
 const place = (obj: T.Object3D, meter: number, offset: number, height = 0) => {
 	const u = phase(meter);
-	circuit.getPointAt(u, centerPoint);
+	sampleCircuit(meter, offset, centerPoint);
 	circuit.getTangentAt(u, tangent);
 	const angle = Math.atan2(-tangent.x, -tangent.z);
 	obj.position.set(
-		centerPoint.x + Math.cos(angle) * offset,
+		centerPoint.x,
 		centerPoint.y + height,
-		centerPoint.z - Math.sin(angle) * offset,
+		centerPoint.z,
 	);
 	obj.rotation.y = angle;
 };
@@ -224,6 +224,21 @@ function instances(
 	return mesh;
 }
 
+function spatialInstances(
+	scene: T.Scene, geometry: T.BufferGeometry, material: T.Material,
+	transforms: T.Matrix4[], visible = true,
+) {
+	const cells = new Map<string,T.Matrix4[]>();
+	for (const transform of transforms) {
+		const e=transform.elements;
+		const key=Math.floor(e[12]/80)+":"+Math.floor(e[14]/80);
+		let batch=cells.get(key);
+		if(!batch) { batch=[];cells.set(key,batch); }
+		batch.push(transform);
+	}
+	for(const batch of cells.values()) instances(scene,geometry,material,batch,visible).computeBoundingSphere();
+}
+
 function buildScenery(scene: T.Scene, redraw: () => void) {
 	addRushWayfinding(scene, place);
 	// Reserve image-based specular lighting for glossy car paint. Rough concrete,
@@ -300,9 +315,9 @@ function buildScenery(scene: T.Scene, redraw: () => void) {
 		}
 		if (m % 14 === 0) pillars.push(matrix(m, 0, -6.5, 2.5, 12, 3));
 	}
-	instances(scene, box, concrete, bars);
+	spatialInstances(scene, box, concrete, bars);
 	instances(scene, box, white, marks);
-	instances(scene, box, matte(0x4c485a), decks);
+	spatialInstances(scene, box, matte(0x4c485a), decks);
 	instances(scene, box, matte(0x5c586e), pillars);
 	instances(scene, box, lantern, reflectors);
 
@@ -336,7 +351,7 @@ function buildScenery(scene: T.Scene, redraw: () => void) {
 		plant.updateMatrix();
 		return plant.matrix.clone();
 	};
-	const points = circuit.getSpacedPoints(100);
+	const points = circuit.getSpacedPoints(Math.ceil(lapLength / 2.5));
 	const offRoad = (x: number, z: number, clearance: number) =>
 		points.every(
 			(point) => (x - point.x) ** 2 + (z - point.z) ** 2 > clearance ** 2,
@@ -356,7 +371,8 @@ function buildScenery(scene: T.Scene, redraw: () => void) {
 		h: number,
 		glass: boolean,
 	) {
-		if (m <= 160) return;
+		// Keep the mountain cut, tunnel portals and lookout free of urban blocks.
+		if (m <= 160 || (m >= 376 && m <= 644)) return;
 		place(cursor, m, side * offset);
 		const { x, z } = cursor.position;
 		const radius = Math.hypot(w, d) / 2;
@@ -438,9 +454,11 @@ function buildScenery(scene: T.Scene, redraw: () => void) {
 	const landUse = loader.load("/rush-art/district-courts.webp", redraw);
 	landUse.colorSpace = T.SRGBColorSpace;
 	landUse.anisotropy = 4;
+	landUse.wrapS = landUse.wrapT = T.RepeatWrapping;
+	landUse.repeat.set(1.62, 1.52);
 	const ground = part(
 		scene,
-		new T.PlaneGeometry(420, 420),
+		new T.PlaneGeometry(680, 640),
 		new T.MeshLambertMaterial({ map: landUse, color: 0xb6adbb }),
 		15,
 		-12.05,
@@ -458,7 +476,7 @@ function buildScenery(scene: T.Scene, redraw: () => void) {
 			const canopyHeight = 8.5 + rnd() * 6.6;
 			const width =
 				canopyHeight * [0.36, 0.74, 0.42][variant] * (0.9 + rnd() * 0.19);
-			if (m <= 160) continue;
+			if (m <= 160 || (m >= 559 && m <= 642)) continue;
 			treeGroups[variant].push(
 				compose(
 					x,
@@ -502,7 +520,7 @@ function buildScenery(scene: T.Scene, redraw: () => void) {
 		foliage.setAttribute("position", new T.Float32BufferAttribute(vertices, 3));
 		foliage.setAttribute("uv", new T.Float32BufferAttribute(uv, 2));
 		foliage.setIndex(index);
-		instances(scene, foliage, leaves, treeGroups[i], rushDiagnosticEnabled("vegetation"));
+		spatialInstances(scene, foliage, leaves, treeGroups[i], rushDiagnosticEnabled("vegetation"));
 	}
 
 	const poles: T.Matrix4[] = [],
@@ -803,6 +821,7 @@ export function Circuit({
 				needsDraw = true;
 			});
 		}
+		const updateRouteDistricts = addRouteDistricts(scene, place);
 		const stopHorizon = installCityHorizon(scene, gl, () => { needsDraw = true; });
 		const districtLight = installDistrictLight(scene, gl);
 		const granite = new T.TextureLoader().load("/rush-art/promenade-granite.webp", () => { needsDraw = true; });
@@ -1035,6 +1054,7 @@ export function Circuit({
 				updatePromenade(camera.position, r.seconds);
 				updateBeds?.(camera, r.seconds);
 				cityWalkers.update(camera, r.seconds);
+				updateRouteDistricts(camera);
 				heroCity.update(camera, gl.domElement.height, gl.shadowMap.enabled && gl.shadowMap.needsUpdate);
 				gl.render(scene, camera);
 				for (let i = 0; i < cars.length; i++) {
