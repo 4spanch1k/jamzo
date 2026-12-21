@@ -1,0 +1,48 @@
+{
+  "snapshots": 1012,
+  "roundElapsedMs": 103683,
+  "scores": {
+    "blue": 3162,
+    "red": 3162,
+    "yellow": 3162,
+    "green": 3162
+  },
+  "rejoinedSamePlayer": true,
+  "decodedProjectorQR": true,
+  "mapVenueMarkers": 4,
+  "mapOwnMarkerVerifiedOnAllPhones": true,
+  "mapWorstAnchorErrorSvgPx": 1.7981732089927962,
+  "mapMatchingAuthoritativeMs": 14233,
+  "reconnectVerifiedOn": "returned-controller",
+  "touchSteeringAndNitro": true,
+  "boostObservedFromAllFourPhones": true,
+  "fourProjectedTeamMarkers": true,
+  "cars": [
+    {
+      "team": "blue",
+      "distance": 3162,
+      "lap": 3,
+      "status": "finished"
+    },
+    {
+      "team": "red",
+      "distance": 3162,
+      "lap": 3,
+      "status": "finished"
+    },
+    {
+      "team": "yellow",
+      "distance": 3162,
+      "lap": 3,
+      "status": "finished"
+    },
+    {
+      "team": "green",
+      "distance": 3162,
+      "lap": 3,
+      "status": "finished"
+    }
+  ],
+  "runtimePublished": "93f09de6f5a0f72aadf15cd13edad0122f79181a",
+  "method": "The Playwright room test passed twice consecutively; this JSON is the second run attachment, apart from removal of the ephemeral loopback join URL and addition of provenance."
+}
