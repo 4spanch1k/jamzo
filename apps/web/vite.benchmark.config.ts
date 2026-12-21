@@ -34,7 +34,7 @@ const instrument: Plugin = {
 			code = anchor(
 				code,
 				"function render(now: number) {",
-				`const replay = createPerfReplay(gl,camera);
+				`const replay = createPerfReplay(gl,camera,scene);
         function render(now: number) {
           const step = replay.begin();
           if (!step) { id = requestAnimationFrame(render); return; }
@@ -63,8 +63,8 @@ const instrument: Plugin = {
 			if (reflectionHoldout) {
 				code = anchor(
 					code,
-					"const replay = createPerfReplay(gl,camera);",
-					"let holdoutPrepared = false; const replay = createPerfReplay(gl,camera);",
+					"const replay = createPerfReplay(gl,camera,scene);",
+					"let holdoutPrepared = false; const replay = createPerfReplay(gl,camera,scene);",
 				);
 				code = anchor(
 					code,

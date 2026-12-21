@@ -1,6 +1,9 @@
 import {
 	DefaultLoadingManager,
 	type Object3D,
+	type Scene,
+	type Mesh,
+	type InstancedMesh,
 	type PerspectiveCamera,
 	type WebGLRenderer,
 } from "three";
@@ -60,17 +63,38 @@ interface Result {
 	endingMetres: number;
 	textureCount: number;
 	geometryCount: number;
+	finalScene: ReturnType<typeof finalSceneCensus>;
 }
 declare global {
 	interface Window {
 		__almatyBenchmark?: { run: (options: Options) => Promise<Result> };
 	}
 }
+// Inspect Three's actual last render list after timing, not a guessed frustum test.
+function finalSceneCensus(renderer: WebGLRenderer, scene: Scene) {
+	const list = renderer.renderLists.get(scene, 0);
+	const submitted = [...list.opaque, ...list.transparent, ...list.transmissive];
+	const draws = new Set(submitted.map(item => item.object.id));
+	const materials = new Set(submitted.map(item => item.material.uuid));
+	let meshes = 0, hierarchyVisibleMeshes = 0, listedMeshes = 0, listedInstances = 0;
+	scene.traverse(object => { if ((object as Mesh).isMesh) meshes++; });
+	scene.traverseVisible(object => {
+		if (!(object as Mesh).isMesh) return;
+		hierarchyVisibleMeshes++;
+		if (!draws.has(object.id)) return;
+		listedMeshes++;
+		const instanced = object as InstancedMesh;
+		if (instanced.isInstancedMesh) listedInstances += instanced.count;
+	});
+	return { meshes, hierarchyVisibleMeshes, listedMeshes, listedInstances, listedMaterials: materials.size,
+		opaqueItems: list.opaque.length, transparentItems: list.transparent.length, transmissiveItems: list.transmissive.length };
+}
 type Timer = { TIME_ELAPSED_EXT: number; GPU_DISJOINT_EXT: number };
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 export function createPerfReplay(
 	renderer: WebGLRenderer,
 	camera: PerspectiveCamera,
+	scene: Scene,
 ) {
 	const gl = renderer.getContext() as WebGL2RenderingContext;
 	// Include shadow and nested passes, not just the last visible-color pass.
@@ -205,6 +229,7 @@ export function createPerfReplay(
 			endingMetres: raceMetres,
 			textureCount: renderer.info.memory.textures,
 			geometryCount: renderer.info.memory.geometries,
+			finalScene: finalSceneCensus(renderer, scene),
 		});
 	}
 	const bridge = {
