@@ -35,9 +35,7 @@ const tangent = new T.Vector3();
 const phase = circuitPhase;
 
 const place = (obj: T.Object3D, meter: number, offset: number, height = 0) => {
-	const u = phase(meter);
-	sampleCircuit(meter, offset, centerPoint);
-	circuit.getTangentAt(u, tangent);
+	sampleCircuit(meter, offset, centerPoint, tangent);
 	const angle = Math.atan2(-tangent.x, -tangent.z);
 	obj.position.set(
 		centerPoint.x,

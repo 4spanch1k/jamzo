@@ -54,16 +54,18 @@ circuit.arcLengthDivisions = 4096;
 export const circuitPhase = (metres: number) =>
 	T.MathUtils.euclideanModulo(metres, routeLength) / routeLength;
 
-const tangent = new T.Vector3();
+const scratchTangent = new T.Vector3();
 export function sampleCircuit(
 	metres: number,
 	lateral: number,
 	target: T.Vector3,
+	direction?: T.Vector3,
 ) {
 	const u = circuitPhase(metres);
 	circuit.getPointAt(u, target);
+	const tangent = direction ?? scratchTangent;
+	if (direction || lateral) circuit.getTangentAt(u, tangent);
 	if (lateral) {
-		circuit.getTangentAt(u, tangent);
 		const k = lateral / Math.hypot(tangent.x, tangent.z);
 		target.x -= tangent.z * k;
 		target.z += tangent.x * k;
