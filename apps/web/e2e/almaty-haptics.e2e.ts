@@ -4,6 +4,7 @@ test("phone haptics are opt-in, depend on the team's real turbo and impact, and 
 	test.setTimeout(80_000);
 	const host = await browser.newPage();
 	const phone = await browser.newPage({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
+	const rival = await browser.newPage();
 	const pulses: (number | number[])[] = [];
 	await phone.exposeFunction("recordPulse", (value: number | number[]) => pulses.push(value));
 	await phone.addInitScript(() => {
@@ -16,10 +17,15 @@ test("phone haptics are opt-in, depend on the team's real turbo and impact, and 
 		await host.getByRole("button", { name: "Create room" }).click();
 		await expect(host).toHaveURL(/\/host\/[A-Z2-9]{6}$/);
 		await host.getByLabel("Room game").selectOption("almaty-rush");
-		await phone.goto(host.url().replace("/host/", "/join/"));
-		await phone.getByLabel("Language").selectOption("en");
-		await phone.getByLabel("Your name").fill("Almaty driver");
-		await phone.getByRole("button", { name: "Join", exact: true }).tap();
+		const join = host.url().replace("/host/", "/join/");
+		for (const [page, name] of [[phone, "Almaty driver"], [rival, "Almaty rival"]] as const) {
+			await page.goto(join);
+			await page.getByLabel("Language").selectOption("en");
+			await page.getByLabel("Your name").fill(name);
+			await page.getByRole("button", { name: "Join", exact: true }).click();
+			await expect(page.locator(".catalog-controller > p").first()).toContainText(join.slice(-6));
+		}
+		await phone.bringToFront();
 		const button = phone.getByRole("button", { name: "Vibration" });
 		await expect(button).toHaveAttribute("aria-pressed", "false");
 		expect(pulses).toEqual([]);
@@ -37,6 +43,6 @@ test("phone haptics are opt-in, depend on the team's real turbo and impact, and 
 		await expect(button).toHaveAttribute("aria-pressed", "false");
 		await expect.poll(() => pulses.at(-1)).toBe(0);
 	} finally {
-		await Promise.all([host.close(), phone.close()]);
+		await Promise.all([host.close(), phone.close(), rival.close()]);
 	}
 });
