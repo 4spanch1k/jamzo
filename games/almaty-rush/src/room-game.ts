@@ -1,3 +1,4 @@
+import type { RushContact } from "./contact";
 import type { Motion } from "./vehicle-dynamics";
 import type { Game, Participant } from "../../../packages/game-sdk/src/index";
 import {
@@ -22,6 +23,7 @@ export type AlmatyRoomInput =
 
 type CarStatus = ReturnType<typeof status> | "inactive" | "timeout";
 export interface AlmatyCarView extends Motion {
+	lastContact?: RushContact;
 	team: AlmatyTeam;
 	distance: number;
 	x: number;
@@ -95,6 +97,7 @@ function command(input: unknown): AlmatyRoomInput | null {
 function makeCar(team: AlmatyTeam, slot: number, driftEnabled: boolean): Car {
 	const race = startRace(driftEnabled);
 	race.rivals = [];
+	race.contactSlot = slot;
 	// All four teams leave on the same server tick. The second row is behind
 	// the start line and must cross it before it starts counting completed laps.
 	race.distance = slot < 2 ? 0 : -gridRowSpacing;
@@ -215,6 +218,7 @@ function createRound(players: readonly Participant[], startAt = Date.now(), drif
 						turbo: race.turbo,
 						impact: race.impact,
 						lastBarrier: race.lastBarrier,
+						...(race.lastContact && { lastContact: { ...race.lastContact } }),
 						impactSide: race.impactSide,
 						collected: [...race.collected],
 						pickupFlash: race.pickupFlash,

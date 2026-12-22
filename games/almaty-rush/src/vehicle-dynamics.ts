@@ -78,7 +78,8 @@ export function steerAxle(car: Chassis) {
 	if (Math.abs(error - nextV * dt) < 0.001) return car.lane;
 	if (step * error > 0 && Math.abs(step * laneWidth) >= Math.abs(error))
 		return car.lane;
-	return clamp(car.x + step, -1, 1);
+	// A physical shove may put the chassis onto a shoulder. Never snap it back to the lane edge.
+	return clamp(car.x + step, Math.min(-1, car.x), Math.max(1, car.x));
 }
 
 // Resolve heading after traffic/road limits. This keeps tire slip tied to *actual*

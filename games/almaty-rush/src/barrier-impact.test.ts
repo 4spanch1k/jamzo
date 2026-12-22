@@ -1,10 +1,10 @@
+import { chassisPenetration } from "./contact";
 import { describe, expect, it } from "vitest";
 import {
 	boost,
 	gates,
 	lapLength,
 	startRace,
-	trafficGap,
 	status,
 	tick,
 	tickFleet,
@@ -66,14 +66,14 @@ describe("authoritative barrier impacts", () => {
 		const lead = approach(30),
 			tail = approach(30);
 		tail.distance -= 8;
-		let minGap = Infinity;
+		let maxOverlap = 0;
 		for (let frame = 0; frame < 100; frame++) {
 			const previous = tail.distance;
 			tickFleet([lead, tail]);
 			expect(tail.distance).toBeGreaterThan(previous);
-			minGap = Math.min(minGap, lead.distance - tail.distance);
+			maxOverlap = Math.max(maxOverlap, chassisPenetration(lead, tail));
 		}
-		expect(minGap).toBeGreaterThanOrEqual(trafficGap - 1e-8);
+		expect(maxOverlap).toBeLessThan(0.005);
 		expect(lead.hits).toBe(1);
 		expect(tail.hits).toBe(1);
 		expect(tail.lastBarrier).toBe(lead.lastBarrier);

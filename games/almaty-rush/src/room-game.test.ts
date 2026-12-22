@@ -1,6 +1,7 @@
+import { chassisPenetration } from "./contact";
 import { describe, expect, it } from "vitest";
 import { almatyRush, type AlmatyRoomState } from "./room-game";
-import { finish, gates, lapCount, lapLength, trafficGap, trafficWidth } from "./race";
+import { finish, gates, lapCount, lapLength } from "./race";
 
 const start = 100_000;
 const players = [
@@ -174,23 +175,19 @@ describe("Almaty Rush room authority", () => {
 					if (i === 0) game.input("blue-two", { type: "boost" }, now);
 				}
 				for (const other of cars.slice(i + 1)) {
-					if (
-						other.status !== "racing" ||
-						Math.abs(car.x - other.x) >= trafficWidth - 1e-9
-					)
-						continue;
-					const separation =
-						Math.abs(car.distance - other.distance) % lapLength;
-					expect(
-						Math.min(separation, lapLength - separation),
-					).toBeGreaterThanOrEqual(trafficGap - 1e-8);
+					if (other.status === "racing")
+						expect(chassisPenetration(car, other)).toBeLessThan(0.005);
 				}
 			}
 		}
 		const result = state(game);
 		const winner = result.cars.find((car) => car.place === 1);
 		expect(result.complete).toBe(true);
-		expect(winner).toMatchObject({ status: "finished", distance: finish, lap: lapCount });
+		expect(winner).toMatchObject({
+			status: "finished",
+			distance: finish,
+			lap: lapCount,
+		});
 		expect(winner?.lapTimes).toHaveLength(3);
 		expect(winner?.finishTime).toBeGreaterThan(10);
 		expect(
