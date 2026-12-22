@@ -102,16 +102,19 @@ export function addEnergyOptics(
 				if(mode<.5){
 					// A compressed bright core and soft aerial falloff, depth-tested
 					// against the opaque cube, cars, uprights and other shields.
-					strength=.49*exp(-5.8*r)*(1.-smoothstep(.69,1.,r));
+					float halo=1.-smoothstep(.65,1.,r);
+					float flare=exp(-abs(p.y)*38.-abs(p.x)*2.8);
+					strength=(.62*exp(-4.6*r)+.34*flare)*halo;
+					tint=mix(tint,vec3(1.,.72,1.),flare);
 				} else if(mode<1.5) {
-					strength=.27*exp(-3.4*r)*(1.-smoothstep(.69,1.,r));
+					strength=.39*exp(-2.9*r)*(1.-smoothstep(.69,1.,r));
 				} else {
 					// Light from the perimeter of the actual 3.5 x 5.2 m plate.
 					vec2 d=abs(p)*vec2(3.1,4.1)-vec2(1.75,2.6);
 					float s=length(max(d,0.))+min(max(d.x,d.y),0.);
-					strength=.41*exp(-max(0.,s)*2.7)*smoothstep(-.11,.04,s)
+					strength=(.48*exp(-max(0.,s)*2.1)+.25*exp(-abs(s)*10.))*smoothstep(-.11,.04,s)
 						*(1.-smoothstep(.87,1.,max(abs(p.x),abs(p.y))));
-					tint=vec3(.08,.72,1.);
+					tint=mix(vec3(.025,.42,1.),vec3(.32,.94,1.),exp(-abs(s)*4.));
 				}
 				#ifdef HAS_ASPHALT_NORMAL
 					// Reuse the physical road's normal tile and mip filtering. Only
