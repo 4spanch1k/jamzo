@@ -133,3 +133,19 @@ actual renderer, drawing buffer and timing with each performance claim.
   short/long SwiftShader baseline and V2/I1 network and handling diagnostics.
 
 [Physics V3 release evidence](art/reports/physics-v3/README.md).
+
+
+## Almaty Rush V5 — Contact Racing, Vehicles, VFX & Professional HUD
+
+Baseline: `b50043aa2fdedefe8dec65068d5b13caf2169385` includes Steering V4 `d29bfded8fb4873b18f41ea54d4430e4599cd654` and HUD Neon. Verified `develop` remains `8223ba574e3bc2dd247d85a3345225ee957c0486` and `main` remains `b7fcac0c9b7c8e3b39ddc7b9b94ae925d6b5e6c9`. No deployment or changes to the other games. Integration: `feature/almaty-v5`.
+
+| Workstream | Branch | State |
+| --- | --- | --- |
+| Contact authority | feature/almaty-v5-contact | in progress |
+| Four vehicles | feature/almaty-v5-vehicles | in progress |
+| Neon and particles | feature/almaty-v5-vfx | in progress |
+| Professional HUD | feature/almaty-v5-hud | in progress |
+| Drift and drive feel | feature/almaty-v5-feel | in progress |
+| Independent QA | feature/almaty-v5-qa | baseline checks |
+
+Preserve the existing 1054 m layout, three laps, mobile controls and race authority. Checkpoint after each completed integration; only verified commits are integrated. V5 acceptance not yet performed; hardware FPS unknown.
