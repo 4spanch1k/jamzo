@@ -43,7 +43,7 @@ function pack(){
   for(;steps<60*150&&fleet.some(c=>status(c)==="racing");steps++) {
     const prev=fleet.map(c=>c.distance);
     // 5-tick bursts give a pair of opposite taps 83ms apart, then a longer settling period.
-    const segment=Math.floor(steps/48), offset=steps%48;
+    const segment=Math.floor(steps/38), offset=steps%38;
     if(segment<125 && (offset===0 || offset===5)){
       for(let i=0;i<4;i++){
         assert.equal(status(fleet[i]),"racing");

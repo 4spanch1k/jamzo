@@ -87,8 +87,8 @@ const instrument: Plugin = {
 		if (path.endsWith("/src/rush.tsx")) {
 			code = anchor(
 				code,
-				'const phase = run ? status(frame) : "ready";',
-				`const phase = run ? status(frame) : "ready";
+				'const [run, setRun] = useState(0);',
+				`const [run, setRun] = useState(0);
         useEffect(() => {
           const sync = (ev: Event) => {setRun(1); setFrame((ev as CustomEvent<Race>).detail);};
           window.addEventListener("almaty-benchmark-hud",sync);
