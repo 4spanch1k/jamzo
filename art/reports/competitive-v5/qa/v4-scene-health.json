@@ -1,0 +1,102 @@
+{
+  "scope": "cold-context localhost load; first default framebuffer draw submission is not compositor first paint. Unsteered real-time solo; DOM & post-GC heap and explicit WebGL create/delete balances are a leak smoke, not physical VRAM or proof against all leaks.",
+  "browser": "158.0.8127.0",
+  "init": {
+    "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+    "drawingBuffer": [
+      640,
+      360
+    ],
+    "domContentLoadedMs": 115,
+    "loadEventMs": 149.1999999997206,
+    "firstDefaultFramebufferDrawSubmittedMs": 900.6999999997206,
+    "lastResourceResponseEndMs": 4178.199999999721,
+    "resourceCount": 32,
+    "encodedBodyBytes": 5936598,
+    "transferBytes": 5946198
+  },
+  "samples": [
+    {
+      "name": "start menu",
+      "postGcHeap": {
+        "usedSize": 10232964,
+        "totalSize": 11870208,
+        "embedderHeapUsedSize": 1920008,
+        "backingStorageSize": 6030286
+      },
+      "dom": {
+        "documents": 1,
+        "nodes": 255,
+        "jsEventListeners": 174
+      },
+      "draws": 1262,
+      "resourceBalances": {
+        "Buffer": 505,
+        "Texture": 37,
+        "Program": 70,
+        "Shader": 0,
+        "Framebuffer": 4,
+        "Renderbuffer": 0,
+        "VertexArray": 210,
+        "Sampler": 0,
+        "Query": 0
+      },
+      "canvases": 1
+    },
+    {
+      "name": "real three-lap finish 1",
+      "postGcHeap": {
+        "usedSize": 12862472,
+        "totalSize": 13778944,
+        "embedderHeapUsedSize": 1755904,
+        "backingStorageSize": 10336397
+      },
+      "dom": {
+        "documents": 1,
+        "nodes": 252,
+        "jsEventListeners": 181
+      },
+      "draws": 9492,
+      "resourceBalances": {
+        "Buffer": 672,
+        "Texture": 39,
+        "Program": 107,
+        "Shader": 0,
+        "Framebuffer": 4,
+        "Renderbuffer": 0,
+        "VertexArray": 355,
+        "Sampler": 0,
+        "Query": 0
+      },
+      "canvases": 1
+    },
+    {
+      "name": "real three-lap finish 2",
+      "postGcHeap": {
+        "usedSize": 13098136,
+        "totalSize": 14041088,
+        "embedderHeapUsedSize": 1849016,
+        "backingStorageSize": 10336397
+      },
+      "dom": {
+        "documents": 1,
+        "nodes": 250,
+        "jsEventListeners": 181
+      },
+      "draws": 16962,
+      "resourceBalances": {
+        "Buffer": 672,
+        "Texture": 39,
+        "Program": 107,
+        "Shader": 0,
+        "Framebuffer": 4,
+        "Renderbuffer": 0,
+        "VertexArray": 355,
+        "Sampler": 0,
+        "Query": 0
+      },
+      "canvases": 1
+    }
+  ],
+  "errors": []
+}

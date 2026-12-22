@@ -364,26 +364,17 @@ export function RaceNotices({
 		</output>
 	) : null;
 }
+const podiumBodies = ["gt", "red", "yellow", "green"] as const;
 function PodiumCar({ slot }: { slot: number }) {
-	// Identifying side profiles are original UI vectors, not photographs of the running scene.
+	// Transparent turntable renders exported from the actual production bodies.
 	return (
-		<svg viewBox="0 0 150 52" className="rush-podium-car" aria-hidden="true">
-			<ellipse cx="76" cy="43" rx="66" ry="4" fill="#060a0d" />
-			<path
-				d="M7 29l7-4h21l18-13q5-5 18-5h19q7 0 14 7l10 8 21 4 9 7-1 7H8l-3-5z"
-				fill={paint[slot]}
-			/>
-			<path d="m43 24 16-11 15-2-1 12zm35-13 14 1 13 11-28-1z" fill="#192735" />
-			<path d="m19 31 18-2 73-3 19 4-79 2z" fill="#fff" opacity=".48" />
-			<path d="M7 32h10v3H8zm122-4 9 2 4 3-13-1z" fill="#fff5cc" />
-			{[34, 114].map((x) => (
-				<g key={x}>
-					<circle cx={x} cy="38" r="9" fill="#151c22" />
-					<circle cx={x} cy="38" r="5" fill="#aab3bb" />
-					<path d={`M${x - 1} 34h2v8h-2zm-3 3h8v2h-8z`} fill="#515c67" />
-				</g>
-			))}
-		</svg>
+		<img
+			className="rush-podium-car"
+			src={`/rush-art/fleet-v5/podium-${podiumBodies[slot]}.webp`}
+			width={360}
+			height={144}
+			alt=""
+		/>
 	);
 }
 export function RushPodium({

@@ -28,6 +28,7 @@ const { values: o } = parseArgs({
 		"through-lap": { type: "boolean" },
 		chrome: { type: "string" },
 		modes: { type: "string" },
+		components: { type: "string" },
 		repeats: { type: "string" },
 		frames: { type: "string" },
 		warmup: { type: "string" },
@@ -44,6 +45,7 @@ if (o.help) {
   --modes=720p,1080p,1440p,native --repeats=3 --frames=120 --warmup=24 --out=DIR
   --through-lap Sample the deterministic race from tick 30 through the first actual lap crossing
   --all-on      Full-quality only, for comparing two game revisions at identical settings
+  --components=vehicleDetails,postprocessing   Only these single holdouts and a matching all-on control
   --smoke       Only all-on and shadows-off, short single-repeat single-resolution run (not a release test)
   --quick-matrix Short cloud diagnostic matrix including all eight switches and pair; not a release test
   --software    Explicit headless SwiftShader diagnostic only: never labeled hardware
@@ -51,8 +53,10 @@ if (o.help) {
   --cpu-trace   Include separate CPU/GC replay even in smoke/quick mode`);
 	process.exit(0);
 }
-if ([o.smoke, o["quick-matrix"], o["all-on"]].filter(Boolean).length > 1)
-	throw Error("Choose only one of --smoke, --quick-matrix and --all-on.");
+const subset = o.components?.split(",");
+if (subset && (new Set(subset).size !== subset.length || subset.some(f => !features.includes(f)))) throw Error("Unknown or duplicate --components");
+if ([o.smoke, o["quick-matrix"], o["all-on"], subset].filter(Boolean).length > 1)
+	throw Error("Choose only one of --smoke, --quick-matrix, --components and --all-on.");
 function integer(name, def, min, max) {
 	const n = Number(o[name] ?? def);
 	if (!Number.isInteger(n) || n < min || n > max)
@@ -88,6 +92,8 @@ const report = {
 	cpu: os.cpus()[0]?.model,
 	availableCores: os.availableParallelism(),
 	flags: {
+		components: subset ?? null,
+		neonUnderlightHoldout: process.env.JAMZO_ALMATY_NEON_HOLDOUT === "1",
 		reflectionHoldout: process.env.JAMZO_RUSH_REFLECTION_HOLDOUT || null,
 		software: !!o.software,
 		smoke: !!o.smoke,
@@ -417,7 +423,7 @@ try {
 			}
 			await save();
 		}
-		const singles = o["all-on"] ? [] : o.smoke ? ["shadows"] : features;
+		const singles = subset ?? (o["all-on"] ? [] : o.smoke ? ["shadows"] : features);
 		for (let n = 1; n <= repeats; n++) {
 			for (const off of ordered(
 				[[], ...singles.map((f) => [f])],
@@ -427,7 +433,7 @@ try {
 		}
 		const modeRows = () => report.trials.filter((x) => x.mode === mode);
 		size.costs = costs(modeRows(), singles);
-		if (!o.smoke && !o["all-on"]) {
+		if (!subset && !o.smoke && !o["all-on"]) {
 			const pair = size.costs.slice(0, 2).map((x) => x.feature);
 			for (let n = 1; n <= repeats; n++)
 				for (const off of ordered(
@@ -437,7 +443,7 @@ try {
 					await trial(off, n, "interaction");
 			size.interaction = interaction(modeRows(), pair);
 		}
-		if (o["cpu-trace"] || (!short && !o["all-on"]))
+		if (o["cpu-trace"] || (!short && !subset && !o["all-on"]))
 			await trial([], 1, "cpu-trace");
 		await save();
 	}

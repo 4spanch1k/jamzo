@@ -122,21 +122,38 @@ test("four touch crews race, rejoin with the same identity and receive the serve
 		const returnId = roster[returnIndex]?.id;
 		if (!returnId) throw Error("Missing official green crew ID");
 		await host.bringToFront();
+		// A slow software projector may deliver DevTools observations in one late
+		// batch. Record the real DOM moment all four projected markers exist,
+		// even if the cars later diverge. No game state or visibility is changed.
+		await host.evaluate(() => {
+			const began=performance.now();
+			const observer=new MutationObserver(() => {
+				const marks=Array.from(document.querySelectorAll<HTMLElement>(".rush-room .rush-world-markers i:not([hidden])"));
+				if(marks.length===4 && marks.every(m=>m.style.transform.includes("translate("))) {
+					document.documentElement.dataset.qaFourProjectedMs=String(performance.now()-began);
+					observer.disconnect();
+				}
+			});
+			observer.observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:["style","hidden"]});
+		});
 		await host.getByRole("button", { name: "Start round" }).click();
 		await Promise.all([
 			(async () => {
+				await Promise.all(phones.map(phone=>phone.waitForFunction(()=>{
+					const states=(window as Window & {__qaPhoneStates?:AlmatyRoomState[]}).__qaPhoneStates;
+					return (states?.at(-1)?.elapsedMs??0)>0;
+				},null,{timeout:20000})));
+				await blue.bringToFront();
 				await blue.getByRole("button", { name: "Right", exact: true }).tap();
-				await Promise.all(
-					phones.map((phone) =>
-						phone.getByRole("button", { name: "Nitro", exact: true }).tap(),
-					),
-				);
+				for (const phone of phones) {
+					await phone.bringToFront();
+					await phone.getByRole("button", { name: "Nitro", exact: true }).tap();
+				}
+				await host.bringToFront();
 			})(),
 			(async () => {
 				const stage = host.locator(".rush-room > div").first();
-				await expect(
-					stage.locator(".rush-world-markers i:not([hidden])"),
-				).toHaveCount(4, {timeout:35000});
+				await host.waitForFunction(()=>document.documentElement.dataset.qaFourProjectedMs!==undefined,null,{timeout:45000});
 				if (!capture) return;
 				await stage.scrollIntoViewIfNeeded();
 				const bounds = await stage.boundingBox();
@@ -324,6 +341,7 @@ test("four touch crews race, rejoin with the same identity and receive the serve
 					touchSteeringAndNitro: true,
 					boostObservedFromAllFourPhones: true,
 					fourProjectedTeamMarkers: true,
+					fourProjectedAfterStartMs: await host.evaluate(()=>Number(document.documentElement.dataset.qaFourProjectedMs)),
 					cars: final.cars.map(({ team, distance, lap, status }) => ({
 						team,
 						distance,

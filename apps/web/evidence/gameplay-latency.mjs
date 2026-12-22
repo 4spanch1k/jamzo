@@ -3,7 +3,6 @@
 import assert from "node:assert/strict";
 import { once } from "node:events";
 import net from "node:net";
-import { setTimeout as wait } from "node:timers/promises";
 import { chromium } from "@playwright/test";
 import { io } from "socket.io-client";
 
@@ -34,21 +33,32 @@ try {
       };
       const {code} = await send({type:"create"});
       await send({type:"select-game",gameId:"almaty-rush"});
-      let lane = null, sentTime = 0, target = null, resolveMove;
-      phone.on("websocket", ws => {
-        ws.on("framesent",({payload}) => {
-          if(typeof payload === "string" && payload.includes('"type":"steer"')) sentTime=performance.now();
-        });
-        ws.on("framereceived",({payload}) => {
-          if(typeof payload!=="string" || !payload.startsWith("42[")) return;
-          const [type,data] = JSON.parse(payload.slice(2));
-          const state = type==="room"?data.game?.state:type==="game"?data.state:null;
-          if(state?.kind!=="almaty-rush") return;
-          lane=state.cars.find(c=>c.team==="blue").lane;
-          if(lane===target && sentTime && resolveMove) {
-            resolveMove(performance.now()-sentTime);resolveMove=null;
+      // Browser-native event times, not arrival of Playwright/CDP callbacks on Node.
+      // Under contention the latter can deliver several old packets in one batch.
+      await phone.addInitScript(() => {
+        const probe={lane:null,green:false,pending:false,sent:null,target:null,ms:null};
+        window.rushLatencyProbe=probe;
+        const NativeSocket=window.WebSocket;
+        window.WebSocket=class extends NativeSocket {
+          constructor(...args){
+            super(...args);
+            this.addEventListener("message",e=>{
+              if(typeof e.data!=="string"||!e.data.startsWith("42["))return;
+              const [type,data]=JSON.parse(e.data.slice(2));
+              const state=type==="room"?data.game?.state:type==="game"?data.state:null;
+              if(state?.kind!=="almaty-rush")return;
+              probe.lane=state.cars.find(c=>c.team==="blue").lane;
+              if((state.countdown??0)===0&&state.elapsedMs>0)probe.green=true;
+              if(probe.pending&&probe.sent!==null&&probe.lane===probe.target){
+                probe.ms=performance.now()-probe.sent;probe.pending=false;
+              }
+            });
           }
-        });
+          send(payload){
+            if(probe.pending && probe.sent===null && typeof payload==="string" && payload.includes('"type":"steer"'))probe.sent=performance.now();
+            return super.send(payload);
+          }
+        };
       });
       await phone.goto('http://127.0.0.1:'+proxy.address().port+'/join/'+code);
       await phone.getByLabel("Language").selectOption("en");
@@ -59,21 +69,20 @@ try {
       await once(opponent,"connect");
       assert((await opponent.timeout(5000).emitWithAck("command",{type:"join",code,name:"P2"})).ok);
       await send({type:"start"});
+      await phone.waitForFunction(()=>window.rushLatencyProbe.green,null,{timeout:25000});
       const samples=[];
-      for(const dir of [1,-1,1,-1,1,-1,1,-1]) {
-        await phone.getByRole("button",{name:dir===1?"Right":"Left",exact:true}).waitFor();
-        for(let i=0;lane===null && i<100;i++) await wait(30);
-        assert.notEqual(lane,null,"missing real controller snapshots");
-        target=lane+dir; assert(target>=-1 && target<=1);
-        sentTime=0;
-        let timer;
-        const move = new Promise((ok,bad) => {resolveMove=ok;timer=setTimeout(()=>bad(Error("no authoritative lane change")),4e3);});
-        try {
-          await phone.getByRole("button",{name:dir===1?"Right":"Left",exact:true}).tap();
-          const ms=await move;
-          assert(ms>=rtt-15,`implausible response ${ms} ms for ${rtt} ms configured RTT`);
-          samples.push(Math.round(ms));
-        } finally {clearTimeout(timer);}
+      for(const dir of [1,-1,1,-1,1,-1,1,-1]){
+        await phone.evaluate(direction=>{
+          const q=window.rushLatencyProbe;
+          q.target=q.lane+direction;
+          if(q.target < -1 || q.target > 1)throw Error("test requested a clamped lane");
+          q.pending=true;q.sent=null;q.ms=null;
+        },dir);
+        await phone.getByRole("button",{name:dir===1?"Right":"Left",exact:true}).tap();
+        await phone.waitForFunction(()=>window.rushLatencyProbe.ms!==null,null,{timeout:5000});
+        const ms=await phone.evaluate(()=>window.rushLatencyProbe.ms);
+        assert(ms>=rtt-12,`implausible browser-native response ${ms}ms for ${rtt}ms configured RTT`);
+        samples.push(Math.round(ms));
       }
       const sorted=samples.toSorted((a,b)=>a-b);
       summary.push({configuredAdditionalRttMs:rtt,samplesMs:samples,medianMs:(sorted[3]+sorted[4])/2,maxMs:sorted.at(-1)});
@@ -82,5 +91,5 @@ try {
       for(const s of sockets) s.destroy(); await new Promise(resolve=>proxy.close(resolve));
     }
   }
-  console.log(JSON.stringify({browser:browser.version(),method:"Eight actual touch controls per case; controller outbound WebSocket steering packet to the first inbound authoritative target-lane snapshot. Fixed symmetric TCP delay on controller only; not Internet/mobile-radio latency.",summary},null,2));
+  console.log(JSON.stringify({browser:browser.version(),method:"Eight actual touch controls per case; browser-monotonic timestamp of native WebSocket.send(steer) to the first native inbound authoritative target-lane snapshot after server GO. Fixed symmetric TCP delay on controller only; not Internet/mobile-radio latency.",summary},null,2));
 } finally {await browser.close();}
