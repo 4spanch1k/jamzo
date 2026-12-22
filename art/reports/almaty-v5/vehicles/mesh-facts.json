@@ -1,0 +1,51 @@
+{
+  "glbBytes": 1255448,
+  "gzipBytes": 410589,
+  "models": [
+    {
+      "team": "gt",
+      "near": {
+        "triangles": 9816,
+        "materialBatches": 10
+      },
+      "distant": {
+        "triangles": 6700,
+        "materialBatches": 8
+      }
+    },
+    {
+      "team": "red",
+      "near": {
+        "triangles": 15460,
+        "materialBatches": 11
+      },
+      "distant": {
+        "triangles": 8048,
+        "materialBatches": 9
+      }
+    },
+    {
+      "team": "yellow",
+      "near": {
+        "triangles": 13204,
+        "materialBatches": 11
+      },
+      "distant": {
+        "triangles": 9072,
+        "materialBatches": 9
+      }
+    },
+    {
+      "team": "green",
+      "near": {
+        "triangles": 15046,
+        "materialBatches": 11
+      },
+      "distant": {
+        "triangles": 9190,
+        "materialBatches": 9
+      }
+    }
+  ],
+  "scope": "GLB material batches only; blue rear light insert, ground shadow and active VFX are separate. Not FPS."
+}

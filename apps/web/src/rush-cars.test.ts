@@ -83,20 +83,20 @@ describe("production fictional fleet", () => {
 			const detailed = coupeBatches(scene, true, team),
 				distant = coupeBatches(scene, true, team, true);
 			try {
-				const shell = detailed.find((b) => b.source === "Paint_Red")!.geometry;
+				const shell = detailed.find((b) => b.source === "Paint_Red")?.geometry;
+				if (!shell) throw Error(`Missing paint: ${team}`);
 				const verts = shell.getAttribute("position");
 				shell.computeBoundingBox();
-				expect(
-					shell.boundingBox!.max.z - shell.boundingBox!.min.z,
-				).toBeLessThan(4.75);
-				paintSignatures.add(
-					[verts.count, shell.boundingBox!.max.y.toFixed(3)].join(":"),
-				);
+				const bounds = shell.boundingBox;
+				if (!bounds) throw Error(`Missing bounds: ${team}`);
+				expect(bounds.max.z - bounds.min.z).toBeLessThan(4.75);
+				paintSignatures.add([verts.count, bounds.max.y.toFixed(3)].join(":"));
 				const tris = (bits: typeof detailed) =>
-					bits.reduce((n, b) => n + b.geometry.index!.count / 3, 0);
+					bits.reduce((n, b) => n + (b.geometry.index?.count ?? 0) / 3, 0);
 				expect(tris(distant)).toBeLessThan(tris(detailed) * 0.9);
 				expect(detailed.length).toBeLessThanOrEqual(12);
-				const tyre = detailed.find((b) => b.source === "Rubber")!.geometry;
+				const tyre = detailed.find((b) => b.source === "Rubber")?.geometry;
+				if (!tyre) throw Error(`Missing tyres: ${team}`);
 				const pos = tyre.getAttribute("position"),
 					tag = tyre.getAttribute("rushWheel");
 				const hubs = new Set<string>();

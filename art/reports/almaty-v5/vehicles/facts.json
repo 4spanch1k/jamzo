@@ -1,0 +1,39 @@
+{
+  "source": "/rush, real starting grid, inspection cameras; not a performance benchmark",
+  "browser": "158.0.8127.0",
+  "errors": [],
+  "results": [
+    {
+      "team": "gt",
+      "body": 5,
+      "width": 768,
+      "height": 432,
+      "calls": 161,
+      "triangles": 141042
+    },
+    {
+      "team": "red",
+      "body": 5,
+      "width": 768,
+      "height": 432,
+      "calls": 113,
+      "triangles": 120260
+    },
+    {
+      "team": "yellow",
+      "body": 5,
+      "width": 768,
+      "height": 432,
+      "calls": 134,
+      "triangles": 119302
+    },
+    {
+      "team": "green",
+      "body": 5,
+      "width": 768,
+      "height": 432,
+      "calls": 101,
+      "triangles": 109776
+    }
+  ]
+}
