@@ -1,0 +1,32 @@
+{
+  "browser": "158.0.8127.0",
+  "sampleRate": 24000,
+  "secondsPerVoice": 2,
+  "mode": "OfflineAudioContext renders, not microphone or hardware listening test",
+  "rows": [
+    {
+      "team": "blue",
+      "peak": 0.1943345069885254,
+      "rms": 0.04520039279071176,
+      "measuredMotorHz": 157
+    },
+    {
+      "team": "red",
+      "peak": 0.14697188138961792,
+      "rms": 0.03547797820080484,
+      "measuredMotorHz": 235
+    },
+    {
+      "team": "yellow",
+      "peak": 0.15504492819309235,
+      "rms": 0.0421017321051537,
+      "measuredMotorHz": 313
+    },
+    {
+      "team": "green",
+      "peak": 0.1974986344575882,
+      "rms": 0.04263243804914906,
+      "measuredMotorHz": 196
+    }
+  ]
+}
