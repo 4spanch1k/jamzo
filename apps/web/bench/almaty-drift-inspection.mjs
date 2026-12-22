@@ -70,7 +70,7 @@ try {
 	)
 		throw Error(JSON.stringify({ errors, rows }));
 	await encodeInspection(dir, out, rows);
-	const count = Number(
+	const count = Number(JSON.parse(
 		execFileSync(
 			"ffprobe",
 			[
@@ -82,12 +82,11 @@ try {
 				"-show_entries",
 				"stream=nb_read_frames",
 				"-of",
-				"csv=p=0",
+				"json",
 				join(out, "model-inspection.mp4"),
 			],
 			{ encoding: "utf8" },
-		).trim(),
-	);
+		).trim()).streams[0].nb_read_frames);
 	if (count !== rows.length) throw Error("Video frame mismatch");
 	const report = {
 		mode: "Deterministic diagnostic 15 Hz model inspection. Same production Three scene/camera and actual 60 Hz race ticks. Frames exported and paced, not realtime or a performance claim.",
