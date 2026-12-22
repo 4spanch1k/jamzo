@@ -44,6 +44,7 @@ test.describe("Almaty Rush on a phone", () => {
     await expect(page.getByRole("img", { name: "Almaty race circuit" }).locator("canvas")).toBeVisible({ timeout: 30_000 });
     await page.clock.pauseAt(new Date("2026-01-01T01:00:00Z"));
     await page.getByRole("button", { name: "Start race" }).tap({ force: true });
+    await page.clock.fastForward(3010);
     // Spend the first boost before steering through any pickup that could refill it.
     await page.getByRole("button", { name: "Boost" }).tap({ force: true });
     await expect(page.getByText(/^Boosts left\s*2\/3$/)).toBeVisible();
@@ -65,14 +66,15 @@ test.describe("Almaty Rush on a phone", () => {
     }
     expect(survived).toBe(true);
     await expect(page.getByRole("button", { name: "Steer left" })).toBeEnabled();
-    const ownDistance = page.locator('.rush-leaderboard li[aria-current="true"] > b');
-    const atImpact = Number.parseInt(await ownDistance.innerText(), 10);
+    const ownDistance = page.locator('.rush-leaderboard li[aria-current="true"]');
+    const atImpact = Number.parseInt((await ownDistance.getAttribute("data-distance")) ?? "0", 10);
     await page.clock.fastForward(600);
-    expect(Number.parseInt(await ownDistance.innerText(), 10)).toBeGreaterThan(atImpact);
+    expect(Number.parseInt((await ownDistance.getAttribute("data-distance")) ?? "0", 10)).toBeGreaterThan(atImpact);
     await page.clock.fastForward(180_000);
     const finish = page.getByRole("heading", { name: "Finish!" });
     await expect(finish).toBeVisible();
     await page.getByRole("button", { name: "Race again" }).tap({ force: true });
+    await page.clock.fastForward(3010);
     await expect(page.getByText("Lane 2/3", { exact: true })).toBeVisible();
     await expect(page.getByText(/^Boosts left\s*3\/3$/)).toBeVisible();
     await expect(finish).toHaveCount(0);

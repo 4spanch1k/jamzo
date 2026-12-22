@@ -65,16 +65,16 @@ export function RushMinimap({
 				<path
 					d={routePath}
 					fill="none"
-					stroke="#8fb6e4"
-					strokeOpacity=".22"
-					strokeWidth="8.5"
+					stroke="#02070c"
+					strokeOpacity=".96"
+					strokeWidth="8"
 					strokeLinejoin="round"
 				/>
 				<path
 					d={routePath}
 					fill="none"
-					stroke="#d7e6f6"
-					strokeWidth="2.3"
+					stroke="#e8eee2"
+					strokeWidth="2.85"
 					strokeLinejoin="round"
 				/>
 				<g
@@ -134,7 +134,7 @@ export function RushMinimap({
 								)}
 								<path
 									transform={`rotate(${a.heading})`}
-									d="M0-5.1 3.9 3.6 0 2.2-3.9 3.6Z"
+									d="M0 -5.8 4.5 4 0 2.7 -4.5 4Z"
 									fill={color}
 									stroke="#091322"
 									strokeWidth="1.2"

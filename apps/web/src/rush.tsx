@@ -5,13 +5,14 @@ import {
 	finish,
 	lap,
 	lapCount,
-	speed,
 	startRace,
 	status,
 	steer,
 } from "../../../games/almaty-rush/src/race";
 import { soloClock } from "../../../games/almaty-rush/src/solo-clock";
 import "./rush.css";
+import "./rush-race-desk.css";
+import { TimingTower, DashTelemetry, RaceNotices, RushPodium, type HudContact } from "./rush-race-desk";
 import { RushMinimap } from "./rush-minimap";
 import { almatyTeams } from "../../../games/almaty-rush/src/room-game";
 import { tyreScrub } from "./rush-driving-feedback";
@@ -109,23 +110,46 @@ const copy = {
 	},
 };
 
+// Keep the same A/B switch on a replay as on the first start.
+function createSoloRace() {
+ const factory: (driftEnabled?:boolean)=>ReturnType<typeof startRace> = startRace;
+ return factory(new URLSearchParams(location.search).get("drift")!=="off");
+}
 export function RushPage() {
 	const lang = new URLSearchParams(location.search).get("lang");
-	const t = copy[lang === "en" || lang === "kk" ? lang : "ru"];
-	const [frame, setFrame] = useState(startRace);
+	const language = lang === "en" || lang === "kk" ? lang : "ru";
+	const t = copy[language];
+	const [frame, setFrame] = useState(() => createSoloRace());
+	const [countdown,setCountdown] = useState<number|null>(null);
+	const startGate = useRef(false);
 	const race = useRef(frame);
 	const liveFrame = useRef(frame);
 	const clock = useRef<ReturnType<typeof soloClock> | null>(null);
 	const [run, setRun] = useState(0);
 	const [graphicsFailed, setGraphicsFailed] = useState(false);
-	const phase = run ? status(frame) : "ready";
+	const phase = countdown!==null ? "countdown" : run ? status(frame) : "ready";
 	function start() {
-		race.current = startRace();
-		clock.current = soloClock(race.current, performance.now());
-		liveFrame.current = race.current;
-		setFrame(race.current);
-		setRun((n) => n + 1);
+		if(startGate.current) return;
+		startGate.current=true;
+		race.current=createSoloRace();
+		clock.current=null; liveFrame.current=race.current;
+		setFrame(race.current); setCountdown(3);
 	}
+	const counting=countdown!==null;
+	useEffect(()=>{
+		if(!counting) return;
+		let id=0, previous=performance.now(), remaining=3000;
+		const tick=(now:number)=>{
+			if(!document.hidden) remaining-=now-previous;
+			previous=now;
+			if(remaining>0){setCountdown(Math.ceil(remaining/1000));id=requestAnimationFrame(tick);return}
+			clock.current=soloClock(race.current,now);
+			startGate.current=false;setCountdown(null);setRun(n=>n+1);
+		};
+		const visibility=()=>{previous=performance.now()};
+		document.addEventListener("visibilitychange",visibility);id=requestAnimationFrame(tick);
+		return ()=>{cancelAnimationFrame(id);document.removeEventListener("visibilitychange",visibility)};
+	},[counting]);
 	const drive = useCallback((action: "boost" | -1 | 1) => {
 		if (document.hidden || !clock.current) return;
 		// Do not apply a steering command retroactively to earlier missed frames.
@@ -191,7 +215,7 @@ export function RushPage() {
 		{
 			id: 0,
 			distance: frame.distance,
-			finishTime: phase === "finished" ? frame.seconds : null,
+			finishTime: phase === "finished" ? frame.seconds : null, turbo: frame.turbo,
 		},
 		...frame.rivals.map((rival, i) => ({
 			id: i + 1,
@@ -203,8 +227,10 @@ export function RushPage() {
 			return a.finishTime - b.finishTime || b.id - a.id;
 		return b.distance - a.distance || a.id - b.id;
 	});
+	const contact=(frame as {lastContact?:HudContact}).lastContact;
+	const drift=(frame as {drift?:{active:boolean;rewards:number}}).drift;
 	return (
-		<main className="rush-page" data-phase={phase}>
+		<main className="rush-page" data-phase={phase} data-station={Math.floor(frame.distance)} data-drift={drift?.active?"active":undefined} data-drift-rewards={drift?.rewards??0}>
 			<div className="rush-scene">
 				<Circuit
 					race={frame}
@@ -221,29 +247,10 @@ export function RushPage() {
 					}
 				/>
 				<div className="rush-overlay">
+					{phase==="finished" ? <RushPodium cars={standings} language={language}/> : <RaceNotices language={language} seconds={frame.seconds} lap={lap(frame)} laps={lapCount} position={standings.findIndex(c=>c.id===0)+1} subject={0} active={phase==="racing"} countdown={countdown} contact={contact}/>}
 					<div className="rush-grid-leaders">
 						<RushMark />
-						<ol aria-label={t.standings} className="rush-leaderboard">
-							{standings.map((driver, i) => (
-								<li
-									key={driver.id}
-									data-driver={driver.id}
-									aria-current={driver.id === 0 ? "true" : undefined}
-								>
-									<span className="rush-place">{i + 1}</span>
-									<span className="rush-driver-dot" aria-hidden="true" />
-									<span className="rush-driver-name">
-										{t.colors[driver.id]}
-									</span>
-									{driver.id === 0 && (
-										<span className="rush-you">{t.player}</span>
-									)}
-									<b>
-										{Math.floor(driver.distance)} {t.meters}
-									</b>
-								</li>
-							))}
-						</ol>
+						<TimingTower cars={standings} focus={0} language={language} />
 					</div>
 					<RushMinimap layout="solo" language={lang === "en" || lang === "kk" ? lang : "ru"} own="blue"
 						cars={[frame,...frame.rivals].map((car,i) => ({ team: almatyTeams[i], distance: car.distance, x: car.x }))} />
@@ -273,7 +280,7 @@ export function RushPage() {
 								<b>{standings.length}</b> {t.cars}
 							</span>
 						</div>
-						<RushAudio language={lang} distance={frame.distance} scrub={tyreScrub(frame)} speed={frame.velocity} turbo={frame.turbo} hits={frame.hits} seconds={frame.seconds} racing={phase === "racing"} />
+						<RushAudio {...{contact, pickupCount:frame.collected.length, countdown:countdown??0, finished:phase==="finished", team:"blue" as const}} language={lang} distance={frame.distance} scrub={tyreScrub(frame)} speed={frame.velocity} turbo={frame.turbo} hits={frame.hits} seconds={frame.seconds} racing={phase === "racing"} />
 						<a className="rush-back" href="/" aria-label={t.back}>
 							<span aria-hidden="true">←</span> {t.back}
 						</a>
@@ -281,29 +288,8 @@ export function RushPage() {
 				</div>
 			</div>
 			<div className="rush-dash">
-				<div className="rush-metrics">
-					<div className="rush-speed">
-						<span className="rush-sr-only">{t.speed}</span>
-						<b>{phase === "racing" ? Math.round(speed(frame) * 3.6) : 0}</b>
-						<span>{t.unit}</span>
-					</div>
-					<div className="rush-hud">
-						<span>
-							{t.time}
-							<b>
-								{frame.seconds.toFixed(1)} {t.sec}
-							</b>
-						</span>
-						<span data-danger={frame.impact > 0 || undefined}>
-							{t.damage}
-							<b>{frame.hits}</b>
-						</span>
-						<span data-turbo={frame.turbo > 0 || undefined}>
-							{t.boosts}
-							<b>{frame.charges}/3</b>
-						</span>
-					</div>
-				</div>
+				<DashTelemetry language={language} seconds={frame.seconds} velocity={frame.velocity}
+					hits={frame.hits} impact={frame.impact} charges={frame.charges} turbo={frame.turbo} enabled={phase==="racing"} />
 				{phase === "racing" ? (
 					<div className="rush-drive">
 						<div className="rush-drive-context">
@@ -342,7 +328,7 @@ export function RushPage() {
 							<RushSteerButton label={t.right} arrow="→" press={() => drive(1)} />
 						</div>
 					</div>
-				) : (
+				) : phase==="countdown" ? null : (
 					<div className="rush-start">
 						{phase === "ready" ? (
 							<div className="rush-ready-title">{t.solo}</div>
