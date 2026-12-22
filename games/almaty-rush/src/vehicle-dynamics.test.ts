@@ -2,6 +2,42 @@ import { describe, expect, it } from "vitest";
 import { boost, startRace, steer, tickFleet } from "./race";
 import { almatyRush } from "./room-game";
 import { soloClock } from "./solo-clock";
+import {
+	laneWidth,
+	neutralMotion,
+	resolveAxle,
+	steerAxle,
+} from "./vehicle-dynamics";
+
+it("brakes before centring at recovery, cruising and boost speeds", () => {
+	for (const velocity of [10, 16, 20, 30, 43]) {
+		for (const lane of [-1, 1]) {
+			const car = { ...neutralMotion(), lane, velocity, x: 0 };
+			for (let i = 0; i < 100 && car.x !== lane; i++) {
+				const next = steerAxle(car);
+				expect((next - car.x) * lane).toBeGreaterThanOrEqual(0);
+				if (next === lane)
+					expect(Math.abs(car.sideSpeed) * laneWidth).toBeLessThan(1.2);
+				resolveAxle(car, next, next);
+			}
+			expect(car.x).toBe(lane);
+		}
+	}
+});
+
+it("finishes a reversal even when the new target is only a millimetre away", () => {
+	const car = { ...neutralMotion(), lane: 1, velocity: 17, x: 0 };
+	const first = steerAxle(car);
+	resolveAxle(car, first, first);
+	car.lane = 0;
+	car.sideSpeed = 0;
+	for (let i = 0; i < 6; i++) {
+		const next = steerAxle(car);
+		resolveAxle(car, next, next);
+	}
+	expect(car.x).toBe(0);
+	expect(car.sideSpeed).toBe(0);
+});
 
 function cruising(speed: number, direction: -1 | 1 = 1) {
 	const car = startRace();

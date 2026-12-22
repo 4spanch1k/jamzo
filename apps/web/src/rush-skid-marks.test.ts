@@ -22,3 +22,19 @@ it("paints two correctly wound world-space patches on a sharp change, not a stra
 	draw(0, 0, 0, 1, 0);
 	expect(mesh.geometry.drawRange.count).toBe(0);
 });
+
+it("ramps the patch opacity up and down with tyre slip", () => {
+	const scene = new T.Scene();
+	const trace = addSkidMarks(scene, (o, m, x) => o.position.set(x, 0, -m));
+	for (const [distance, slipAngle] of [0, 0.1, 0.3, 0, 0].entries())
+		trace(0, { distance, velocity: 30, x: 0, sideSpeed: 0, slipAngle }, distance);
+	const { geometry } = scene.children[0] as T.Mesh<T.BufferGeometry>;
+	expect(geometry.drawRange.count).toBe(36);
+	const color = geometry.getAttribute("color");
+	expect(color.getW(0)).toBe(0);
+	expect(color.getW(2)).toBeGreaterThan(0);
+	expect(color.getW(2)).toBeLessThan(1);
+	expect(color.getW(8)).toBe(color.getW(2));
+	expect(color.getW(10)).toBeCloseTo(1);
+	expect(color.getW(18)).toBe(0);
+});
