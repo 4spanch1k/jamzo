@@ -137,3 +137,5 @@ actual renderer, drawing buffer and timing with each performance claim.
 ## Contact proof recovery (V5 final runtime f0b36b2)
 
 The exact V5 production server authority and browser renderer were recovered from the portable archive (SHA256 1c3c5c0b85a57f35eaa5ff6e39d40be20007c2a1c192bcd1562fd743de4cdfe3). The isolated capture adapter and first visually verified nonblank four-car frame are in art/reports/almaty-v5/contact/visual. Controlled replay is not a live session or a frame-rate measurement. Main, develop and integration branches were not moved.
+
+Contact/VFX proof complete for f0b36b2: 84 real 704×396 browser rasters (three 27-pose collision runs; three all-team nitro poses), raw bytes and metadata in art/reports/almaty-v5/contact/visual. Three 5.0s controlled slow-motion MP4s decoded end to end and delivered separately. Side-envelope mismatch found and measured (0.63–0.67m on diagonal entry); independent refinement belongs in a separately retested candidate. Source capture checkpoint ede3b5498795ba6a5d0cfc9b315772b60c29d340 and initial archives/measurement cfff3ff18948ee7c7d68bf26db589f33ab7114d4 were remote-verified.
