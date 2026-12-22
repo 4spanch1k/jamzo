@@ -22,6 +22,7 @@ assert(
 		(v) => Number.isInteger(v) && v >= 320 && v <= 3840,
 	),
 );
+const lapEnd = 1055; // first complete lap of the current 1054.160 m route
 const getHash = (s) => createHash("sha256").update(s).digest("hex");
 await build({
 	root,
@@ -49,6 +50,7 @@ const browser = await chromium.launch({
 });
 try {
 	const page = await browser.newPage({ viewport, deviceScaleFactor: 1 });
+	page.setDefaultTimeout(90000);
 	const errors = [],
 		frames = [];
 	page.on("pageerror", (e) => errors.push(e.message));
@@ -102,7 +104,7 @@ try {
 	};
 	await capture();
 	// Exercise production input handlers using the actual HUD, without setting race state.
-	await page.evaluate(() => {
+	await page.evaluate((lapEnd) => {
 		const meter = () =>
 			parseInt(
 				document.querySelector('.rush-leaderboard [data-driver="0"]')
@@ -117,6 +119,12 @@ try {
 			[126, "ArrowLeft"],
 			[166, "ArrowRight"],
 			[202, "Space"],
+			[249, "ArrowLeft"],
+			[350, "ArrowRight"],
+			[420, "ArrowLeft"],
+			[610, "Space"],
+			[780, "ArrowRight"],
+			[938, "ArrowLeft"],
 		];
 		window.__lapInputs = [];
 		function step() {
@@ -132,10 +140,10 @@ try {
 				);
 				window.__lapInputs.push({ metres: m, code });
 			}
-			if (m < 248) requestAnimationFrame(step);
+			if (m < lapEnd) requestAnimationFrame(step);
 		}
 		requestAnimationFrame(step);
-	});
+	}, lapEnd);
 	await page
 		.getByRole("button", { name: "Начать заезд", exact: true })
 		.dispatchEvent("click");
@@ -143,12 +151,12 @@ try {
 	const begin = performance.now();
 	for (;;) {
 		const s = await capture();
-		if (s.m >= 244) break;
+		if (s.m >= lapEnd) break;
 		assert(
 			s.phase !== "wrecked" && s.phase !== "finished",
 			"round stopped early",
 		);
-		assert(performance.now() - begin < 70000, "lap timeout");
+		assert(performance.now() - begin < 180000, "lap timeout");
 	}
 	const inputs = await page.evaluate(() => window.__lapInputs);
 	assert(
