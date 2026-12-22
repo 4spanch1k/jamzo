@@ -1,0 +1,64 @@
+{
+  "revision": "f0b36b244a99b253a62889c92126acb126de85a6",
+  "scope": "production physics at fixed 60 Hz, not network, visual or FPS evidence",
+  "maneuvers": {
+    "seed": "0x52325a51",
+    "choice": "seeded random valid lane at every junction; return inward from edges",
+    "commands": 1000,
+    "complete": 1000,
+    "firstStepReversed": 0,
+    "minSignedTravel": 0.933,
+    "worstError": 0.067,
+    "laneUnits": "one lane-centre spacing"
+  },
+  "fourDriverMixedReplay": {
+    "commandCount": 1000,
+    "reversePairs": 500,
+    "frameHz": 60,
+    "steps": 6191,
+    "turboCarTicks": 5813,
+    "cars": [
+      {
+        "distance": 3162,
+        "lapTimes": [
+          32.566,
+          32.542,
+          33.722
+        ],
+        "elapsed": 98.83,
+        "barrierHits": 12
+      },
+      {
+        "distance": 3162,
+        "lapTimes": [
+          33.741,
+          34.144,
+          34.039
+        ],
+        "elapsed": 101.924,
+        "barrierHits": 12
+      },
+      {
+        "distance": 3162,
+        "lapTimes": [
+          34.354,
+          33.753,
+          35.062
+        ],
+        "elapsed": 103.17,
+        "barrierHits": 11
+      },
+      {
+        "distance": 3162,
+        "lapTimes": [
+          33.406,
+          33.685,
+          33.29
+        ],
+        "elapsed": 100.38,
+        "barrierHits": 12
+      }
+    ]
+  },
+  "matchingOneSecondSamples": 104
+}
