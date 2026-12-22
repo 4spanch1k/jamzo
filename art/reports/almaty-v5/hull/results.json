@@ -1,0 +1,537 @@
+{
+  "baseline": "f0b36b244a99b253a62889c92126acb126de85a6",
+  "glbSha256": "733e6d3c3a9c8cf9dd650e7c35af8090cbc84d1e4a6692043a9b3729166ba911",
+  "rosterDimensionsMetres": [
+    {
+      "slot": 0,
+      "width": 2.174598217010498,
+      "length": 4.5959999561309814
+    },
+    {
+      "slot": 1,
+      "width": 2.171142339706421,
+      "length": 4.503919839859009
+    },
+    {
+      "slot": 2,
+      "width": 2.0940001010894775,
+      "length": 4.483919858932495
+    },
+    {
+      "slot": 3,
+      "width": 2.073988914489746,
+      "length": 4.453919887542725
+    }
+  ],
+  "metric": "Signed horizontal convex-envelope clearance of the rendered near-LOD meshes at the first post-solver state publishing each unique contact. Positive = clearance; negative = overlap. Rigid root uses production spline, road pitch and yaw. Excludes animated wheel shader, suspension deformation and the GT rear-lamp applique. Same initial states and commands; different contact timings are expected.",
+  "before": [
+    {
+      "mode": "side",
+      "id": "38:0-1",
+      "kind": "side",
+      "seconds": 0.6333333333333336,
+      "envelopeGapM": 0.629
+    },
+    {
+      "mode": "side",
+      "id": "94:0-1",
+      "kind": "side",
+      "seconds": 1.566666666666666,
+      "envelopeGapM": 0.381
+    },
+    {
+      "mode": "rear",
+      "id": "62:0-2",
+      "kind": "rear",
+      "seconds": 1.0333333333333345,
+      "envelopeGapM": -0.014
+    },
+    {
+      "mode": "pack",
+      "id": "60:0-1",
+      "kind": "side",
+      "seconds": 1.0000000000000013,
+      "envelopeGapM": 0.661
+    },
+    {
+      "mode": "pack",
+      "id": "60:2-3",
+      "kind": "side",
+      "seconds": 1.0000000000000013,
+      "envelopeGapM": 0.67
+    },
+    {
+      "mode": "pack",
+      "id": "61:0-2",
+      "kind": "rear",
+      "seconds": 1.016666666666668,
+      "envelopeGapM": -0.019
+    },
+    {
+      "mode": "pack",
+      "id": "65:1-3",
+      "kind": "rear",
+      "seconds": 1.0833333333333344,
+      "envelopeGapM": 0.104
+    },
+    {
+      "mode": "pack",
+      "id": "75:0-2",
+      "kind": "rear",
+      "seconds": 1.2500000000000004,
+      "envelopeGapM": 0.118
+    },
+    {
+      "mode": "pack",
+      "id": "115:0-1",
+      "kind": "side",
+      "seconds": 1.9166666666666647,
+      "envelopeGapM": 0.422
+    },
+    {
+      "mode": "pack",
+      "id": "116:0-2",
+      "kind": "rear",
+      "seconds": 1.9333333333333313,
+      "envelopeGapM": 0.234
+    }
+  ],
+  "after": [
+    {
+      "mode": "side",
+      "id": "39:0-1",
+      "kind": "side",
+      "seconds": 0.65,
+      "envelopeGapM": 0.08
+    },
+    {
+      "mode": "side",
+      "id": "96:0-1",
+      "kind": "side",
+      "seconds": 1.6,
+      "envelopeGapM": 0.067
+    },
+    {
+      "mode": "rear",
+      "id": "61:0-2",
+      "kind": "rear",
+      "seconds": 1.017,
+      "envelopeGapM": 0.055
+    },
+    {
+      "mode": "rear",
+      "id": "88:0-2",
+      "kind": "rear",
+      "seconds": 1.467,
+      "envelopeGapM": 0.073
+    },
+    {
+      "mode": "pack",
+      "id": "61:0-2",
+      "kind": "rear",
+      "seconds": 1.017,
+      "envelopeGapM": 0.076
+    },
+    {
+      "mode": "pack",
+      "id": "62:0-1",
+      "kind": "side",
+      "seconds": 1.033,
+      "envelopeGapM": 0.083
+    },
+    {
+      "mode": "pack",
+      "id": "62:1-3",
+      "kind": "rear",
+      "seconds": 1.033,
+      "envelopeGapM": 0.151
+    },
+    {
+      "mode": "pack",
+      "id": "62:2-3",
+      "kind": "side",
+      "seconds": 1.033,
+      "envelopeGapM": 0.15
+    },
+    {
+      "mode": "pack",
+      "id": "97:0-2",
+      "kind": "rear",
+      "seconds": 1.617,
+      "envelopeGapM": 0.051
+    },
+    {
+      "mode": "pack",
+      "id": "125:1-2",
+      "kind": "side",
+      "seconds": 2.083,
+      "envelopeGapM": 0.133
+    }
+  ],
+  "cpuMicrosecondsPerFourCarStep": {
+    "baseline": {
+      "separated": 1.342,
+      "side": 5.375,
+      "nitroRear": 4.966,
+      "threeCarPile": 23.036
+    },
+    "candidate": {
+      "separated": 1.852,
+      "side": 8.734,
+      "nitroRear": 18.684,
+      "threeCarPile": 67.752
+    }
+  },
+  "driving": {
+    "maneuvers": {
+      "seed": "0x52325a51",
+      "choice": "seeded random valid lane at every junction; return inward from edges",
+      "commands": 1000,
+      "complete": 1000,
+      "firstStepReversed": 0,
+      "minSignedTravel": 0.933,
+      "worstError": 0.067,
+      "laneUnits": "one lane-centre spacing"
+    },
+    "pack": {
+      "commandCount": 1000,
+      "reversePairs": 500,
+      "frameHz": 60,
+      "steps": 6192,
+      "turboCarTicks": 5711,
+      "cars": [
+        {
+          "distance": 3162,
+          "lapTimes": [
+            32.575,
+            33.9,
+            32.705
+          ],
+          "elapsed": 99.181,
+          "barrierHits": 12
+        },
+        {
+          "distance": 3162,
+          "lapTimes": [
+            33.742,
+            34.167,
+            34.038
+          ],
+          "elapsed": 101.947,
+          "barrierHits": 12
+        },
+        {
+          "distance": 3162,
+          "lapTimes": [
+            34.357,
+            33.711,
+            35.116
+          ],
+          "elapsed": 103.183,
+          "barrierHits": 11
+        },
+        {
+          "distance": 3162,
+          "lapTimes": [
+            33.418,
+            33.724,
+            33.271
+          ],
+          "elapsed": 100.413,
+          "barrierHits": 12
+        }
+      ]
+    },
+    "identicalOneSecondSamples": 104
+  },
+  "seededSectorContacts": [
+    {
+      "station": 0,
+      "pair": [
+        0,
+        1
+      ],
+      "envelopeGapM": 0.074
+    },
+    {
+      "station": 0,
+      "pair": [
+        1,
+        3
+      ],
+      "envelopeGapM": 0.099
+    },
+    {
+      "station": 0,
+      "pair": [
+        2,
+        0
+      ],
+      "envelopeGapM": 0.052
+    },
+    {
+      "station": 0,
+      "pair": [
+        3,
+        2
+      ],
+      "envelopeGapM": 0.149
+    },
+    {
+      "station": 142,
+      "pair": [
+        0,
+        1
+      ],
+      "envelopeGapM": 0.079
+    },
+    {
+      "station": 142,
+      "pair": [
+        1,
+        3
+      ],
+      "envelopeGapM": 0.102
+    },
+    {
+      "station": 142,
+      "pair": [
+        2,
+        0
+      ],
+      "envelopeGapM": 0.071
+    },
+    {
+      "station": 142,
+      "pair": [
+        3,
+        2
+      ],
+      "envelopeGapM": 0.152
+    },
+    {
+      "station": 270,
+      "pair": [
+        0,
+        1
+      ],
+      "envelopeGapM": 0.082
+    },
+    {
+      "station": 270,
+      "pair": [
+        1,
+        3
+      ],
+      "envelopeGapM": 0.105
+    },
+    {
+      "station": 270,
+      "pair": [
+        2,
+        0
+      ],
+      "envelopeGapM": 0.064
+    },
+    {
+      "station": 270,
+      "pair": [
+        3,
+        2
+      ],
+      "envelopeGapM": 0.154
+    },
+    {
+      "station": 377,
+      "pair": [
+        0,
+        1
+      ],
+      "envelopeGapM": 0.082
+    },
+    {
+      "station": 377,
+      "pair": [
+        1,
+        3
+      ],
+      "envelopeGapM": 0.105
+    },
+    {
+      "station": 377,
+      "pair": [
+        2,
+        0
+      ],
+      "envelopeGapM": 0.076
+    },
+    {
+      "station": 377,
+      "pair": [
+        3,
+        2
+      ],
+      "envelopeGapM": 0.155
+    },
+    {
+      "station": 480,
+      "pair": [
+        0,
+        1
+      ],
+      "envelopeGapM": 0.077
+    },
+    {
+      "station": 480,
+      "pair": [
+        1,
+        3
+      ],
+      "envelopeGapM": 0.1
+    },
+    {
+      "station": 480,
+      "pair": [
+        2,
+        0
+      ],
+      "envelopeGapM": 0.062
+    },
+    {
+      "station": 480,
+      "pair": [
+        3,
+        2
+      ],
+      "envelopeGapM": 0.15
+    },
+    {
+      "station": 562,
+      "pair": [
+        0,
+        1
+      ],
+      "envelopeGapM": 0.084
+    },
+    {
+      "station": 562,
+      "pair": [
+        1,
+        3
+      ],
+      "envelopeGapM": 0.109
+    },
+    {
+      "station": 562,
+      "pair": [
+        2,
+        0
+      ],
+      "envelopeGapM": 0.05
+    },
+    {
+      "station": 562,
+      "pair": [
+        3,
+        2
+      ],
+      "envelopeGapM": 0.153
+    },
+    {
+      "station": 638,
+      "pair": [
+        0,
+        1
+      ],
+      "envelopeGapM": 0.076
+    },
+    {
+      "station": 638,
+      "pair": [
+        1,
+        3
+      ],
+      "envelopeGapM": 0.102
+    },
+    {
+      "station": 638,
+      "pair": [
+        2,
+        0
+      ],
+      "envelopeGapM": 0.048
+    },
+    {
+      "station": 638,
+      "pair": [
+        3,
+        2
+      ],
+      "envelopeGapM": 0.151
+    },
+    {
+      "station": 934,
+      "pair": [
+        0,
+        1
+      ],
+      "envelopeGapM": 0.077
+    },
+    {
+      "station": 934,
+      "pair": [
+        1,
+        3
+      ],
+      "envelopeGapM": 0.102
+    },
+    {
+      "station": 934,
+      "pair": [
+        2,
+        0
+      ],
+      "envelopeGapM": 0.08
+    },
+    {
+      "station": 934,
+      "pair": [
+        3,
+        2
+      ],
+      "envelopeGapM": 0.152
+    },
+    {
+      "station": 1053,
+      "pair": [
+        0,
+        1
+      ],
+      "envelopeGapM": 0.075
+    },
+    {
+      "station": 1053,
+      "pair": [
+        1,
+        3
+      ],
+      "envelopeGapM": 0.1
+    },
+    {
+      "station": 1053,
+      "pair": [
+        2,
+        0
+      ],
+      "envelopeGapM": 0.05
+    },
+    {
+      "station": 1053,
+      "pair": [
+        3,
+        2
+      ],
+      "envelopeGapM": 0.15
+    }
+  ]
+}

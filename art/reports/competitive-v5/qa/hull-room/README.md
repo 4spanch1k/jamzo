@@ -1,0 +1,7 @@
+# Retest of the final V5 contact geometry
+
+Verified production **8ae86d705f358016f36365b2933c430e1765e524**, including the equal chamfered contact hull. This is a repeat of the previous [four-controller acceptance](../room/README.md), not a simulated race-state tape. Four independent touch-enabled browser contexts joined using the displayed QR decoded from real pixels. Green disconnected and rejoined with its original player ID. Final authoritative finish: **103.333 seconds**, four teams, three laps, 3,162 m each. Both the server and all four controllers returned the same scores. All four nitro inputs, steering, four venue team markers and each controller's own minimap marker were confirmed. Synchronized minimap maximum error: **1.798 SVG units** at 24.800 s. 1048 native messages observed at the controller and 1048 at projector DevTools.
+
+[Live projector](live-host.png) · [Touch controller](live-controller.png) · [Local QR](projector-qr.png) · [Raw observations](results.json)
+
+Real live images, not offline frame exports. The projected race surface was 406×228; the screenshot call covered authoritative times 34.383–65.533 s. Different screens were not captured at an exactly synchronized instant. Two central image regions were also checked for scene detail. Uses shared cloud software WebGL; not a Mac GPU or physical-smartphone test. One targeted browser E2E, not a new full cross-game E2E certification or a fresh render-performance benchmark.
