@@ -80,6 +80,55 @@ describe("authoritative contact", () => {
 		expect(a).toEqual(b);
 		expect(a.every((x) => x.lastContact)).toBe(true);
 	});
+
+	it("can push a car from its legal starting lane into the fence using real steering", () => {
+		const inside = car(-3.5, 0, 30),
+			outside = car(0, 1, 29);
+		steer(inside, 1);
+		let hit = false,
+			rail = false;
+		for (let i = 0; i < 125; i++) {
+			tickFleet([inside, outside]);
+			hit ||= inside.lastContact?.kind === "side";
+			rail ||= outside.lastContact?.kind === "rail";
+			if (rail) {
+				expect(outside.velocity).toBeGreaterThan(4);
+				break;
+			}
+		}
+		expect(hit && rail).toBe(true);
+	});
+	it("remains forward and separable through a four-body squeeze; rubbing cannot farm repeated hard impacts", () => {
+		const cars = [
+			car(180, -1, 40),
+			car(180, 0, 25),
+			car(180, 1, 25),
+			car(175.4, 0, 43),
+		];
+		boost(cars[3]);
+		steer(cars[0], 1);
+		steer(cars[2], -1);
+		const events = new Set<string>();
+		let peak = 0;
+		for (let frame = 0; frame < 280; frame++) {
+			if (frame === 90) {
+				steer(cars[0], -1);
+				steer(cars[2], 1);
+			}
+			tickFleet(cars);
+			for (let i = 0; i < 4; i++) {
+				const c = cars[i];
+				if (c.lastContact) events.add(c.lastContact.id);
+				expect(c.velocity).toBeGreaterThan(4);
+				for (let j = i + 1; j < 4; j++)
+					peak = Math.max(peak, chassisPenetration(c, cars[j]));
+			}
+		}
+		expect(events.size).toBeGreaterThanOrEqual(3);
+		expect(events.size).toBeLessThan(35);
+		expect(peak).toBeLessThan(0.006);
+		expect(cars.every((c) => c.distance > 300)).toBe(true);
+	});
 	it("publishes stable team slot IDs even when only red and green are playing", () => {
 		const game = almatyRush.create(
 			[

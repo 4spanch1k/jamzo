@@ -51,15 +51,15 @@ try {
 	await page.locator(".rush-page[data-phase=racing]").waitFor();
 	await page.keyboard.press("ArrowLeft");
 	await page.keyboard.press("Space");
-	const distance = page.locator('.rush-leaderboard [data-driver="0"] b');
-	const startMetres = parseInt(await distance.innerText(), 10);
+	const distance = page.locator('.rush-leaderboard [data-driver="0"]');
+	const startMetres = parseInt(await distance.getAttribute("data-distance"), 10);
 	frames.length = 0;
 	await delay(2200);
 	await page.keyboard.press("ArrowRight");
 	await delay(4600);
 	await cdp.send("Page.stopScreencast");
 	const racing = await page.locator(".rush-page").getAttribute("data-phase");
-	const endMetres = parseInt(await distance.innerText(), 10);
+	const endMetres = parseInt(await distance.getAttribute("data-distance"), 10);
 	if (
 		racing !== "racing" ||
 		endMetres <= startMetres + 20 ||

@@ -69,8 +69,8 @@ try {
 				gl = canvas.getContext("webgl2");
 			return {
 				m: parseInt(
-					document.querySelector('.rush-leaderboard [data-driver="0"] b')
-						.textContent,
+					document.querySelector('.rush-leaderboard [data-driver="0"]')
+						.dataset.distance,
 					10,
 				),
 				phase: document.querySelector(".rush-page").dataset.phase,
@@ -105,8 +105,8 @@ try {
 	await page.evaluate(() => {
 		const meter = () =>
 			parseInt(
-				document.querySelector('.rush-leaderboard [data-driver="0"] b')
-					.textContent,
+				document.querySelector('.rush-leaderboard [data-driver="0"]')
+					.dataset.distance,
 				10,
 			);
 		const events = [

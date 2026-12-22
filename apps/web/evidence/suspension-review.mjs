@@ -66,6 +66,7 @@ try {
 	await page
 		.getByRole("button", { name: "Start race", exact: true })
 		.dispatchEvent("click");
+	if(await page.locator(".rush-page").getAttribute("data-phase")==="countdown") await page.clock.fastForward(3010);
 	await page.evaluate(() => document.activeElement?.blur());
 	// These markers are projected with the race camera, not the close-up lens.
 	await page.addStyleTag({

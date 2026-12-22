@@ -1,0 +1,58 @@
+{
+  "node": "v24.24.0",
+  "simulationTick": {
+    "unit": "microseconds / 4-car CPU tick",
+    "iterationsPerTrial": 12000,
+    "trials": [
+      40.273,
+      18.26,
+      13.231,
+      13.434,
+      38.595
+    ],
+    "median": 18.26,
+    "checksum": 84
+  },
+  "matchedBoxManifolds": {
+    "sat": {
+      "unit": "microseconds / narrow-phase query",
+      "iterationsPerTrial": 60000,
+      "trials": [
+        0.799,
+        0.643,
+        0.48,
+        0.464,
+        0.763
+      ],
+      "median": 0.643,
+      "checksum": 30000
+    },
+    "planck": {
+      "unit": "microseconds / narrow-phase query",
+      "iterationsPerTrial": 60000,
+      "trials": [
+        1.287,
+        0.537,
+        0.504,
+        0.579,
+        0.528
+      ],
+      "median": 0.537,
+      "checksum": 30000
+    }
+  },
+  "isolatedProductionBundles": {
+    "sat": {
+      "raw": 8117,
+      "gzip": 2739
+    },
+    "planckNarrowPhase": {
+      "raw": 208698,
+      "gzip": 45539
+    },
+    "planckWorld": {
+      "raw": 208667,
+      "gzip": 45521
+    }
+  }
+}

@@ -20,6 +20,7 @@ export interface RushContact {
 export interface ContactState {
 	lastContact?: RushContact;
 	contactSlot?: number;
+	contactGripUntil?: number; // sim-clock expiry, never refreshed by a persistent contact
 	contactSlide?: number; // external velocity, metres/sec, separate from rack-controlled slip
 	contactSeen?: number[]; // most recent physical touch time for each opposing slot, then L/R rails
 }
@@ -122,7 +123,9 @@ function touch(body: Body, key: number, now: number) {
 }
 function shove(body: Step, dx: number, dz: number) {
 	body.vx += dx;
-	body.vz += dz;
+	// A racing car never backs down the course or acquires negative drive speed
+	// from a high-angle pileup. Do not accelerate a stopped / launching car to the floor.
+	body.vz = Math.max(0, Math.min(4, body.vz), body.vz + dz);
 	body.car.contactSlide = (body.car.contactSlide ?? 0) + dx;
 	// Bound instantaneous physical speed, not the rack: taps still queue normally.
 	body.car.contactSlide = clamp(body.car.contactSlide, -11, 11);
@@ -173,6 +176,14 @@ function pair(a: Step, b: Step, now: number) {
 				otherSlot: a.slot,
 				distance: b.z - dz * 0.5,
 			};
+			if (!rear) {
+				// Short tyre-breakaway window, scaled by the actual impact. Steering is
+				// reduced but never locked. Bodies retain mass even with no recent input.
+				const gripUntil =
+					now + 0.14 + 0.3 * event.strength + (nitro ? 0.12 : 0);
+				a.car.contactGripUntil = gripUntil;
+				b.car.contactGripUntil = gripUntil;
+			}
 			const twist = clamp(nx * dz * 0.08, -0.55, 0.55) * event.strength;
 			a.car.yawRate += twist;
 			b.car.yawRate -= twist;

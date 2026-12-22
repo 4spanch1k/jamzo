@@ -36,6 +36,7 @@ test("capture the actual four-car opening on a 1920 x 1080 screen", async ({
 		await page
 			.getByRole("button", { name: "Start race" })
 			.dispatchEvent("click");
+		await page.clock.fastForward(3010);
 		await page.clock.fastForward(360);
 		await page.clock.runFor(32);
 		await expect(page.locator(".rush-page")).toHaveAttribute(
@@ -46,9 +47,9 @@ test("capture the actual four-car opening on a 1920 x 1080 screen", async ({
 			page.locator(".rush-world-markers i:not([hidden])"),
 		).toHaveCount(4);
 		await expect(page.locator(".rush-no-gl")).toHaveCount(0);
-		const metres = await page
-			.locator('.rush-leaderboard [data-driver="0"] b')
-			.innerText();
+		const metres = (await page
+			.locator('.rush-leaderboard [data-driver="0"]')
+			.getAttribute("data-distance")) ?? "0";
 		expect(parseInt(metres, 10)).toBeGreaterThan(0);
 		const frame = page.locator(".rush-scene");
 		expect(await frame.boundingBox()).toMatchObject({

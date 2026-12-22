@@ -52,6 +52,7 @@ test("solo nitro eases the actual WebGL projection and a portrait resize keeps t
 		await page
 			.getByRole("button", { name: "Start race" })
 			.dispatchEvent("click");
+		await page.clock.fastForward(3010);
 		await page.clock.runFor(96);
 		await page.evaluate(() => {
 			if (document.activeElement instanceof HTMLElement)

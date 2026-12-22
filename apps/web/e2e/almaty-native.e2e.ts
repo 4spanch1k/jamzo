@@ -72,6 +72,7 @@ test("native WebGL evidence: genuine gameplay and labelled 3D inspections", asyn
 		await page
 			.getByRole("button", { name: "Start race" })
 			.dispatchEvent("click");
+		await page.clock.fastForward(3010);
 		await page.clock.fastForward(360);
 		await page.clock.runFor(32);
 		await expect(page.locator(".rush-page")).toHaveAttribute(

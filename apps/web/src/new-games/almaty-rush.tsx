@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { GameSceneProps } from "../game-catalog";
-import { teamLabel } from "../game-catalog";
+import { TimingTower, DashTelemetry, RaceNotices, RushPodium, type HudContact } from "../rush-race-desk";
 import { RaceCourse, RushMark } from "../rush-broadcast";
 import { chaseSlot, finishGrid } from "../rush-spectator";
 import { RushMinimap } from "../rush-minimap";
@@ -11,6 +11,7 @@ import { interpolateRace } from "../../../../games/almaty-rush/src/presentation"
 import type { AlmatyCarView, AlmatyRoomState } from "../../../../games/almaty-rush/src/room-game";
 import { startRace, type Race } from "../../../../games/almaty-rush/src/race";
 import "../rush.css";
+import "../rush-race-desk.css";
 
 const teamIds = ["blue", "red", "yellow", "green"] as const;
 const label = {
@@ -22,6 +23,9 @@ const label = {
 function driverView(car: AlmatyCarView) {
   return {
     distance: car.distance, x: car.x, lane: car.lane, velocity: car.speed,
+    ...("lastContact" in car ? {lastContact:car.lastContact}:{}),
+    turbo:car.turbo, hits:car.hits, impact:car.impact, impactSide:car.impactSide, lastBarrier:car.lastBarrier,
+    pickupFlash:car.pickupFlash, collected:car.collected,
     sideSpeed: car.sideSpeed, bodyYaw: car.bodyYaw, yawRate: car.yawRate,
     steerAngle: car.steerAngle, slipAngle: car.slipAngle, longAccel: car.longAccel,
   };
@@ -95,7 +99,10 @@ export default function AlmatyRushRoomScene({ room, language }: GameSceneProps) 
   const focusSlot = chaseSlot(slots, snapshot.complete);
   const heard = slots[focusSlot];
   const heardPose = focusSlot === 0 ? visual : visual.rivals[focusSlot - 1];
-  return <section className="rush-room" aria-label={t.round}>
+  const timing=standings.map(car=>({id:teamIds.indexOf(car.team),distance:car.distance,finishTime:car.finishTime,turbo:car.turbo}));
+  const contact=(heard as {lastContact?:HudContact}|undefined)?.lastContact;
+  const countdown=(snapshot as {countdown?:number}).countdown??0;
+  return <section className="rush-room" data-finished={snapshot.complete||undefined} aria-label={t.round}>
     <div style={{ position: "relative", aspectRatio: "16 / 9", overflow: "hidden", borderRadius: 12 }}>
       <Circuit race={visual} failed={failed} onFailed={setFailed} unavailable={t.no3d} label={t.track}
         focusSlot={focusSlot} focusPickups={slots[focusSlot]?.collected}
@@ -103,12 +110,13 @@ export default function AlmatyRushRoomScene({ room, language }: GameSceneProps) 
         present={slots.map((car) => !!car && visibleCars.includes(car))}
         boosting={slots.map((car) => !!car && car.turbo > 0)} />
       <div className="rush-overlay">
+        {snapshot.complete?<RushPodium cars={timing} language={language}/>:<RaceNotices language={language} seconds={snapshot.elapsedMs/1000} lap={leadingLap} laps={snapshot.lapCount}
+          position={timing.findIndex(c=>c.id===focusSlot)+1} subject={focusSlot} contact={contact} countdown={countdown} active={active&&!countdown}/>}
+        {heard&&!snapshot.complete&&<div className="rush-venue-instruments"><DashTelemetry language={language} seconds={snapshot.elapsedMs/1000} velocity={heard.speed}
+          hits={heard.hits} impact={heard.impact} charges={heard.charges} turbo={heard.turbo} subject={focusSlot} enabled={active&&!countdown}/></div>}
         <div className="rush-grid-leaders">
           <RushMark />
-          <ol aria-label={t.standings} className="rush-leaderboard">{standings.map((car, index) =>
-            <li key={car.team} data-driver={teamIds.indexOf(car.team)}><span className="rush-place">{index+1}</span>
-              <span className="rush-driver-dot" aria-hidden="true" /><span className="rush-driver-name">{teamLabel(car.team, language)}</span>
-              <b>{Math.max(0, Math.floor(car.distance))} {language==="en"?"m":"м"}</b></li>)}</ol>
+          <TimingTower cars={timing} focus={focusSlot} language={language} venue />
         </div>
         <RushMinimap layout="venue" language={language} cars={slots.flatMap((car, i) => {
           const pose = i === 0 ? visual : visual.rivals[i-1];
@@ -118,7 +126,7 @@ export default function AlmatyRushRoomScene({ room, language }: GameSceneProps) 
         <div className="rush-badges">
           <div className="rush-stage"><span>{t.lap}</span><b>{leadingLap}<small>/{snapshot.lapCount}</small></b></div>
           <div className="rush-field"><span>{t.crew}: <b>{standings.reduce((n,car)=>n+car.crew,0)}</b></span></div>
-          <RushAudio distance={heard?.distance ?? 0} scrub={heardPose ? tyreScrub(heardPose) : 0} subject={focusSlot} language={language} speed={heard?.speed ?? 0} turbo={heard?.turbo ?? 0}
+          <RushAudio {...{contact, pickupCount:heard?.collected.length??0, countdown, finished:snapshot.complete, team:heard?.team??"blue"}} distance={heard?.distance ?? 0} scrub={heardPose ? tyreScrub(heardPose) : 0} subject={focusSlot} language={language} speed={heard?.speed ?? 0} turbo={heard?.turbo ?? 0}
             hits={heard?.hits ?? 0} seconds={snapshot.elapsedMs / 1000} racing={active && !snapshot.complete} />
         </div>
       </div>

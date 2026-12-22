@@ -70,18 +70,18 @@ try {
 	});
 	await page.locator(".rush-world-markers i:not([hidden])").nth(3).waitFor();
 	await page.clock.pauseAt(new Date("2026-01-01T01:00:00Z"));
-	const metres = page.locator('.rush-leaderboard [data-driver="0"] b');
+	const metres = page.locator('.rush-leaderboard [data-driver="0"]');
 	async function advance(to) {
 		for (
 			let i = 0;
-			i < 240 && parseInt(await metres.innerText(), 10) < to;
+			i < 240 && parseInt(await metres.getAttribute("data-distance"), 10) < to;
 			i++
 		) {
 			await page.clock.fastForward(64);
 			await page.clock.runFor(17);
 		}
 		assert.ok(
-			parseInt(await metres.innerText(), 10) >= to,
+			parseInt(await metres.getAttribute("data-distance"), 10) >= to,
 			"race must reach " + to,
 		);
 	}
@@ -100,12 +100,13 @@ try {
 			quality: 90,
 			path: path.join(out, name + ".jpg"),
 		});
-		frames.push({ name, distance: await metres.innerText(), ...meta });
+		frames.push({ name, distance: await metres.getAttribute("data-distance"), ...meta });
 		return meta;
 	}
 	await page
 		.getByRole("button", { name: "Start race", exact: true })
 		.dispatchEvent("click");
+	await page.clock.fastForward(3010);
 	await page.keyboard.press("ArrowLeft");
 	await page.keyboard.press("Space");
 	await advance(12);
