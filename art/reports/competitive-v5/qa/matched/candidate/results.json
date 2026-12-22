@@ -1,0 +1,664 @@
+{
+  "status": "complete",
+  "revision": "f0b36b244a99b253a62889c92126acb126de85a6",
+  "trackedDirty": true,
+  "date": "2026-12-22T14:15:57.879Z",
+  "os": "linux 6.18.64 x64",
+  "cpu": "AMD EPYC 9V74 80-Core Processor",
+  "availableCores": 9,
+  "flags": {
+    "components": null,
+    "poseTapeSource": "b50043aa2fdedefe8dec65068d5b13caf2169385",
+    "neonUnderlightHoldout": false,
+    "reflectionHoldout": null,
+    "software": true,
+    "smoke": false,
+    "allOn": true,
+    "throughLap": true,
+    "quickMatrix": false,
+    "repeats": 1,
+    "frames": 12,
+    "warmup": 4,
+    "modes": [
+      "720p",
+      "1080p",
+      "1440p"
+    ]
+  },
+  "resolutions": {
+    "720p": {
+      "width": 1280,
+      "height": 720,
+      "source": "Fixed drawing buffer, verified per frame; browser viewport uses device scale factor 1.",
+      "viewport": {
+        "width": 1280,
+        "height": 720
+      },
+      "deviceScaleFactor": 1,
+      "replayFingerprint": "f2750892",
+      "costs": []
+    },
+    "1080p": {
+      "width": 1920,
+      "height": 1080,
+      "source": "Fixed drawing buffer, verified per frame; browser viewport uses device scale factor 1.",
+      "viewport": {
+        "width": 1920,
+        "height": 1080
+      },
+      "deviceScaleFactor": 1,
+      "replayFingerprint": "f2750892",
+      "costs": []
+    },
+    "1440p": {
+      "width": 2560,
+      "height": 1440,
+      "source": "Fixed drawing buffer, verified per frame; browser viewport uses device scale factor 1.",
+      "viewport": {
+        "width": 2560,
+        "height": 1440
+      },
+      "deviceScaleFactor": 1,
+      "replayFingerprint": "f2750892",
+      "costs": []
+    }
+  },
+  "trials": [
+    {
+      "mode": "720p",
+      "stage": "singles",
+      "repeat": 1,
+      "off": [],
+      "stats": {
+        "fps": 0.657296539333717,
+        "meanMs": 1521.3833333333412,
+        "stdMs": 1166.8486640187475,
+        "p50": 841.8500000000931,
+        "p95": 3413.400000000093,
+        "p99": 3520.7600000000934,
+        "maxMs": 3547.600000000093,
+        "cpu": 9.00000000023283,
+        "gpu": 880.1985775,
+        "gpuSamples": 12,
+        "calls": 123.5,
+        "triangles": 108539
+      },
+      "cdpWindow": {
+        "scope": "Whole run incl. warmup and GPU result collection; not equivalent to render CPU.",
+        "heapUsedDeltaBytes": 4008124,
+        "taskMs": 5447.232,
+        "scriptMs": 3341.962,
+        "layoutMs": 61.800000000000004
+      },
+      "png": "01-720p-all-on.png",
+      "raw": {
+        "schema": 1,
+        "valid": true,
+        "errors": [],
+        "drawingBuffer": [
+          1280,
+          720
+        ],
+        "canvas": [
+          1280,
+          720
+        ],
+        "css": [
+          1280,
+          720
+        ],
+        "dpr": 1,
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "vendor": "Google Inc. (Google)",
+        "replayFingerprint": "f2750892",
+        "features": {
+          "shadows": true,
+          "glass": true,
+          "reflections": true,
+          "vegetation": true,
+          "buildings": true,
+          "vehicleDetails": true,
+          "postprocessing": true,
+          "roadMaterials": true
+        },
+        "samples": [
+          {
+            "frameMs": 12.199999999720603,
+            "cpuMs": 8.5,
+            "gpuMs": 1477.5724,
+            "calls": 157,
+            "triangles": 151962,
+            "contactParticles": 0,
+            "barrierFragments": 0
+          },
+          {
+            "frameMs": 2381.4000000003725,
+            "cpuMs": 16.5,
+            "gpuMs": 1321.400614,
+            "calls": 177,
+            "triangles": 133472,
+            "contactParticles": 0,
+            "barrierFragments": 0
+          },
+          {
+            "frameMs": 1365.2999999998137,
+            "cpuMs": 78.1999999997206,
+            "gpuMs": 2049.678759,
+            "calls": 123,
+            "triangles": 110074,
+            "contactParticles": 12,
+            "barrierFragments": 4
+          },
+          {
+            "frameMs": 3098.2999999998137,
+            "cpuMs": 21.899999999906868,
+            "gpuMs": 2249.877093,
+            "calls": 116,
+            "triangles": 104114,
+            "contactParticles": 2,
+            "barrierFragments": 0
+          },
+          {
+            "frameMs": 3303.600000000093,
+            "cpuMs": 9.300000000279397,
+            "gpuMs": 379.882287,
+            "calls": 124,
+            "triangles": 107004,
+            "contactParticles": 0,
+            "barrierFragments": 0
+          },
+          {
+            "frameMs": 714,
+            "cpuMs": 17.700000000186265,
+            "gpuMs": 324.911024,
+            "calls": 94,
+            "triangles": 88760,
+            "contactParticles": 0,
+            "barrierFragments": 0
+          },
+          {
+            "frameMs": 700.8999999999069,
+            "cpuMs": 4.5,
+            "gpuMs": 520.247706,
+            "calls": 134,
+            "triangles": 111874,
+            "contactParticles": 0,
+            "barrierFragments": 0
+          },
+          {
+            "frameMs": 780.8000000002794,
+            "cpuMs": 8.700000000186265,
+            "gpuMs": 541.868773,
+            "calls": 126,
+            "triangles": 112230,
+            "contactParticles": 1,
+            "barrierFragments": 0
+          },
+          {
+            "frameMs": 685.1000000000931,
+            "cpuMs": 5.2999999998137355,
+            "gpuMs": 424.474732,
+            "calls": 105,
+            "triangles": 91312,
+            "contactParticles": 0,
+            "barrierFragments": 0
+          },
+          {
+            "frameMs": 764.5,
+            "cpuMs": 5.399999999906868,
+            "gpuMs": 655.611385,
+            "calls": 102,
+            "triangles": 88484,
+            "contactParticles": 0,
+            "barrierFragments": 0
+          },
+          {
+            "frameMs": 902.8999999999069,
+            "cpuMs": 5.599999999627471,
+            "gpuMs": 1395.376418,
+            "calls": 105,
+            "triangles": 79918,
+            "contactParticles": 0,
+            "barrierFragments": 0
+          },
+          {
+            "frameMs": 3547.600000000093,
+            "cpuMs": 11.299999999813735,
+            "gpuMs": 1104.78577,
+            "calls": 144,
+            "triangles": 125912,
+            "contactParticles": 0,
+            "barrierFragments": 0
+          }
+        ],
+        "gpuStatus": "available",
+        "buffers": [
+          [
+            1280,
+            720
+          ]
+        ],
+        "adaptiveDisabled": true,
+        "replay": "frozen-poses-from-disclosed-baseline-not-candidate-physics",
+        "frameDefinition": "Completed-render throughput with at most two frames in flight; 0-timeout completion fences polled at RAF cadence. GPU drained before and after measured block. Not display presentation timestamps.",
+        "cpuDefinition": "Main-thread elapsed time: physics, camera, scene update, draw submission and markers; may include driver back-pressure. Not CPU busy time.",
+        "gpuDefinition": "EXT_disjoint_timer_query_webgl2 around WebGLRenderer.render only; null when unavailable. Not display/compositor time.",
+        "endingMetres": 1054.1587606067014,
+        "textureCount": 35,
+        "geometryCount": 150,
+        "finalScene": {
+          "meshes": 397,
+          "hierarchyVisibleMeshes": 227,
+          "listedMeshes": 145,
+          "listedInstances": 3802,
+          "listedMaterials": 90,
+          "opaqueItems": 136,
+          "transparentItems": 9,
+          "transmissiveItems": 0
+        }
+      }
+    },
+    {
+      "mode": "1080p",
+      "stage": "singles",
+      "repeat": 1,
+      "off": [],
+      "stats": {
+        "fps": 0.35757599234787074,
+        "meanMs": 2796.6083333333568,
+        "stdMs": 1677.616556536119,
+        "p50": 2025.5999999998603,
+        "p95": 5517.745000000227,
+        "p99": 5816.98900000027,
+        "maxMs": 5891.800000000279,
+        "cpu": 19.350000000093132,
+        "gpu": 1692.107031,
+        "gpuSamples": 12,
+        "calls": 123.5,
+        "triangles": 108539
+      },
+      "cdpWindow": {
+        "scope": "Whole run incl. warmup and GPU result collection; not equivalent to render CPU.",
+        "heapUsedDeltaBytes": -2731404,
+        "taskMs": 9056.046999999999,
+        "scriptMs": 4865.771,
+        "layoutMs": 68.588
+      },
+      "png": "02-1080p-all-on.png",
+      "raw": {
+        "schema": 1,
+        "valid": true,
+        "errors": [],
+        "drawingBuffer": [
+          1920,
+          1080
+        ],
+        "canvas": [
+          1920,
+          1080
+        ],
+        "css": [
+          1920,
+          1080
+        ],
+        "dpr": 1,
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "vendor": "Google Inc. (Google)",
+        "replayFingerprint": "f2750892",
+        "features": {
+          "shadows": true,
+          "glass": true,
+          "reflections": true,
+          "vegetation": true,
+          "buildings": true,
+          "vehicleDetails": true,
+          "postprocessing": true,
+          "roadMaterials": true
+        },
+        "samples": [
+          {
+            "frameMs": 63,
+            "cpuMs": 28.90000000037253,
+            "gpuMs": 2755.132083,
+            "calls": 157,
+            "triangles": 151962,
+            "contactParticles": 0,
+            "barrierFragments": 0
+          },
+          {
+            "frameMs": 4663.800000000279,
+            "cpuMs": 20.600000000093132,
+            "gpuMs": 1914.220614,
+            "calls": 177,
+            "triangles": 133724,
+            "contactParticles": 0,
+            "barrierFragments": 0
+          },
+          {
+            "frameMs": 2017.2999999998137,
+            "cpuMs": 120.1999999997206,
+            "gpuMs": 4994.43504,
+            "calls": 123,
+            "triangles": 110074,
+            "contactParticles": 12,
+            "barrierFragments": 4
+          },
+          {
+            "frameMs": 5891.800000000279,
+            "cpuMs": 18.100000000093132,
+            "gpuMs": 3021.959609,
+            "calls": 116,
+            "triangles": 104114,
+            "contactParticles": 2,
+            "barrierFragments": 0
+          },
+          {
+            "frameMs": 4193.5999999996275,
+            "cpuMs": 9.899999999906868,
+            "gpuMs": 1824.767346,
+            "calls": 124,
+            "triangles": 107004,
+            "contactParticles": 0,
+            "barrierFragments": 0
+          },
+          {
+            "frameMs": 2284.5,
+            "cpuMs": 6.2000000001862645,
+            "gpuMs": 971.596302,
+            "calls": 94,
+            "triangles": 88760,
+            "contactParticles": 0,
+            "barrierFragments": 0
+          },
+          {
+            "frameMs": 1728.8000000002794,
+            "cpuMs": 21,
+            "gpuMs": 1559.446716,
+            "calls": 134,
+            "triangles": 111874,
+            "contactParticles": 0,
+            "barrierFragments": 0
+          },
+          {
+            "frameMs": 2033.8999999999069,
+            "cpuMs": 8.100000000093132,
+            "gpuMs": 1363.272614,
+            "calls": 126,
+            "triangles": 112734,
+            "contactParticles": 1,
+            "barrierFragments": 0
+          },
+          {
+            "frameMs": 1734.1000000000931,
+            "cpuMs": 25.299999999813735,
+            "gpuMs": 1086.455819,
+            "calls": 105,
+            "triangles": 91312,
+            "contactParticles": 0,
+            "barrierFragments": 0
+          },
+          {
+            "frameMs": 1815,
+            "cpuMs": 11.5,
+            "gpuMs": 1285.552036,
+            "calls": 102,
+            "triangles": 88484,
+            "contactParticles": 0,
+            "barrierFragments": 0
+          },
+          {
+            "frameMs": 1921.7999999998137,
+            "cpuMs": 3.5,
+            "gpuMs": 1466.183581,
+            "calls": 105,
+            "triangles": 79918,
+            "contactParticles": 0,
+            "barrierFragments": 0
+          },
+          {
+            "frameMs": 5211.700000000186,
+            "cpuMs": 37.5,
+            "gpuMs": 2858.548462,
+            "calls": 144,
+            "triangles": 125912,
+            "contactParticles": 0,
+            "barrierFragments": 0
+          }
+        ],
+        "gpuStatus": "available",
+        "buffers": [
+          [
+            1920,
+            1080
+          ]
+        ],
+        "adaptiveDisabled": true,
+        "replay": "frozen-poses-from-disclosed-baseline-not-candidate-physics",
+        "frameDefinition": "Completed-render throughput with at most two frames in flight; 0-timeout completion fences polled at RAF cadence. GPU drained before and after measured block. Not display presentation timestamps.",
+        "cpuDefinition": "Main-thread elapsed time: physics, camera, scene update, draw submission and markers; may include driver back-pressure. Not CPU busy time.",
+        "gpuDefinition": "EXT_disjoint_timer_query_webgl2 around WebGLRenderer.render only; null when unavailable. Not display/compositor time.",
+        "endingMetres": 1054.1587606067014,
+        "textureCount": 35,
+        "geometryCount": 150,
+        "finalScene": {
+          "meshes": 397,
+          "hierarchyVisibleMeshes": 227,
+          "listedMeshes": 145,
+          "listedInstances": 3802,
+          "listedMaterials": 90,
+          "opaqueItems": 136,
+          "transparentItems": 9,
+          "transmissiveItems": 0
+        }
+      }
+    },
+    {
+      "mode": "1440p",
+      "stage": "singles",
+      "repeat": 1,
+      "off": [],
+      "stats": {
+        "fps": 0.2906751414619009,
+        "meanMs": 3440.2666666666823,
+        "stdMs": 2024.1811201623918,
+        "p50": 3452.6999999999534,
+        "p95": 6955.429999999864,
+        "p99": 7872.125999999826,
+        "maxMs": 8101.299999999814,
+        "cpu": 9.700000000186265,
+        "gpu": 2873.644705,
+        "gpuSamples": 12,
+        "calls": 123.5,
+        "triangles": 108539
+      },
+      "cdpWindow": {
+        "scope": "Whole run incl. warmup and GPU result collection; not equivalent to render CPU.",
+        "heapUsedDeltaBytes": -1300120,
+        "taskMs": 9898.339,
+        "scriptMs": 4415.062,
+        "layoutMs": 77.378
+      },
+      "png": "03-1440p-all-on.png",
+      "raw": {
+        "schema": 1,
+        "valid": true,
+        "errors": [],
+        "drawingBuffer": [
+          2560,
+          1440
+        ],
+        "canvas": [
+          2560,
+          1440
+        ],
+        "css": [
+          2560,
+          1440
+        ],
+        "dpr": 1,
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "vendor": "Google Inc. (Google)",
+        "replayFingerprint": "f2750892",
+        "features": {
+          "shadows": true,
+          "glass": true,
+          "reflections": true,
+          "vegetation": true,
+          "buildings": true,
+          "vehicleDetails": true,
+          "postprocessing": true,
+          "roadMaterials": true
+        },
+        "samples": [
+          {
+            "frameMs": 15.800000000279397,
+            "cpuMs": 8.900000000372529,
+            "gpuMs": 4743.798761,
+            "calls": 157,
+            "triangles": 152718,
+            "contactParticles": 0,
+            "barrierFragments": 0
+          },
+          {
+            "frameMs": 6017.899999999907,
+            "cpuMs": 7,
+            "gpuMs": 3385.243258,
+            "calls": 177,
+            "triangles": 133724,
+            "contactParticles": 0,
+            "barrierFragments": 0
+          },
+          {
+            "frameMs": 3584.5,
+            "cpuMs": 145.39999999990687,
+            "gpuMs": 2419.789438,
+            "calls": 123,
+            "triangles": 110074,
+            "contactParticles": 12,
+            "barrierFragments": 4
+          },
+          {
+            "frameMs": 2937.100000000093,
+            "cpuMs": 43,
+            "gpuMs": 1626.149938,
+            "calls": 116,
+            "triangles": 104114,
+            "contactParticles": 2,
+            "barrierFragments": 0
+          },
+          {
+            "frameMs": 2132.1999999997206,
+            "cpuMs": 26.299999999813735,
+            "gpuMs": 1068.621559,
+            "calls": 124,
+            "triangles": 107004,
+            "contactParticles": 0,
+            "barrierFragments": 0
+          },
+          {
+            "frameMs": 1329.4000000003725,
+            "cpuMs": 8.600000000093132,
+            "gpuMs": 1064.802133,
+            "calls": 94,
+            "triangles": 88760,
+            "contactParticles": 0,
+            "barrierFragments": 0
+          },
+          {
+            "frameMs": 2082.7999999998137,
+            "cpuMs": 6.199999999720603,
+            "gpuMs": 2883.799789,
+            "calls": 134,
+            "triangles": 111874,
+            "contactParticles": 0,
+            "barrierFragments": 0
+          },
+          {
+            "frameMs": 3320.899999999907,
+            "cpuMs": 10.700000000186265,
+            "gpuMs": 3071.0144,
+            "calls": 126,
+            "triangles": 112734,
+            "contactParticles": 1,
+            "barrierFragments": 0
+          },
+          {
+            "frameMs": 4127.800000000279,
+            "cpuMs": 10.5,
+            "gpuMs": 2863.489621,
+            "calls": 105,
+            "triangles": 91312,
+            "contactParticles": 0,
+            "barrierFragments": 0
+          },
+          {
+            "frameMs": 3723.5,
+            "cpuMs": 11,
+            "gpuMs": 3017.507443,
+            "calls": 102,
+            "triangles": 88484,
+            "contactParticles": 0,
+            "barrierFragments": 0
+          },
+          {
+            "frameMs": 3910,
+            "cpuMs": 3.6999999997206032,
+            "gpuMs": 2313.283231,
+            "calls": 105,
+            "triangles": 79918,
+            "contactParticles": 0,
+            "barrierFragments": 0
+          },
+          {
+            "frameMs": 8101.299999999814,
+            "cpuMs": 6.2999999998137355,
+            "gpuMs": 4645.057922,
+            "calls": 144,
+            "triangles": 125912,
+            "contactParticles": 0,
+            "barrierFragments": 0
+          }
+        ],
+        "gpuStatus": "available",
+        "buffers": [
+          [
+            2560,
+            1440
+          ]
+        ],
+        "adaptiveDisabled": true,
+        "replay": "frozen-poses-from-disclosed-baseline-not-candidate-physics",
+        "frameDefinition": "Completed-render throughput with at most two frames in flight; 0-timeout completion fences polled at RAF cadence. GPU drained before and after measured block. Not display presentation timestamps.",
+        "cpuDefinition": "Main-thread elapsed time: physics, camera, scene update, draw submission and markers; may include driver back-pressure. Not CPU busy time.",
+        "gpuDefinition": "EXT_disjoint_timer_query_webgl2 around WebGLRenderer.render only; null when unavailable. Not display/compositor time.",
+        "endingMetres": 1054.1587606067014,
+        "textureCount": 35,
+        "geometryCount": 150,
+        "finalScene": {
+          "meshes": 397,
+          "hierarchyVisibleMeshes": 227,
+          "listedMeshes": 145,
+          "listedInstances": 3802,
+          "listedMaterials": 90,
+          "opaqueItems": 136,
+          "transparentItems": 9,
+          "transmissiveItems": 0
+        }
+      }
+    }
+  ],
+  "cpuTraces": [],
+  "browser": "158.0.8127.0",
+  "gpu": {
+    "webgl": "enabled",
+    "devices": [
+      {
+        "vendorString": "Google Inc. (Google)",
+        "deviceString": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver-5.0.0)",
+        "driverVersion": "5.0.0"
+      }
+    ]
+  },
+  "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+  "rendererKind": "software"
+}
