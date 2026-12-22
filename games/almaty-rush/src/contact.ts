@@ -1,4 +1,4 @@
-// Track-local, periodic 2-D road physics. SAT.js only supplies oriented-box manifolds;
+// Track-local, periodic 2-D road physics. SAT.js only supplies convex contact manifolds;
 // the existing fixed-step tyre model and the room remain the sole simulation authority.
 import SAT from "sat";
 import { roadFrame, sampleRoadFrame } from "./contact-road";
@@ -28,20 +28,27 @@ type Body = ContactState &
 	Motion & { x: number; distance: number; turbo?: number };
 type Pose = Pick<Body, "x" | "distance" | "bodyYaw">;
 export const contactRail = 7.32; // inside face of the track ribbon in rush-scene
-export const halfChassisWidth = 1.125;
-const halfLength = 2.25;
+// Shared by all teams, fitted to the union of the four near-LOD coachwork outlines.
+export const halfChassisWidth = 1.088;
+// Right side, rear bumper to front bumper (right/forward metres).
+const flank = [
+	[0.65, -2.337],
+	[0.955, -2.123],
+	[halfChassisWidth, -1.757],
+	[halfChassisWidth, 1.477],
+	[0.835, 2.173],
+	[0.741, 2.261],
+] as const;
 const dt = 1 / 60;
-const radius2 = 2 * Math.hypot(halfLength, halfChassisWidth);
+const radius2 = 2 * Math.hypot(-flank[0][1], halfChassisWidth);
 const clamp = (v: number, lo: number, hi: number) =>
 	Math.min(hi, Math.max(lo, v));
 const along = (z: number) => z - Math.round(z / routeLength) * routeLength;
 
 function hull() {
 	return new SAT.Polygon(new SAT.Vector(), [
-		new SAT.Vector(-halfChassisWidth, -halfLength),
-		new SAT.Vector(halfChassisWidth, -halfLength),
-		new SAT.Vector(halfChassisWidth, halfLength),
-		new SAT.Vector(-halfChassisWidth, halfLength),
+		...flank.map(([x, z]) => new SAT.Vector(x, z)),
+		...flank.map(([x, z]) => new SAT.Vector(-x, z)).reverse(),
 	]);
 }
 // Synchronous, sequential scratch buffers. No mutable state is retained across ticks or rooms.
@@ -106,14 +113,6 @@ type Step = {
 	vx: number;
 	vz: number;
 };
-function spread(body: Step, nx: number, nz: number) {
-	const c = Math.cos(body.car.bodyYaw),
-		s = Math.sin(body.car.bodyYaw);
-	return (
-		halfChassisWidth * Math.abs(c * nx - s * nz) +
-		halfLength * Math.abs(s * nx + c * nz)
-	);
-}
 function touch(body: Body, key: number, now: number) {
 	body.contactSeen ??= [];
 	const seen = body.contactSeen;
@@ -197,7 +196,12 @@ function pair(a: Step, b: Step, now: number) {
 }
 function rail(a: Step, now: number) {
 	const side = Math.sign(a.x);
-	const limit = contactRail - spread(a, 1, 0);
+	if (Math.abs(a.x) < contactRail - radius2 / 2) return false;
+	const c = Math.abs(Math.cos(a.car.bodyYaw));
+	const s = side * Math.sin(a.car.bodyYaw);
+	let support = 0;
+	for (const [x, z] of flank) support = Math.max(support, c * x + s * z);
+	const limit = contactRail - support;
 	if (Math.abs(a.x) <= limit) return false;
 	a.x = side * limit;
 	const closing = a.vx * side;

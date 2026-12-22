@@ -13,6 +13,17 @@ const car = (s: number, lane = 0, speed = 30) =>
 		rivals: [],
 	});
 describe("authoritative contact", () => {
+	it("allows sloped front corners to approach without the old invisible rectangular shoulder", () => {
+		const left = car(15, -0.422),
+			right = car(15, 0.422);
+		left.bodyYaw = 0.35;
+		right.bodyYaw = -0.35;
+		expect(chassisPenetration(left, right)).toBe(0);
+		left.x = -0.33;
+		right.x = 0.33;
+		expect(chassisPenetration(left, right)).toBeGreaterThan(0);
+	});
+
 	it("exchanges momentum across the starting line; nitro increases the impulse and both sides see one ID", () => {
 		function shunt(nitro: boolean) {
 			const a = car(lapLength - 3.9, 0, 36),
