@@ -2,61 +2,63 @@
   "revision": "b50043aa2fdedefe8dec65068d5b13caf2169385",
   "scope": "production physics at fixed 60 Hz, not network, visual or FPS evidence",
   "maneuvers": {
+    "seed": "0x52325a51",
+    "choice": "seeded random valid lane at every junction; return inward from edges",
     "commands": 1000,
     "complete": 1000,
     "firstStepReversed": 0,
-    "minSignedTravel": 0.921,
-    "worstError": 0.079,
+    "minSignedTravel": 0.933,
+    "worstError": 0.067,
     "laneUnits": "one lane-centre spacing"
   },
   "fourDriverMixedReplay": {
     "commandCount": 1000,
     "reversePairs": 500,
     "frameHz": 60,
-    "steps": 6191,
-    "turboCarTicks": 5568,
+    "steps": 6130,
+    "turboCarTicks": 5774,
     "cars": [
       {
         "distance": 3162,
         "lapTimes": [
-          32.798,
-          34.198,
-          33.134
+          31.99,
+          32.036,
+          34.327
         ],
-        "elapsed": 100.13,
+        "elapsed": 98.354,
         "barrierHits": 12
       },
       {
         "distance": 3162,
         "lapTimes": [
-          33.572,
-          33.902,
-          33.372
+          33.482,
+          33.461,
+          33.566
         ],
-        "elapsed": 100.847,
-        "barrierHits": 12
-      },
-      {
-        "distance": 3162,
-        "lapTimes": [
-          34.261,
-          33.762,
-          34.238
-        ],
-        "elapsed": 102.26,
+        "elapsed": 100.51,
         "barrierHits": 11
       },
       {
         "distance": 3162,
         "lapTimes": [
-          34.976,
-          34.205,
-          33.988
+          34.743,
+          33.756,
+          33.663
         ],
-        "elapsed": 103.169,
+        "elapsed": 102.162,
         "barrierHits": 12
+      },
+      {
+        "distance": 3162,
+        "lapTimes": [
+          34.399,
+          33.093,
+          34.123
+        ],
+        "elapsed": 101.616,
+        "barrierHits": 11
       }
     ]
   },
-  "matchingOneSecondSamples": 104
+  "matchingOneSecondSamples": 103
 }

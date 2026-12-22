@@ -1,4 +1,4 @@
-// Run from repo root: pnpm exec tsx apps/web/evidence/v5-driving-acceptance.mts
+// Run from repo root: node --import tsx apps/web/evidence/v5-driving-acceptance.mts
 // Deliberately uses the authoritative game code and clock, not a visual mock/interpolator.
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
@@ -8,14 +8,14 @@ const neat = (n:number) => Math.round(n*1e3)/1e3;
 function steering() {
   let commands=0, complete=0, firstStepReversed=0, worstError=0;
   let minSignedTravel=Infinity;
-  const sequence=[-1,1,1,-1] as const;
+  let random=0x52325a51;
+  const coin=()=>{ random=(Math.imul(random,1664525)+1013904223)>>>0;return random>=0x80000000?1:-1; };
   // Ten independent full races (the circuit cannot fit 1000 settled lane traversals).
   for(let seed=0;seed<10;seed++){
     const r=startRace(); r.rivals=[];
-    const sign=seed%2===0?1:-1;
     for(let i=0;i<100;i++){
       assert.equal(status(r),"racing");
-      const direction=(sequence[i%4]*sign) as -1|1;
+      const direction: -1|1 = r.lane===0 ? coin() : r.lane===1 ? -1 : 1;
       const before=r.x;
       steer(r,direction); commands++;
       tickFleet([r]);
@@ -29,7 +29,7 @@ function steering() {
       if((i+seed)%17===0) boost(r);
     }
   }
-  return {commands,complete,firstStepReversed,minSignedTravel:neat(minSignedTravel),worstError:neat(worstError),laneUnits:"one lane-centre spacing"};
+  return {seed:"0x52325a51",choice:"seeded random valid lane at every junction; return inward from edges",commands,complete,firstStepReversed,minSignedTravel:neat(minSignedTravel),worstError:neat(worstError),laneUnits:"one lane-centre spacing"};
 }
 
 function pack(){
@@ -43,7 +43,7 @@ function pack(){
   for(;steps<60*150&&fleet.some(c=>status(c)==="racing");steps++) {
     const prev=fleet.map(c=>c.distance);
     // 5-tick bursts give a pair of opposite taps 83ms apart, then a longer settling period.
-    const segment=Math.floor(steps/48), offset=steps%48;
+    const segment=Math.floor(steps/38), offset=steps%38;
     if(segment<125 && (offset===0 || offset===5)){
       for(let i=0;i<4;i++){
         assert.equal(status(fleet[i]),"racing");

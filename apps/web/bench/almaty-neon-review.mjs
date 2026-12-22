@@ -4,8 +4,10 @@ import { chromium } from "@playwright/test";
 import { mkdir, writeFile } from "node:fs/promises";
 import { resolve, join } from "node:path";
 import assert from "node:assert/strict";
+import {preview} from "vite";
 const out=resolve(process.env.OUT ?? "art/reports/v5-vfx");
-const port=Number(process.env.PORT ?? 4193);
+const host=await preview({root:resolve("apps/web"),configFile:false,build:{outDir:resolve(process.env.DIST ?? "apps/web/dist")},preview:{host:"127.0.0.1",port:0,open:false}});
+const port=host.httpServer.address().port;
 const label=process.env.LABEL ?? "candidate";
 if (!/^[a-z0-9-]+$/.test(label)||!Number.isInteger(port)||port<1||port>65535) throw Error("Invalid QA arguments");
 await mkdir(out,{recursive:true});
@@ -47,4 +49,4 @@ try{
   assert.ok(parseInt(frames[1].metres,10)>=53);
   assert.equal(errors.length,0,errors.join("\n"));assert.ok(assets.has("/rush-art/feel-contact.webp"));
   await writeFile(join(out,label+".json"),JSON.stringify({label,viewport:[960,540],clockStepped:true,errors,frames},null,2)+"\n");
-}finally{await br.close();}
+}finally{await br.close();await host.close();}
