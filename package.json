@@ -21,9 +21,13 @@
     "@types/node": "^24.0.0",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
+    "@types/sat": "^0.0.35",
     "esbuild": "^0.28.2",
     "tsx": "^4.23.16",
     "typescript": "~5.9.3",
     "vitest": "^4.0.0"
+  },
+  "dependencies": {
+    "sat": "0.9.0"
   }
 }

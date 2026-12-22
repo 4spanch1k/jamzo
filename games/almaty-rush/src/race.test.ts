@@ -1,3 +1,4 @@
+import { chassisPenetration } from "./contact";
 import { describe, expect, it } from "vitest";
 import {
 	boost,
@@ -16,17 +17,11 @@ import {
 	steer,
 	tick,
 	trafficGap,
-	trafficWidth,
 } from "./race";
 
 function steps(race: ReturnType<typeof startRace>, count: number) {
 	for (let i = 0; i < count; i++) tick(race);
 }
-
-const gap = (a: number, b: number) => {
-	const abs = Math.abs(a - b) % lapLength;
-	return Math.min(abs, lapLength - abs);
-};
 
 describe("Almaty Rush closed circuit", () => {
 	it("launches a compact diamond with room to follow and pass", () => {
@@ -153,10 +148,9 @@ describe("Almaty Rush closed circuit", () => {
 		r.rivals[0].cruise = 16;
 		r.rivals[0].nextDecision = Infinity;
 		steps(r, 15);
-		expect(gap(r.distance, r.rivals[0].distance)).toBeGreaterThanOrEqual(
-			trafficGap - 1e-8,
-		);
-		expect(speed(r)).toBeLessThan(25);
+		expect(chassisPenetration(r, r.rivals[0])).toBeLessThan(0.005);
+		expect(r.lastContact?.kind).toBe("rear");
+		expect(speed(r)).toBeLessThan(32);
 		steer(r, 1);
 		steps(r, 90);
 		expect(r.distance - lapLength).toBeGreaterThan(r.rivals[0].distance);
@@ -165,7 +159,7 @@ describe("Almaty Rush closed circuit", () => {
 
 	it("avoids overlapping any of four cars while steering and boosting, and records all three laps", () => {
 		const r = startRace();
-		let minimum = Infinity;
+		let maxPenetration = 0;
 		// Deliberate steering with room before each barrier. Uses the genuine player actions.
 		for (let i = 0; i < Math.ceil(finish * 3) && status(r) === "racing"; i++) {
 			const next = gates.find((g) => g.distance >= r.distance);
@@ -178,16 +172,15 @@ describe("Almaty Rush closed circuit", () => {
 			const cars = [r, ...r.rivals];
 			for (let a = 0; a < cars.length; a++) {
 				for (let b = a + 1; b < cars.length; b++) {
-					if (Math.abs(cars[a].x - cars[b].x) < trafficWidth - 1e-9) {
-						minimum = Math.min(
-							minimum,
-							gap(cars[a].distance, cars[b].distance),
+					if (cars[a].distance < finish && cars[b].distance < finish)
+						maxPenetration = Math.max(
+							maxPenetration,
+							chassisPenetration(cars[a], cars[b]),
 						);
-					}
 				}
 			}
 		}
-		expect(minimum).toBeGreaterThanOrEqual(trafficGap - 1e-8);
+		expect(maxPenetration).toBeLessThan(0.005);
 		expect(r.hits).toBe(0);
 		expect(r.distance).toBe(finish);
 		expect(status(r)).toBe("finished");

@@ -1,3 +1,5 @@
+import { contactStep, type ContactState } from "./contact";
+import { laneWidth } from "./vehicle-dynamics";
 import { routeLength } from "./route";
 import {
 	type Motion,
@@ -72,7 +74,7 @@ export const trafficGap = 6.55;
 export const gridRowSpacing = 7.5;
 const lanes = [-1, 0, 1] as const;
 
-interface Driver extends Motion {
+interface Driver extends Motion, ContactState {
 	distance: number;
 	x: number;
 	lane: number;
@@ -186,8 +188,6 @@ const toward = (value: number, target: number, maxStep: number) =>
 		: value + Math.sign(target - value) * maxStep;
 const forwardGap = (from: number, to: number) =>
 	(((to - from) % lapLength) + lapLength) % lapLength;
-const nearGap = (a: number, b: number) =>
-	Math.min(forwardGap(a, b), forwardGap(b, a));
 
 function chooseLane(rival: Rival, drivers: Driver[]) {
 	let bestLane = rival.lane;
@@ -213,73 +213,41 @@ function chooseLane(rival: Rival, drivers: Driver[]) {
 	rival.lane = bestLane;
 }
 
-function moveSideways(driver: Driver, drivers: Driver[]) {
-	const intended = steerAxle(driver);
-	let proposed = intended;
-	for (const other of drivers) {
-		if (
-			other === driver ||
-			nearGap(driver.distance, other.distance) > trafficGap
-		)
-			continue;
-		if (driver.x < other.x && proposed > other.x - trafficWidth) {
-			proposed = Math.min(proposed, Math.max(driver.x, other.x - trafficWidth));
-		} else if (driver.x > other.x && proposed < other.x + trafficWidth) {
-			proposed = Math.max(proposed, Math.min(driver.x, other.x + trafficWidth));
-		}
-	}
-	resolveAxle(driver, proposed, intended);
-}
-
-function driveForward(
+function drive(
 	drivers: Driver[],
 	requested: number[],
-	braking: number[],
+	now: number,
+	slots: number[],
 ) {
-	const steps = drivers.map((driver, i) => {
-		let target = requested[i];
-		for (const other of drivers) {
-			if (other === driver) continue;
-			const overlap = Math.abs(other.x - driver.x) < trafficWidth;
-			// Yield to the car ahead in the requested lane; otherwise slower, more
-			// natural lane changes can strand the follower alongside it at a barrier.
-			const merging =
-				driver.lane !== driver.x &&
-				Math.abs(other.x - driver.lane) < trafficWidth;
-			if (!overlap && !merging) continue;
-			const ahead = forwardGap(driver.distance, other.distance);
-			if (ahead > 0 && ahead < trafficGap + 10)
-				target = Math.min(
-					target,
-					Math.max(0, other.velocity + (ahead - trafficGap - 1) * 1.7),
-				);
+	const speeds = drivers.map((car, i) => {
+		const slide = car.contactSlide ?? 0;
+		if (slide) car.sideSpeed -= slide / laneWidth;
+		const oldYaw = car.bodyYaw;
+		const intended = steerAxle(car);
+		resolveAxle(car, intended, intended);
+		if (slide) {
+			const retained = Math.abs(slide) < 0.001 ? 0 : slide * 0.918;
+			car.contactSlide = retained;
+			car.x += (retained * dt) / laneWidth;
+			car.sideSpeed += retained / laneWidth;
+			// While rubbing a neighbour, align with resolved translation, not the rack's
+			// counterfactual free merge. No discontinuous angle change on hit or release.
+			const yaw = Math.atan2(
+				car.sideSpeed * laneWidth,
+				Math.max(4, car.velocity),
+			);
+			const correction =
+				(yaw - car.bodyYaw) * Math.min(0.15, Math.abs(retained) * 0.025);
+			car.bodyYaw += Math.max(-0.025, Math.min(0.025, correction));
+			car.yawRate = (car.bodyYaw - oldYaw) / dt;
 		}
-		return (
-			toward(
-				driver.velocity,
-				target,
-				(driver.velocity < target ? 25 : braking[i]) * dt,
-			) * dt
+		return toward(
+			car.velocity,
+			requested[i],
+			(car.velocity < requested[i] ? 25 : "cruise" in car ? 38 : 65) * dt,
 		);
 	});
-	// Predict all four movements, then clamp a faster follower to a legal tailing position.
-	// Repeat because a chain of drivers can brake behind one another on the same tick.
-	for (let pass = 0; pass < drivers.length; pass++) {
-		for (let i = 0; i < drivers.length; i++) {
-			for (let j = 0; j < drivers.length; j++) {
-				if (i === j || Math.abs(drivers[i].x - drivers[j].x) >= trafficWidth)
-					continue;
-				const ahead = forwardGap(drivers[i].distance, drivers[j].distance);
-				if (ahead > 0 && ahead < trafficGap + 2) {
-					steps[i] = Math.min(
-						steps[i],
-						Math.max(0, ahead + steps[j] - trafficGap),
-					);
-				}
-			}
-		}
-	}
-	return steps;
+	return contactStep(drivers, speeds, now, slots);
 }
 
 function crossed(point: TrackPoint, start: number, end: number, x: number) {
@@ -330,7 +298,7 @@ function hitBarrier(race: Race, gate: TrackPoint, index: number) {
 	);
 }
 
-function advanceRace(race: Race, movement: number) {
+function advanceRace(race: Race, movement: number, resolvedSpeed: number) {
 	const previous = race.distance;
 	const entrySpeed = race.velocity;
 	const next = previous + movement;
@@ -341,7 +309,7 @@ function advanceRace(race: Race, movement: number) {
 			: dt;
 	race.distance = Math.min(finish, next);
 	race.seconds += elapsed;
-	race.velocity = movement / dt;
+	race.velocity = resolvedSpeed;
 	race.turbo = Math.max(0, race.turbo - elapsed);
 	race.impact = Math.max(0, race.impact - elapsed);
 	race.recovery = Math.max(0, race.recovery - elapsed);
@@ -384,19 +352,19 @@ export function tick(race: Race) {
 			bot.nextDecision = race.seconds + 0.25;
 		}
 	}
-	for (const driver of drivers) moveSideways(driver, drivers);
-	const movement = driveForward(
+	const movement = drive(
 		drivers,
 		[targetSpeed(race), ...race.rivals.map((bot) => bot.cruise)],
-		[65, 38, 38, 38],
+		race.seconds + dt,
+		drivers.map((_, i) => i),
 	);
 	const timeBefore = race.seconds;
-	const elapsed = advanceRace(race, movement[0]);
+	const elapsed = advanceRace(race, movement[0].movement, movement[0].speed);
 	race.rivals.forEach((bot, i) => {
-		const step = movement[i + 1];
+		const { movement: step, speed: newSpeed } = movement[i + 1];
 		const before = bot.distance;
-		bot.longAccel = (step / dt - bot.velocity) / dt;
-		bot.velocity = step / dt;
+		bot.longAccel = (newSpeed - bot.velocity) / dt;
+		bot.velocity = newSpeed;
 		bot.distance += step * (elapsed / dt);
 		if (before < finish && bot.distance >= finish) {
 			bot.finishTime = crossingTime(timeBefore, before, finish, step);
@@ -408,13 +376,14 @@ export function tick(race: Race) {
 // then let the same V2 gate/bonus/lap logic apply to each actual movement.
 export function tickFleet(races: readonly Race[]) {
 	const running = races.filter((race) => status(race) === "racing");
-	for (const driver of running) moveSideways(driver, running);
-	const movement = driveForward(
+	if (!running.length) return;
+	const movement = drive(
 		running,
 		running.map(targetSpeed),
-		running.map(() => 65),
+		running[0].seconds + dt,
+		running.map((car) => races.indexOf(car)),
 	);
 	running.forEach((race, i) => {
-		advanceRace(race, movement[i]);
+		advanceRace(race, movement[i].movement, movement[i].speed);
 	});
 }
