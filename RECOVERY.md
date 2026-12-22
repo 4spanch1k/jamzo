@@ -158,3 +158,16 @@ Preserve the existing 1054 m layout, three laps, mobile controls and race author
 - SAT contact physics merged with drift: `e8acf274579d54729f6049ce0c78f03f2418daa1` (208 tests).
 - Four vehicle models and distinct audio: `9573423f8257b3c1db58cf3e09c22c8c4d3d016a` (211 tests, client/server built). Vehicles/HUD/contact polish and browser verification remain unfinished; this is NOT final acceptance.
 - Baseline independent 197 tests and 1000/1000 lane commands: `900e33d3b4b8d49e9f429002c8502df562f8bdaa` in QA branch. The software benchmark is not hardware FPS.
+
+### Integration iteration 2 — candidate for final acceptance
+
+Runtime `f0b36b244a99b253a62889c92126acb126de85a6`, tree `ef1a0c37dd146370eef5173bfcc94ad98bacff60`: 218 tests across 53 files; normal and opt-in benchmark builds, typecheck and baseline-only 5 lint warnings/13 infos. Contact tuning, four polished bodies/podium assets, finalized professional HUD, team audio and drift integrated. All six branches published and checked. User-facing final media and independent full-room/network/paired benchmark gates remain in progress. No deployment or merge to develop/main.
+
+| Workstream | Integrated verified commit |
+| --- | --- |
+| Contact | `976f79631cc1b31cbe7a29ed0e91fa26f1a30e3e` |
+| Vehicles | `1e749a4502214140aca3eb567f038b0e323e9320` |
+| VFX | `a6ca105c406410d3011411188e71a07a3b534044` |
+| HUD | `cd4fd39d7a2623485adaba5b802ab175eec1d812` |
+| Driving feel | `de10dbb91a2191a3dc043c6ad212e5f327a1fcd5` |
+| QA | `43a5514dff1d92982cd06d9dcc45939db15aedcb` (runtime-independent diagnostic follow-up `b73b9a3063decf2b911a9b75f47e560de8dd46dc` pending final results) |
