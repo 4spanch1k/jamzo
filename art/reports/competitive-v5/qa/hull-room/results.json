@@ -1,0 +1,104 @@
+{
+  "revision": "8ae86d705f358016f36365b2933c430e1765e524",
+  "tree": "8f44f0871b91c873ddc053e0771fb76196d02a89",
+  "environment": "Production client and authoritative server on loopback. Real Chrome projector and four separate touch-enabled Chromium browser contexts; no physical smartphones, no device performance claim. Native QR screenshot decoded using libzbar.",
+  "browser": "158.0.8127.0",
+  "status": "passed",
+  "testWallDurationMs": 118530,
+  "runnerMs": 119785.31300000001,
+  "started": "2026-12-22T15:37:11.710Z",
+  "projector-pixel-check": {
+    "size": [
+      406,
+      228
+    ],
+    "regions": [
+      {
+        "bounds": [
+          0.38,
+          0.24,
+          0.65,
+          0.45
+        ],
+        "lumaBits": 6.141,
+        "rgbStd": [
+          30.19,
+          21.63,
+          28.22
+        ]
+      },
+      {
+        "bounds": [
+          0.36,
+          0.53,
+          0.61,
+          0.75
+        ],
+        "lumaBits": 5.763,
+        "rgbStd": [
+          20.96,
+          19.04,
+          20.14
+        ]
+      }
+    ]
+  },
+  "live-host-window": {
+    "atStart": 34383,
+    "atEnd": 65533,
+    "drawingBuffer": [
+      406,
+      228
+    ],
+    "clock": "wall time; four separate touch browsers"
+  },
+  "round": {
+    "joinPath": "http://127.0.0.1:3147/join/45ST7G",
+    "snapshots": 1048,
+    "controllerNativePackets": 1048,
+    "roundElapsedMs": 103333,
+    "scores": {
+      "blue": 3162,
+      "red": 3162,
+      "yellow": 3162,
+      "green": 3162
+    },
+    "rejoinedSamePlayer": true,
+    "decodedProjectorQR": true,
+    "mapVenueMarkers": 4,
+    "mapOwnMarkerVerifiedOnAllPhones": true,
+    "mapWorstAnchorErrorSvgPx": 1.7980716672340098,
+    "mapMatchingAuthoritativeMs": 24800,
+    "reconnectVerifiedOn": "returned-controller",
+    "touchSteeringAndNitro": true,
+    "boostObservedFromAllFourPhones": true,
+    "fourProjectedTeamMarkers": true,
+    "fourProjectedAfterStartMs": 7109.199999999953,
+    "cars": [
+      {
+        "team": "blue",
+        "distance": 3162,
+        "lap": 3,
+        "status": "finished"
+      },
+      {
+        "team": "red",
+        "distance": 3162,
+        "lap": 3,
+        "status": "finished"
+      },
+      {
+        "team": "yellow",
+        "distance": 3162,
+        "lap": 3,
+        "status": "finished"
+      },
+      {
+        "team": "green",
+        "distance": 3162,
+        "lap": 3,
+        "status": "finished"
+      }
+    ]
+  }
+}
