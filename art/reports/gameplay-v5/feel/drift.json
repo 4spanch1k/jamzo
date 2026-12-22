@@ -1,0 +1,68 @@
+{
+  "mode": "QA rolling start at 322 m with one standard left steer and 10 normal authority ticks; then actual solo clock, production renderer and original VP8 wall-clock capture. No hardware FPS claim.",
+  "browser": "158.0.8127.0",
+  "softwareRequested": true,
+  "buffer": [
+    214,
+    120
+  ],
+  "decoded": 6,
+  "rows": [
+    {
+      "t": 0.0305,
+      "sim": 0.16666666666666666,
+      "s": 325.85229166666664,
+      "active": true,
+      "reward": 0,
+      "slip": -0.05416318951120355,
+      "rack": -0.1511020465544914
+    },
+    {
+      "t": 1.5917999999998138,
+      "sim": 1.204999999999906,
+      "s": 352.1930304387776,
+      "active": true,
+      "reward": 0,
+      "slip": 0.09625862252080723,
+      "rack": 0.06783182096823182
+    },
+    {
+      "t": 3.403799999999814,
+      "sim": 1.2216999999999065,
+      "s": 352.59307355167357,
+      "active": true,
+      "reward": 0,
+      "slip": 0.09678595909674668,
+      "rack": 0.06839127096823185
+    },
+    {
+      "t": 6.170899999999907,
+      "sim": 3.421499999999898,
+      "s": 414.71914272451954,
+      "active": false,
+      "reward": 1,
+      "slip": 0.027200985613466323,
+      "rack": 0
+    },
+    {
+      "t": 6.2716000000000935,
+      "sim": 4.421499999999895,
+      "s": 446.4842121689643,
+      "active": false,
+      "reward": 1,
+      "slip": -4.086303117226979e-7,
+      "rack": 0
+    },
+    {
+      "t": 6.607199999999721,
+      "sim": 6.371499999999888,
+      "s": 504.9842121689643,
+      "active": false,
+      "reward": 1,
+      "slip": -1.4131419152985495e-16,
+      "rack": 0
+    }
+  ],
+  "posterStation": 352.59307355167357,
+  "errors": []
+}

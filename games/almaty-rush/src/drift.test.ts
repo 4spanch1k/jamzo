@@ -1,3 +1,4 @@
+import { almatyRush } from "./room-game";
 import { describe, expect, it } from "vitest";
 import { advanceDrift, driftBonusSeconds, driftCorners } from "./drift";
 import { startRace, tickFleet, steer, lapLength } from "./race";
@@ -74,4 +75,33 @@ describe("controlled drift", () => {
 		expect(r.turbo).toBeCloseTo(0.43 + driftBonusSeconds);
 		expect(r.drift?.rewards).toBe(1);
 	});
+});
+
+it("the existing one-tap room input triggers a server-only reward, never a client-claimed boost", () => {
+	for (const enabled of [false, true]) {
+		const room = almatyRush.create(
+			[{ id: "driver", team: "blue" }],
+			0,
+			enabled,
+		);
+		let steered = false,
+			active = false,
+			rewards = 0;
+		for (let now = 0; now <= 15000; now += 40) {
+			room.tick(now);
+			const car = room.view().state.cars[0];
+			if (!steered && car.distance >= 66) {
+				expect(room.input("driver", { type: "steer", direction: 1 }, now)).toBe(
+					null,
+				);
+				steered = true;
+			}
+			active ||= !!car.drifting;
+			rewards = car.driftRewards ?? 0;
+			if (car.distance >= 126) break;
+		}
+		expect(steered).toBe(true);
+		expect(active).toBe(enabled);
+		expect(rewards).toBe(enabled ? 1 : 0);
+	}
 });

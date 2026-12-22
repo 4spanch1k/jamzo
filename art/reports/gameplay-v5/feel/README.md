@@ -11,3 +11,17 @@
 **Validation:** 45/45 Almaty game tests on the isolated branch; six frontend audio/feedback tests; TS and lint passed (baseline warnings remain), release client and server built. `CHROMIUM=/your/Chromium OUT=test-results/rush-sound.json node apps/web/bench/almaty-sound-check.mjs` renders the production mixer in Chromium OfflineAudioContext. Four measured fundamentals at the same 30 m/s were 157/235/313/196 Hz, all four below 0.20 peak amplitude in that run, no clipping. This verifies output, not listening quality on venue speakers. Evidence: [raw audio measurements](./browser-audio.json).
 
 **Remote recovery:** base b50043aa2fdedefe8dec65068d5b13caf2169385; deterministic drift/room snapshot checkpoint [f8ee97f](https://github.com/4spanch1k/jamzo/commit/f8ee97fef6a0dae39ef28be4fede2f2395ccc680), branch `feature/almaty-v5-feel`. Main and develop untouched.
+
+## Live capture and independent checks
+
+[Rolling-start video, VP8](./drift.webm) · [actual frame at 352.59 m](./drift.jpg) · [per-frame telemetry](./drift.json) · [unstaged normal-start steering and reward log](./solo-full-race-telemetry.json).
+
+The QA build alone stages 322 m, 27 m/s, one normal left command and ten regular simulation ticks. All four cars, the racing clock and the rendered scene subsequently run normally. The visible QA strip identifies station, drift and exit count. Chromium WebCodecs encoded each real rendered surface with its wall timestamp; FFprobe decoded the same six frames that the renderer submitted, spanning 6.577 s. No interpolated frames, fixed-camera reconstruction or claimed Mac FPS. Under SwiftShader the internal buffer ended at **214×120**, and the largest capture interval was **2.77 s**. Useful for inspecting the behaviour, not for judging fluidity or final graphics. A separate unstaged run from the actual grid received real keyboard events, visibly entered drift in HUD telemetry at 990 m, and recorded one clean exit by 1074 m. Its passive screencast did not cover that event and is deliberately excluded.
+
+Matched isolated inputs at 319 m/30 m/s: enabled sustained slide **2.45 s**. In the 335–350 m measurement band, peak slip **3.56° → 5.89°**, countersteer **6.69° → 10.09°**. Clean exit on the 411.12 m tick gave exactly **+0.32 s**, no inventory change. By 426 m slip was back to **0.089°**. All **46** Almaty model tests passed, including a separate A/B test that drives the real room through ordinary phone steer votes and reads authoritative snapshots. QA did not use a physical phone, real GPU or speakers.
+
+Reproduce the practice record locally (requires current Chromium with WebCodecs, FFmpeg and FFprobe):
+1. `pnpm install --frozen-lockfile && pnpm build`
+2. `pnpm --filter @partyverse/web exec vite build --config vite.drift-qa.config.ts`
+3. In one terminal: `PORT=3001 node apps/server/dist/index.js`. In another: `HOST_URL=http://127.0.0.1:3001 CHROMIUM=/path/to/chromium node apps/web/bench/almaty-practice-clip.mjs`. Use `SOFTWARE=1` only to reproduce software rendering.
+4. Run `pnpm build` again to restore normal production files. The normal build does not ship the checkpoint or capture hook.
