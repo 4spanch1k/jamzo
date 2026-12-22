@@ -133,3 +133,7 @@ actual renderer, drawing buffer and timing with each performance claim.
   short/long SwiftShader baseline and V2/I1 network and handling diagnostics.
 
 [Physics V3 release evidence](art/reports/physics-v3/README.md).
+
+## Contact proof recovery (V5 final runtime f0b36b2)
+
+The exact V5 production server authority and browser renderer were recovered from the portable archive (SHA256 1c3c5c0b85a57f35eaa5ff6e39d40be20007c2a1c192bcd1562fd743de4cdfe3). The isolated capture adapter and first visually verified nonblank four-car frame are in art/reports/almaty-v5/contact/visual. Controlled replay is not a live session or a frame-rate measurement. Main, develop and integration branches were not moved.
