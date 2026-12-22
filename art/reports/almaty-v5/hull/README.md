@@ -19,6 +19,8 @@ Under identical pack controls (green/yellow boost at +100 ms, four teams steer i
 
 **Correctness.** The real authority completed 1,000/1,000 settled lane changes (zero reversed initial displacements) plus two bit-for-bit identical 1,000-command four-driver replays; all cars completed 3,162 m, 99.181–103.183 s. Seam, nitro, rotated bumper, side, rail, pile-up, three-lap and room tests passed; `pnpm check`: 219/219 in 53 files, typecheck and both production builds passed (existing lint warnings). In the scripted solo traffic test a side hit at 2.200 s leaves −0.827 m/s of measured external slide toward the barrier when crossed at 2.867 s. The grip timer ends earlier, at 2.633 s. The new test forks the state *before* the side hit, removes rivals, and verifies that the same button presses clear this gate; the 0.005-m penetration bound was not loosened.
 
+**Across the circuit.** In a separate seeded probe, four model pairs each approach under nitro at 0, 142, 270, 377, 480, 562, 638, 934 and 1,053 m. All 36 rear impacts resolve; signed near-LOD clearance is +0.048 to +0.155 m, including both sides of the lap seam. These are independent fixed-tick sector fixtures, not a second network capture.
+
 **Cost.** On this shared Node 24 CPU, nine × 1,000 four-car worlds per fixture after two warmup batches: separated 1.34 → 1.85 µs/step, side 5.37 → 8.73, nitro rear 4.97 → 18.68, three-car pile 23.04 → 67.75. More axes cost CPU, especially under sustained compression. These are isolated server steps, not frame intervals or Mac GPU FPS.
 
 From the repo root after frozen dependency installation:

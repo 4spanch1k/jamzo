@@ -1,6 +1,11 @@
 // node --import tsx apps/web/evidence/v5-hull-fit.mts
 // Signed horizontal near-LOD convex-envelope clearance at the first post-solver
 // game snapshot that publishes each contact ID. Negative means penetration.
+import {
+	startRace,
+	tickFleet,
+	boost,
+} from "../../../games/almaty-rush/src/race.ts";
 import { readFile } from "node:fs/promises";
 import { Object3D, Vector3 } from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
@@ -85,7 +90,13 @@ const models = rushCoachwork.map((shape) =>
 );
 if (models.some((m) => m.length < 1000))
 	throw new Error("Missing near-LOD geometry");
-function outline(car: AlmatyCarView, slot: number) {
+function outline(
+	car: Pick<
+		AlmatyCarView,
+		"distance" | "x" | "sideSpeed" | "bodyYaw" | "speed"
+	>,
+	slot: number,
+) {
 	const root = new Object3D(),
 		tangent = new Vector3();
 	sampleCircuit(car.distance, car.x * laneWidth, root.position, tangent);
@@ -94,7 +105,7 @@ function outline(car: AlmatyCarView, slot: number) {
 		Math.atan2(-tangent.x, -tangent.z),
 		0,
 	);
-	root.rotateY(chassisSteering(car));
+	root.rotateY(chassisSteering({ ...car, velocity: car.speed }));
 	root.updateMatrix();
 	return hull(
 		models[slot].map((v) => {
@@ -151,4 +162,36 @@ for (const mode of ["side", "rear", "pack"]) {
 		});
 	}
 }
-console.log(JSON.stringify(result, null, 2));
+const sectors = [];
+// Separate from the stock round above: seeded contacts probe seam and grade
+// transforms; they are not additional real multiplayer events.
+for (const station of [0, 142, 270, 377, 480, 562, 638, 934, 1053])
+	for (const [i, j] of [
+		[0, 1],
+		[1, 3],
+		[2, 0],
+		[3, 2],
+	]) {
+		const car = (dz: number, velocity: number, slot: number) =>
+			Object.assign(startRace(), {
+				distance: station + dz,
+				velocity,
+				x: 0,
+				lane: 0,
+				rivals: [],
+				contactSlot: slot,
+			});
+		const a = car(-3.9, 36, i),
+			b = car(0.7, 22, j);
+		boost(a);
+		for (let f = 0; f < 20 && !a.lastContact; f++) tickFleet([a, b]);
+		if (a.lastContact?.kind !== "rear") throw new Error("Missed sector probe");
+		const gap = clearance(
+			outline({ ...a, speed: a.velocity }, i),
+			outline({ ...b, speed: b.velocity }, j),
+		);
+		sectors.push({ station, pair: [i, j], envelopeGapM: +gap.toFixed(3) });
+	}
+console.log(
+	JSON.stringify({ stock: result, seededSectorContacts: sectors }, null, 2),
+);
