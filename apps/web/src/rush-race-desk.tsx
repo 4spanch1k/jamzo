@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
+import type { RushContact } from "../../../games/almaty-rush/src/contact";
 import type { Language } from "./locale";
 import { gearbox } from "./rush-driving-feedback";
 
@@ -93,18 +94,6 @@ export type TimingCar = {
 	distance: number;
 	finishTime: number | null;
 	turbo?: number;
-};
-export type HudContact = {
-	id: string;
-	x: number;
-	distance: number;
-	normalX: number;
-	normalZ: number;
-	strength: number;
-	nitro: boolean;
-	kind: "side" | "rear" | "rail";
-	seconds: number;
-	otherSlot: number | null;
 };
 const shiftThresholds = Array.from({ length: 12 }, (_, i) =>
 	Math.round(((i + 0.4) * 7600) / 12),
@@ -288,7 +277,7 @@ export function RaceNotices({
 	laps: number;
 	position: number;
 	subject: number;
-	contact?: HudContact;
+	contact?: RushContact;
 	active: boolean;
 	countdown?: number | null;
 }) {

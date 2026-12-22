@@ -53,28 +53,27 @@ function paint(color: number, team: number) {
 		envMapIntensity: 1.0,
 		ior: 1.52,
 	});
-	{
-		// Automotive vinyl follows the actual body and roof surfaces. The dark glass is
-		// a separate batch, so the stripes break naturally instead of painting the window.
-		enamel.onBeforeCompile = (shader) => {
-			shader.uniforms.uRushLivery = { value: team };
-			shader.vertexShader = shader.vertexShader
-				.replace(
-					"#include <common>",
-					"#include <common>\nvarying vec3 vRushPaint;",
-				)
-				.replace(
-					"#include <begin_vertex>",
-					"#include <begin_vertex>\nvRushPaint = position;",
-				);
-			shader.fragmentShader = shader.fragmentShader
-				.replace(
-					"#include <common>",
-					"#include <common>\nvarying vec3 vRushPaint; uniform float uRushLivery;",
-				)
-				.replace(
-					"#include <color_fragment>",
-					`#include <color_fragment>
+	// Automotive vinyl follows the actual body and roof surfaces. The dark glass is
+	// a separate batch, so the stripes break naturally instead of painting the window.
+	enamel.onBeforeCompile = (shader) => {
+		shader.uniforms.uRushLivery = { value: team };
+		shader.vertexShader = shader.vertexShader
+			.replace(
+				"#include <common>",
+				"#include <common>\nvarying vec3 vRushPaint;",
+			)
+			.replace(
+				"#include <begin_vertex>",
+				"#include <begin_vertex>\nvRushPaint = position;",
+			);
+		shader.fragmentShader = shader.fragmentShader
+			.replace(
+				"#include <common>",
+				"#include <common>\nvarying vec3 vRushPaint; uniform float uRushLivery;",
+			)
+			.replace(
+				"#include <color_fragment>",
+				`#include <color_fragment>
           float band=abs(abs(vRushPaint.x)-.155), width=.056;
           float gate=smoothstep(.50,.52,vRushPaint.y);
           vec3 vinyl=vec3(.91,.93,.98);
@@ -95,18 +94,17 @@ function paint(color: number, team: number) {
           float aa=clamp(fwidth(band),.002,.045);
           float decal=(1.-smoothstep(width-aa,width+aa,band))*gate;
           diffuseColor.rgb=mix(diffuseColor.rgb,vinyl,decal);`,
-				)
-				.replace(
-					"#include <roughnessmap_fragment>",
-					"#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.35,decal);",
-				)
-				.replace(
-					"#include <metalnessmap_fragment>",
-					"#include <metalnessmap_fragment>\nmetalnessFactor=mix(metalnessFactor,.015,decal);",
-				);
-		};
-		enamel.customProgramCacheKey = () => "rush-v5-four-coachwork-liveries";
-	}
+			)
+			.replace(
+				"#include <roughnessmap_fragment>",
+				"#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.35,decal);",
+			)
+			.replace(
+				"#include <metalnessmap_fragment>",
+				"#include <metalnessmap_fragment>\nmetalnessFactor=mix(metalnessFactor,.015,decal);",
+			);
+	};
+	enamel.customProgramCacheKey = () => "rush-v5-four-coachwork-liveries";
 	return enamel;
 }
 
@@ -133,15 +131,16 @@ function selectPart(
 			)
 		);
 	}
-	if (wheel) return detail || /_(tire|rim_barrel)$/.test(name);
-	if (name.startsWith("rolled_exhaust_") || /^mirror_[lr]$/.test(name))
-		return detail;
+	if (wheel)
+		return !/_spoke/.test(name) && (detail || /_(tire|rim_barrel)$/.test(name));
+	if (name.startsWith("rolled_exhaust_")) return detail;
 	const prefix = `v5_${team}_`;
 	if (!name.startsWith(prefix)) return false;
 	const part = name.slice(prefix.length);
+	if (part.startsWith("forgedwheel")) return detail && !distant;
 	if (
 		distant &&
-		/^(?:shutline|seat|hood_gill|diffuser|wing_stay|tag)/.test(part)
+		/^(?:shutline|seat|hood_gill|diffuser|wing_stay|tag|engine_louver|engine_panel_line|dash|door_latch|mirror_glint|valance_centre|bumper_outboard)/.test(part)
 	)
 		return false;
 	return (
@@ -168,7 +167,9 @@ export function coupeBatches(
 		if (!(object instanceof T.Mesh) || Array.isArray(object.material)) return;
 		if (!selectPart(object.name, team, details, distant)) return;
 		const source = object.material.name;
-		const wheel = /^wheel_[fr][lr]_/.test(object.name);
+		const wheel = /^wheel_[fr][lr]_|^v5_(?:red|green|yellow)_forgedwheel/.test(
+			object.name,
+		);
 		const key = source;
 		let batch = parts.get(key);
 		if (!batch) {
@@ -221,6 +222,11 @@ export function coupeBatches(
 				const shoulder = T.MathUtils.smoothstep(Math.abs(x), 0.48, 0.72);
 				vertex.setX(i, x + Math.sign(x) * (0.072 + 0.145 * arch) * shoulder);
 			}
+		} else if (team !== "gt" && object.name.startsWith("rolled_exhaust_")) {
+			// The retained outlet bore is aligned to the existing jet origin, not extended past the shorter valance.
+			const pos = geometry.getAttribute("position");
+			for (let k = 0; k < pos.count; k++)
+				pos.setZ(k, 2.18 + (pos.getZ(k) - 2.18) * 0.57);
 		} else if (/^wheel_[fr][lr]_/.test(object.name)) {
 			// glTF's original left wheels are on positive X after the half turn.
 			// The original tires stand proud of its low front hood. Keep them
@@ -464,13 +470,16 @@ export function installRushCarModels(
 								material instanceof T.MeshStandardMaterial
 							) {
 								const glazing = material.clone();
+								if (shape !== "gt") glazing.color.setHex(0x172e3e);
 								glazing.onBeforeCompile = (shader) => {
 									shader.fragmentShader = shader.fragmentShader.replace(
 										"#include <opaque_fragment>",
-										`diffuseColor.a=mix(.45,.90,pow(1.-max(dot(normal,normalize(vViewPosition)),0.),2.7));
+										`diffuseColor.a=mix(${shape === "gt" ? ".45" : ".77"},.93,pow(1.-max(dot(normal,normalize(vViewPosition)),0.),2.7));
 #include <opaque_fragment>`,
 									);
 								};
+								glazing.customProgramCacheKey = () =>
+									shape === "gt" ? "gt-glazing" : "coached-glazing";
 								lampSpecular(glazing, inputs);
 								finish = glazing;
 								materials.add(glazing);

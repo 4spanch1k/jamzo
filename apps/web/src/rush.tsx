@@ -12,7 +12,7 @@ import {
 import { soloClock } from "../../../games/almaty-rush/src/solo-clock";
 import "./rush.css";
 import "./rush-race-desk.css";
-import { TimingTower, DashTelemetry, RaceNotices, RushPodium, type HudContact } from "./rush-race-desk";
+import { TimingTower, DashTelemetry, RaceNotices, RushPodium } from "./rush-race-desk";
 import { RushMinimap } from "./rush-minimap";
 import { almatyTeams } from "../../../games/almaty-rush/src/room-game";
 import { tyreScrub } from "./rush-driving-feedback";
@@ -112,8 +112,7 @@ const copy = {
 
 // Keep the same A/B switch on a replay as on the first start.
 function createSoloRace() {
- const factory: (driftEnabled?:boolean)=>ReturnType<typeof startRace> = startRace;
- return factory(new URLSearchParams(location.search).get("drift")!=="off");
+ return startRace(new URLSearchParams(location.search).get("drift")!=="off");
 }
 export function RushPage() {
 	const lang = new URLSearchParams(location.search).get("lang");
@@ -227,8 +226,8 @@ export function RushPage() {
 			return a.finishTime - b.finishTime || b.id - a.id;
 		return b.distance - a.distance || a.id - b.id;
 	});
-	const contact=(frame as {lastContact?:HudContact}).lastContact;
-	const drift=(frame as {drift?:{active:boolean;rewards:number}}).drift;
+	const contact=frame.lastContact;
+	const drift=frame.drift;
 	return (
 		<main className="rush-page" data-phase={phase} data-station={Math.floor(frame.distance)} data-drift={drift?.active?"active":undefined} data-drift-rewards={drift?.rewards??0}>
 			<div className="rush-scene">

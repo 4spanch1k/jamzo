@@ -1,0 +1,210 @@
+{
+  "mode": "Unstaged normal solo run from 0 m, real keyboard events; production HUD instrumented with only read-only data-station / drift fields. This is telemetry, not an accepted video. Passive compositor capture failed to cover the drift.",
+  "browser": "158.0.8127.0",
+  "gl": {
+    "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+    "drawingBuffer": [
+      640,
+      360
+    ]
+  },
+  "checks": [
+    {
+      "s": 0,
+      "active": false,
+      "rewards": 0,
+      "at": 15144.099999999627
+    },
+    {
+      "s": 0,
+      "input": "ArrowLeft",
+      "at": 15144.599999999627
+    },
+    {
+      "s": 1,
+      "active": false,
+      "rewards": 0,
+      "at": 15310.799999999814
+    },
+    {
+      "s": 4,
+      "active": false,
+      "rewards": 0,
+      "at": 15393.899999999907
+    },
+    {
+      "s": 6,
+      "active": false,
+      "rewards": 0,
+      "at": 15484.599999999627
+    },
+    {
+      "s": 82,
+      "active": false,
+      "rewards": 0,
+      "at": 18229.69999999972
+    },
+    {
+      "s": 82,
+      "input": "ArrowRight",
+      "at": 18230.19999999972
+    },
+    {
+      "s": 86,
+      "active": false,
+      "rewards": 0,
+      "at": 18231.799999999814
+    },
+    {
+      "s": 258,
+      "active": false,
+      "rewards": 0,
+      "at": 38896.09999999963
+    },
+    {
+      "s": 258,
+      "input": "ArrowRight",
+      "at": 38912.59999999963
+    },
+    {
+      "s": 258,
+      "input": "ArrowLeft",
+      "at": 38913.59999999963
+    },
+    {
+      "s": 701,
+      "active": false,
+      "rewards": 0,
+      "at": 38920.59999999963
+    },
+    {
+      "s": 701,
+      "input": "ArrowRight",
+      "at": 38920.69999999972
+    },
+    {
+      "s": 701,
+      "input": "ArrowLeft",
+      "at": 38920.799999999814
+    },
+    {
+      "s": 702,
+      "active": false,
+      "rewards": 0,
+      "at": 38924.89999999991
+    },
+    {
+      "s": 717,
+      "active": false,
+      "rewards": 0,
+      "at": 39404.89999999991
+    },
+    {
+      "s": 732,
+      "active": false,
+      "rewards": 0,
+      "at": 39955
+    },
+    {
+      "s": 743,
+      "active": false,
+      "rewards": 0,
+      "at": 40263.799999999814
+    },
+    {
+      "s": 759,
+      "active": false,
+      "rewards": 0,
+      "at": 40797.299999999814
+    },
+    {
+      "s": 781,
+      "active": false,
+      "rewards": 0,
+      "at": 43010.299999999814
+    },
+    {
+      "s": 822,
+      "active": false,
+      "rewards": 0,
+      "at": 43050.89999999991
+    },
+    {
+      "s": 842,
+      "active": false,
+      "rewards": 0,
+      "at": 43711.39999999991
+    },
+    {
+      "s": 861,
+      "active": false,
+      "rewards": 0,
+      "at": 44413.69999999972
+    },
+    {
+      "s": 919,
+      "active": false,
+      "rewards": 0,
+      "at": 46310.59999999963
+    },
+    {
+      "s": 919,
+      "input": "ArrowRight",
+      "at": 46310.799999999814
+    },
+    {
+      "s": 921,
+      "active": false,
+      "rewards": 0,
+      "at": 46329.89999999991
+    },
+    {
+      "s": 946,
+      "active": false,
+      "rewards": 0,
+      "at": 47194
+    },
+    {
+      "s": 946,
+      "input": "ArrowLeft",
+      "at": 47194.19999999972
+    },
+    {
+      "s": 947,
+      "active": false,
+      "rewards": 0,
+      "at": 47198.59999999963
+    },
+    {
+      "s": 990,
+      "active": true,
+      "rewards": 0,
+      "at": 48639.799999999814
+    },
+    {
+      "s": 1002,
+      "active": true,
+      "rewards": 0,
+      "at": 49031.09999999963
+    },
+    {
+      "s": 1074,
+      "active": false,
+      "rewards": 1,
+      "at": 51365.09999999963
+    },
+    {
+      "s": 1084,
+      "active": false,
+      "rewards": 1,
+      "at": 51705.299999999814
+    },
+    {
+      "s": 1088,
+      "active": false,
+      "rewards": 1,
+      "at": 51837.5
+    }
+  ],
+  "errors": []
+}

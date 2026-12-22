@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { GameSceneProps } from "../game-catalog";
-import { TimingTower, DashTelemetry, RaceNotices, RushPodium, type HudContact } from "../rush-race-desk";
+import { TimingTower, DashTelemetry, RaceNotices, RushPodium } from "../rush-race-desk";
 import { RaceCourse, RushMark } from "../rush-broadcast";
 import { chaseSlot, finishGrid } from "../rush-spectator";
 import { RushMinimap } from "../rush-minimap";
@@ -23,7 +23,7 @@ const label = {
 function driverView(car: AlmatyCarView) {
   return {
     distance: car.distance, x: car.x, lane: car.lane, velocity: car.speed,
-    ...("lastContact" in car ? {lastContact:car.lastContact}:{}),
+    lastContact: car.lastContact,
     turbo:car.turbo, hits:car.hits, impact:car.impact, impactSide:car.impactSide, lastBarrier:car.lastBarrier,
     pickupFlash:car.pickupFlash, collected:car.collected,
     sideSpeed: car.sideSpeed, bodyYaw: car.bodyYaw, yawRate: car.yawRate,
@@ -100,8 +100,8 @@ export default function AlmatyRushRoomScene({ room, language }: GameSceneProps) 
   const heard = slots[focusSlot];
   const heardPose = focusSlot === 0 ? visual : visual.rivals[focusSlot - 1];
   const timing=standings.map(car=>({id:teamIds.indexOf(car.team),distance:car.distance,finishTime:car.finishTime,turbo:car.turbo}));
-  const contact=(heard as {lastContact?:HudContact}|undefined)?.lastContact;
-  const countdown=(snapshot as {countdown?:number}).countdown??0;
+  const contact=heard?.lastContact;
+  const countdown=snapshot.countdown;
   return <section className="rush-room" data-finished={snapshot.complete||undefined} aria-label={t.round}>
     <div style={{ position: "relative", aspectRatio: "16 / 9", overflow: "hidden", borderRadius: 12 }}>
       <Circuit race={visual} failed={failed} onFailed={setFailed} unavailable={t.no3d} label={t.track}

@@ -64,15 +64,20 @@ for team,(zs,ws,hs,cabin) in styles.items():
         # Holes are in the body cross-section, not black paint in front of the tyres.
         dz=min(abs(z+1.4),abs(z-1.442));r=.38 if team=='red' else .385
         return max(.205,.311+sqrt(max(r*r-dz*dz,0))) if dz<=r else .205+.106*max(0,1-(dz-r)/.07)
+    def sweep(z,x):
+        # Bumper ends return into the quarters; a straight lenticular slab reads like a kit-car.
+        k=.155 if team=="red" else .12 if team=="green" else .088
+        t=max(0,min(1,(abs(z)-1.68)/.45))
+        return z-math.copysign(k*t*t*(abs(x)/.92)**3,z)
     rings=[]
-    for z in samples(zs[0],zs[-1],.065,zs+[-1.4,1.442]):
+    for z in samples(zs[0],zs[-1],.065,zs+[-1.4,1.442,zs[0]+.022,zs[-1]-.022]):
         w,h=W(z),H(z); lo=bottom(z)
         arch=math.exp(-((z+1.4)/.43)**2)+math.exp(-((z-1.442)/.48)**2)
         shoulder=max(h+.026+.070*arch,lo+.065)
         # Genuine deck crown, fender peaks, tyre openings, shoulder & sill creases.
         half=[(.55*w,.205),(.69*w,lo),(.96*w,lo),(.99*w,lo+.022),(w,shoulder-.035),
             (.987*w,shoulder),(.88*w,shoulder+.012),(.69*w,h+.014),(.43*w,h+.024)]
-        rings.append([(-x,y,z) for x,y in half]+[(0,h+.031,z)]+[(x,y,z) for x,y in reversed(half)])
+        rings.append([(-x,y,sweep(z,x)) for x,y in half]+[(0,h+.031,z)]+[(x,y,sweep(z,x)) for x,y in reversed(half)])
     loft('shell','Paint_Red',rings,True)
     # Stepped cabin, with glazing following the same curved cross-sections as the metal roof rails.
     cr=[]; cks=[k[0] for k in cabin];cprofile=lambda j,z:val(z,[(k[0],k[j]) for k in cabin])
@@ -103,9 +108,25 @@ for team,(zs,ws,hs,cabin) in styles.items():
         for p in o.data.polygons:
             center=p.center; outward=Vector((center.x*2, -center.y*.1, 1.65))
             if p.normal.dot(outward)<0:p.flip()
-    box('dash','BlackTrim',0,H(-.1)+.05,.02,1.24,.10,1.48,.045)
+    # Follow the canopy footprint with the parcel shelf and dashboard. This hides painted
+    # deck geometry through the actual windows rather than depending on a black window decal.
+    loft('cockpit_tub','BlackTrim',[
+        [(-w*.88,H(z)+.012,z),(-w*.95,H(z)+.052,z),(-w*.82,H(z)+.078,z),
+        (w*.82,H(z)+.078,z),(w*.95,H(z)+.052,z),(w*.88,H(z)+.012,z)]
+        for z in samples(cks[0]+.07,cks[-1]-.07,.13) for w in [cprofile(2,z)]],True)
+    box('dash','BlackTrim',0,H(-.3)+.084,-.43,1.20,.09,.29,.032)
     for s in [-1,1]:
-        box('seat','BlackTrim',s*.31,H(.0)+.235,.19,.26,.26,.18,.06)
+        # Reclined sports bucket: broad shoulders, narrow curved head restraint.
+        loft('seat','BlackTrim',[[(s*.31+rx*cos(j*pi/7),y,z+rz*sin(j*pi/7)) for j in range(14)]
+             for y,z,rx,rz in [(H(0)+.08,.115,.177,.075),(H(0)+.18,.145,.163,.061),
+             (H(0)+.235,.18,.103,.058),(H(0)+.28,.193,.097,.047),(H(0)+.293,.195,.071,.034)]],True)
+        mz=-.61 if team=='yellow' else -.77
+        # Door-mounted short mirror arm, teardrop housing and rear silver face.
+        line('mirror_foot','BlackTrim',[(s*(W(mz)-.04),H(mz)+.025,mz),(s*(W(mz)+.065),H(mz)+.102,mz-.045)],.024)
+        loft('mirror_housing','Paint_Red',[[(s*(W(mz)+.092)+rx*cos(j*pi/6),H(mz)+.105+ry*sin(j*pi/6),mz+off)
+             for j in range(12)] for off,rx,ry in [(-.15,.024,.021),(-.11,.084,.043),(-.02,.095,.047),(.03,.072,.039)]],True)
+        box('mirror_glint','RimDark',s*(W(mz)+.092),H(mz)+.105,mz+.033,.109,.048,.012,.007)
+        line('door_latch','RimDark',[(s*(W(.47)+.008),H(.47)-.054,.44),(s*(W(.53)+.01),H(.52)-.054,.56)],.015)
         # Recessed door cutline and rocker run, separate side inlet scoop on the supercar.
         line('sill','BlackTrim',[(s*.88,.258,-.91),(s*.895,.24,0),(s*.895,.285,.95)],.032)
         line('shutline','BlackTrim',[(s*(W(z)+.002),y,z) for z,y in [(-.74,H(-.74)-.006),(-.67,.44),(-.52,.33),(.46,.34),(.65,.47),(.58,H(.58))]],.007,5)
@@ -126,10 +147,22 @@ for team,(zs,ws,hs,cabin) in styles.items():
             if team=='red':line('inner_drl','Headlight',[(s*.60,y-.035,z),(s*.70,y-.018,z+.009),(s*.77,y+.025,z+.048)],.01)
     if team=='red':
         for s in [-1,1]:
-            line('flying_buttress','Paint_Red',[(s*.535,1.075,.55),(s*.61,1.044,.81),(s*.70,.956,1.24),(s*.78,.844,1.59)],.059)
+            loft('flying_buttress','Paint_Red',[[(s*x-.036,y-.041,z),(s*x-.049,y+.014,z),
+                (s*x-.013,y+.039,z),(s*x+.048,y+.031,z),(s*x+.047,y-.064,z)]
+                for x,y,z in [(.53,1.073,.52),(.61,1.039,.83),(.705,.952,1.24),(.758,.86,1.52),(.776,.828,1.62)]],True)
         # Vented engine deck louvers independent of the tinted cabin.
-        for i in range(8):
-            z=.98+i*.085;box('engine_louver','BlackTrim',0,H(z)+.046,z,.72-.13*i/7,.036,.044,.012)
+        # Wide, tapered engine-cover aperture with a painted central spine. Dark inset
+        # stays below the ovoid fan outlines; successive slats sit above rather than float.
+        loft('engine_lid_rebate','BlackTrim',[[(x,y,z) for x,y in [(-w,H(z)+.028),(-w,H(z)+.044),(w,H(z)+.044),(w,H(z)+.028)]]
+              for z,w in [(.85,.26),(.90,.38),(1.08,.49),(1.56,.55),(1.79,.47),(1.86,.34)]],True)
+        for i in range(10):
+            z=.97+i*.088
+            for s in [-1,1]:
+                w=.34+.074*sin(i*pi/10)
+                box('engine_louver','RimDark',s*(w*.5+.064),H(z)+.061,z,w,.022,.043,.008)
+        for s in [-1,1]:
+            line('engine_panel_line','BlackTrim',[(s*x,H(z)+.033,z) for x,z in [(.52,1.0),(.60,1.39),(.62,1.76),(.56,1.93),(.34,2.02),(.02,2.02)]],.008,5)
+
     if team=='yellow':
         box('ducktail','Paint_Red',0,.86,1.972,1.62,.105,.28,.04)
         box('hood_scoop','Paint_Red',0,.868,-1.32,.46,.105,.73,.045)
@@ -143,19 +176,51 @@ for team,(zs,ws,hs,cabin) in styles.items():
             for i in range(4):
                 z=-1.31+i*.098;box('hood_gill','BlackTrim',s*.48,H(z)+.040,z,.24,.022,.038,.009)
     rear=zs[-1]+.015; yc=H(rear)-.096
-    box('tail_mask','BlackTrim',0,yc,rear,ws[-1]*1.85,.17,.055,.034)
-    box('tag','RimDark',0,yc-.016,rear+.033,.275,.075,.012,.006)
+    def tail(x):
+        return sweep(rear,x)+.018
+    # Black glass lens forms a flush curved recess instead of a flat rectangular sticker.
+    width=ws[-1]*.96
+    loft('tail_mask','BlackTrim',[[(x,yc-.074,tail(x)-.035),(x,yc-.078,tail(x)+.006),
+        (x,yc-.064,tail(x)+.014),(x,yc+.070,tail(x)+.014),(x,yc+.082,tail(x)+.003),
+        (x,yc+.079,tail(x)-.035)] for x in samples(-width,width,.10)],True)
+    # Bumper crease / lower inset runs under the lamps, turning around the rear haunch.
+    loft('valance_rake','Paint_Red',[[(x,.389,tail(x)-.060),(x,.391,tail(x)+.010),
+        (x,.414,tail(x)+.029),(x,.444,tail(x)+.011),(x,.454,tail(x)-.063)] for x in samples(-width,width,.11)],True)
+    box('tag','RimDark',0,yc-.016,tail(0)+.017,.275,.075,.012,.006)
     for s in [-1,1]:
         if team=='green':
             for x,rad in [(.40,.064),(.642,.084)]:
-                line('double_halo','TailOptic',[(s*(x+rad*cos(j*pi/12)),yc+rad*sin(j*pi/12),rear+.036) for j in range(25)],.012)
+                line('double_halo','TailOptic',[(s*(x+rad*cos(j*pi/12)),yc+rad*sin(j*pi/12),tail(x+rad*cos(j*pi/12))+.021) for j in range(25)],.012)
         elif team=='yellow':
             for i in range(3):
-                x=.37+i*.136;line('triple_slash','TailOptic',[(s*x,yc-.040,rear+.036),(s*(x+.036),yc+.046,rear+.037)],.023)
+                x=.37+i*.136;line('triple_slash','TailOptic',[(s*x,yc-.040,tail(x)+.023),(s*(x+.036),yc+.046,tail(x+.036)+.023)],.023)
         else:
-            line('arrow_tail','TailOptic',[(s*.15,yc+.030,rear+.037),(s*.56,yc+.039,rear+.037),(s*.73,yc+.059,rear+.035),(s*.65,yc-.03,rear+.037),(s*.52,yc-.04,rear+.037)],.015)
+            line('arrow_tail','TailOptic',[(s*x,yc+y,tail(x)+.023) for x,y in [(.15,.030),(.56,.039),(.73,.059),(.65,-.03),(.52,-.04)]],.015)
+    # Per-team forged wheel faces, already in the unsprung hub frame, not attached to the body.
+    # Paired swept spokes (red), deep-dish broad blades (yellow), split-six gunmetal (green).
+    for signx in [-1,1]:
+        for axle in [-1.4,1.442]:
+            n=7 if team=="red" else 5 if team=="yellow" else 6
+            for blade in range(n):
+                base=blade*2*pi/n
+                for split in ([-1,1] if team!="yellow" else [0]):
+                    stations=[(.050,.0,.021),(.105,.043,.025),(.153,.124+split*.096,.016),(.194,.183+split*.155,.012)]
+                    if team=="yellow":stations=[(.052,.0,.037),(.120,-.04,.040),(.173,-.15,.035),(.199,-.18,.048)]
+                    ring=[]
+                    for radius,bend,sw in stations:
+                        angle=base+bend; rr=[]
+                        for rimx,edge in [(-.011,-1),(.011,-1),(.011,1),(-.011,1)]:
+                            a=angle+edge*sw/(2*radius)
+                            rr.append((signx*(.913+.015*(radius/.2)+rimx),.3108+radius*cos(a),axle+radius*sin(a)))
+                        ring.append(rr)
+                    loft('forgedwheel','Chrome' if team=='yellow' else 'RimDark',ring,True)
     # Shadowed undertray with slots: retained donor twin exhausts align with gameplay VFX.
     box('undertray','BlackTrim',0,.27,1.98,1.51,.13,.43,.035)
+    for side in [-1,1]:
+        loft('bumper_outboard','BlackTrim',[[(side*x0,.272,z),(side*x0,.340,z),(side*(x0+.034),.393,z),
+             (side*x1,.408,z),(side*(x1+.012),.322,z),(side*(x1-.025),.271,z)] for z,x0,x1 in [
+             (1.91,.465,.782),(2.10,.46,.764),(tail(.61)-.002,.463,.747)]],True)
+    box('valance_centre','BlackTrim',0,.331,2.135,.535,.125,.215,.032)
     for x in [-.65,-.20,0,.20,.65]:box('diffuser','RimDark',x,.251,2.081,.026,.137,.36,.009)
 bpy.ops.export_scene.gltf(filepath=sys.argv[-1],export_format='GLB',export_yup=True,export_apply=True,
 export_copyright='JAMZO original fictional vehicles: red mid-engine, yellow muscle, green tuner. No OEM marks.')
