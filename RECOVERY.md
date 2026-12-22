@@ -149,3 +149,12 @@ Baseline: `b50043aa2fdedefe8dec65068d5b13caf2169385` includes Steering V4 `d29bf
 | Independent QA | feature/almaty-v5-qa | baseline checks |
 
 Preserve the existing 1054 m layout, three laps, mobile controls and race authority. Checkpoint after each completed integration; only verified commits are integrated. V5 acceptance not yet performed; hardware FPS unknown.
+
+### Integration iteration 1 (work in progress)
+
+- Authoritative start, 3-second held grid and 120-second racing timer: `4cfc6b9ceb7c8805431ba1ca5588eeca310f0ccd` (198 tests).
+- Drift + initial replay/1440p: `d81ff84a4260e1d9dd2080ceb401b9e8626e39c3` (201 tests).
+- VFX: `cdea30172b02fef2292fd6dff8a2ef3543babe34` (203 tests).
+- SAT contact physics merged with drift: `e8acf274579d54729f6049ce0c78f03f2418daa1` (208 tests).
+- Four vehicle models and distinct audio: `9573423f8257b3c1db58cf3e09c22c8c4d3d016a` (211 tests, client/server built). Vehicles/HUD/contact polish and browser verification remain unfinished; this is NOT final acceptance.
+- Baseline independent 197 tests and 1000/1000 lane commands: `900e33d3b4b8d49e9f429002c8502df562f8bdaa` in QA branch. The software benchmark is not hardware FPS.
