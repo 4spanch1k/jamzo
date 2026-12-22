@@ -337,13 +337,13 @@ export function RushPage() {
 								{t.finish}
 							</h2>
 						)}
-						<p>{t.help}</p>
+						{phase==="ready" && <p>{t.help}</p>}
 						<button type="button" disabled={graphicsFailed} onClick={start}>
 							{phase === "ready" ? t.start : t.again}
 						</button>
 					</div>
 				)}
-				<p className="rush-help">{t.keys}</p>
+				{phase==="ready" && <p className="rush-help">{t.keys}</p>}
 			</div>
 		</main>
 	);

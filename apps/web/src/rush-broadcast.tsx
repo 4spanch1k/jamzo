@@ -29,7 +29,7 @@ export function RaceCourse({
 }) {
 	const ratio = Math.max(0, Math.min(1, distance / finish));
 	return (
-		<div className="ar-course" aria-label={label}>
+		<div className="ar-course">
 			<div className="ar-course-meta">
 				<span>{label}</span>
 				<b>{Math.floor(ratio * 100)}%</b>
@@ -40,8 +40,8 @@ export function RaceCourse({
 					max={finish}
 					value={Math.max(0, distance)}
 				/>
-				{Array.from({ length: lapCount - 1 }, (_, i) => (
-					<i key={i} style={{ left: `${(100 * (i + 1)) / lapCount}%` }} />
+				{Array.from({ length: lapCount - 1 }, (_, i) => i + 1).map((lap) => (
+					<i key={lap} style={{ left: `${(100 * lap) / lapCount}%` }} />
 				))}
 			</div>
 		</div>

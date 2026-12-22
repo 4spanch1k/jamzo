@@ -57,7 +57,7 @@
 }
 .rush-timing {
 	--row: clamp(22px, 2.26vw, 38px);
-	font-size: clamp(10px, 0.86vw, 16px);
+	font-size: clamp(12px, 1.12vw, 19px);
 	color: var(--ar-ivory);
 	background: var(--ar-surface);
 	border-left: 2px solid var(--ar-ivory);
@@ -150,7 +150,7 @@
 }
 .rush-room .rush-timing {
 	--row: clamp(12px, 2.4cqi, 37px);
-	font-size: clamp(6px, 1.18cqi, 18px);
+	font-size: clamp(7px, 1.45cqi, 21px);
 }
 .ar-course {
 	position: absolute;
@@ -198,7 +198,7 @@
 }
 .rush-room .ar-course {
 	top: 2cqi;
-	font-size: clamp(6px, 1.12cqi, 17px);
+	font-size: clamp(8px, 1.34cqi, 19px);
 }
 .rush-stage,
 .rush-field {
@@ -215,7 +215,7 @@
 }
 .rush-page .rush-metrics,
 .rush-room .rush-metrics {
-	--dial: clamp(12px, 0.96vw, 18px);
+	--dial: clamp(14px, 1.15vw, 20px);
 	display: grid;
 	grid-template-columns: 1fr;
 	gap: 0.42em;
@@ -323,7 +323,7 @@
 	bottom: 2cqi;
 }
 .rush-room .rush-metrics {
-	--dial: clamp(6px, 1.12cqi, 17px);
+	--dial: clamp(8px, 1.34cqi, 19px);
 }
 .rush-start-signal,
 .rush-race-notice {

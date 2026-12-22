@@ -11,7 +11,7 @@ const copy = {
 		order: "Race order",
 		m: "m",
 		s: "s",
-		pos: "Position",
+
 		speed: "Speed",
 		km: "km/h",
 		gear: "Gear",
@@ -26,9 +26,9 @@ const copy = {
 		rear: "Rear contact",
 		rail: "Barrier contact",
 		finish: "Classification",
-		lap: "Lap",
+
 		active: "Nitro active",
-		live: "Live",
+
 		teams: ["Blue", "Red", "Yellow", "Green"],
 	},
 	ru: {
@@ -39,7 +39,7 @@ const copy = {
 		order: "Позиции",
 		m: "м",
 		s: "с",
-		pos: "Позиция",
+
 		speed: "Скорость",
 		km: "км/ч",
 		gear: "Передача",
@@ -54,9 +54,9 @@ const copy = {
 		rear: "Удар сзади",
 		rail: "Отбойник",
 		finish: "Итоги заезда",
-		lap: "Круг",
+
 		active: "Нитро активно",
-		live: "Эфир",
+
 		teams: ["Синие", "Красные", "Жёлтые", "Зелёные"],
 	},
 	kk: {
@@ -67,7 +67,7 @@ const copy = {
 		order: "Жарыс реті",
 		m: "м",
 		s: "с",
-		pos: "Орын",
+
 		speed: "Жылдамдық",
 		km: "км/сағ",
 		gear: "Беріліс",
@@ -82,9 +82,9 @@ const copy = {
 		rear: "Арттан соғылу",
 		rail: "Қоршау",
 		finish: "Жарыс нәтижесі",
-		lap: "Айналым",
+
 		active: "Нитро қосулы",
-		live: "Эфир",
+
 		teams: ["Көктер", "Қызылдар", "Сарылар", "Жасылдар"],
 	},
 };
@@ -106,6 +106,9 @@ export type HudContact = {
 	seconds: number;
 	otherSlot: number | null;
 };
+const shiftThresholds = Array.from({ length: 12 }, (_, i) =>
+	Math.round(((i + 0.4) * 7600) / 12),
+);
 const paint = ["#65ceff", "#ff675e", "#ffcd4b", "#87dc69"];
 export function gapLabel(leader: TimingCar, car: TimingCar, lang: Language) {
 	const t = copy[lang];
@@ -164,7 +167,11 @@ export function TimingTower({
 								<span className="rush-you">{venue ? t.watch : t.you}</span>
 							)}
 							{(car.turbo ?? 0) > 0 && (
-								<i className="rush-nitro-stamp" aria-label={t.active}>
+								<i
+									className="rush-nitro-stamp"
+									role="img"
+									aria-label={t.active}
+								>
 									N₂O
 								</i>
 							)}
@@ -213,19 +220,19 @@ export function DashTelemetry({
 			data-boosting={turbo > 0 || undefined}
 			style={{ "--driver": paint[subject] } as CSSProperties}
 		>
-			<div
-				className="rush-shift"
-				role="meter"
+			<meter
+				className="rush-sr-only"
 				aria-label={t.rpm}
-				aria-valuemin={0}
-				aria-valuemax={7600}
-				aria-valuenow={rpm}
-			>
-				{Array.from({ length: 12 }, (_, i) => (
+				min={0}
+				max={7600}
+				value={rpm}
+			/>
+			<div className="rush-shift" aria-hidden="true">
+				{shiftThresholds.map((limit) => (
 					<i
-						key={i}
-						data-lit={rpm > ((i + 0.4) * 7600) / 12 || undefined}
-						data-red={i >= 10 || undefined}
+						key={limit}
+						data-lit={rpm > limit || undefined}
+						data-red={limit >= 6500 || undefined}
 					/>
 				))}
 			</div>

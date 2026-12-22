@@ -106,6 +106,7 @@ try {
 	await page
 		.getByRole("button", { name: "Start race", exact: true })
 		.dispatchEvent("click");
+	if(await page.locator(".rush-page").getAttribute("data-phase")==="countdown") await page.clock.fastForward(3010);
 	await page.evaluate(() => document.activeElement?.blur?.());
 	let ms = 0;
 	const advance = async (t) => {
