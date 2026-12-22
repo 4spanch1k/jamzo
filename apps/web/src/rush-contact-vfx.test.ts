@@ -115,3 +115,49 @@ it("detaches light smoke from the axle, bounds all four trails and respects redu
 		load.mockRestore();
 	}
 });
+
+it("leaves team-coloured exhaust in world space and never exceeds its budget or emits when unpowered", () => {
+	const load=vi.spyOn(T.TextureLoader.prototype,"load").mockReturnValue(new T.Texture());
+	try {
+		const scene = new T.Scene(), axle = new T.Object3D(), cam = new T.PerspectiveCamera();
+		const fx = createContactVfx(scene, () => {}, () => {});
+		const mesh = scene.getObjectByName("rush-contact-bursts") as T.InstancedMesh;
+		fx.begin(); fx.exhaust(0, 0, false, axle, cam, false); fx.end();
+		expect(mesh.count).toBe(0);
+		for(let k=0;k<8;k++){
+			fx.begin(); for(let i=0;i<4;i++) fx.exhaust(i,k*.05,true,axle,cam,false); fx.end();
+		}
+		expect(mesh.count).toBe(24);
+		const tint = new T.Color(), hues = new Set<number>();
+		for(let i=0;i<mesh.count;i++){mesh.getColorAt(i,tint);hues.add(tint.getHex());}
+		expect(hues.size).toBe(4);
+		axle.position.z=-120;
+		fx.begin(); fx.exhaust(0,.36,false,axle,cam,false); fx.end();
+		for(let i=0;i<mesh.count;i++){const m=new T.Matrix4();mesh.getMatrixAt(i,m);expect(m.elements[14]).toBeGreaterThan(2);}
+		fx.begin(); fx.exhaust(0,.7,false,axle,cam,false); fx.end(); expect(mesh.count).toBe(0);
+		fx.begin(); fx.exhaust(0,.8,true,axle,cam,true); fx.end(); expect(mesh.count).toBe(0);
+		fx.dispose();
+	} finally {load.mockRestore();}
+});
+
+it("anchors a shared authoritative side, rear or rail hit once, drops expired events and bounds fragments",()=>{
+	const load=vi.spyOn(T.TextureLoader.prototype,"load").mockReturnValue(new T.Texture());
+	try{
+		const scene=new T.Scene(), cam=new T.PerspectiveCamera();
+		const fx=createContactVfx(scene,()=>{},(o,m,x,y)=>{o.position.set(x,y,-m);o.quaternion.identity();});
+		const mesh=scene.getObjectByName("rush-contact-bursts") as T.InstancedMesh;
+		const chips=scene.getObjectByName("rush-barrier-fragments") as T.InstancedMesh;
+		const m=new T.Matrix4();
+		for(const kind of ["side","rear","rail"]){
+			const event={id:"impact/5",kind,seconds:2,distance:51,x:.5,normalX:1,normalZ:0,strength:.8,nitro:false};
+			fx.begin(); fx.vehicle({},2.1,cam,false); fx.end(); expect(mesh.count).toBe(0);
+			fx.begin();fx.vehicle({lastContact:event},2.1,cam,false);
+			fx.vehicle({lastContact:{...event,normalX:-1}},2.1,cam,false);fx.end();
+			expect(mesh.count).toBe(8); expect(chips.count).toBe(2);
+			mesh.getMatrixAt(0,m);expect(m.elements[12]).toBeGreaterThan(2.15);expect(Math.abs(m.elements[14]+51)).toBeLessThan(.4);
+			fx.begin();fx.vehicle({lastContact:event},2.8,cam,false);fx.end();expect(mesh.count).toBe(0);expect(chips.count).toBe(0);
+			fx.begin();fx.vehicle({lastContact:event},2.1,cam,true);fx.end();expect(mesh.count).toBe(1);expect(chips.count).toBe(0);
+		}
+		fx.dispose();
+	}finally{load.mockRestore();}
+});

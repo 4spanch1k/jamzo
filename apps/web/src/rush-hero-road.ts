@@ -80,7 +80,7 @@ function bakedRoad(
 		road.userData.arterialMap = stone;
 		road.addEventListener("dispose", () => stone.dispose());
 	}
-	road.customProgramCacheKey = () => extension ? "arterial-seam-v2" : "hero-bake-v1";
+	road.customProgramCacheKey = () => extension ? "arterial-seam-neon-v3" : "hero-bake-neon-v2";
 	road.onBeforeCompile = (shader) => {
 		shader.fragmentShader = shader.fragmentShader
 			.replace(
@@ -106,6 +106,20 @@ function bakedRoad(
 				reflectedLight.directSpecular += pools * (0.035 + 0.38 * grazing * grazing) * (1.1 - roughnessFactor);
 			`,
 			);
+		// Reuse the existing road draw. Continuous at the district seam; the
+		// exact station/spacing follows the low LED plates in rush-wayfinding.
+		shader.fragmentShader = shader.fragmentShader.replace("#include <emissivemap_fragment>", `
+			#include <emissivemap_fragment>
+			float roadX = abs(vMapUv.x*14.4-7.2);
+			if(roadX>5.35) {
+				float mRail = mod(vMapUv.y*${(end-start).toFixed(3)}+${start.toFixed(3)}+${lapLength.toFixed(3)},${lapLength.toFixed(3)});
+				float lastRail = ${(3+16*Math.floor((lapLength-3)/16)).toFixed(3)};
+				float nearest = clamp(3.+16.*floor((mRail-3.)/16.+.5),3.,lastRail);
+				float dz = min(abs(mRail-nearest),min(abs(mRail-3.-${lapLength.toFixed(3)}),abs(mRail+${lapLength.toFixed(3)}-lastRail)));
+				float x = (7.13-roadX)*1.9, z = max(0.,dz-1.12)*.94;
+				float pool=exp(-x*x-z*z)*smoothstep(5.35,5.75,roadX);
+				totalEmissiveRadiance+=vec3(.18,.017,.34)*pool;
+			}`);
 		if (!extension) return;
 		shader.uniforms.arterialMap = { value: road.userData.arterialMap };
 		const span = (end-start).toFixed(3), tunnel = String(562-roadEnd), exit = String(638-roadEnd);

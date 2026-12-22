@@ -87,7 +87,7 @@ export function createContactVfx(
 	const chips = new T.InstancedMesh(
 		new T.BoxGeometry(1, 1, 1),
 		new T.MeshStandardMaterial({ roughness: 0.84 }),
-		4 * 4,
+		4 * 6,
 	);
 	chips.name = "rush-barrier-fragments";
 	chips.count = 0;
@@ -95,8 +95,10 @@ export function createContactVfx(
 	chips.frustumCulled = false;
 	chips.instanceMatrix.setUsage(T.DynamicDrawUsage);
 	const orange = new T.Color(0xfd813e),
-		reflector = new T.Color(0xffdf91);
-	for (let i = 0; i < 16; i++) chips.setColorAt(i, i % 2 ? reflector : orange);
+		reflector = new T.Color(0xffdf91), metal = new T.Color(0x939cad);
+	// Allocate the colour buffer once, before the first live contact.
+	chips.setColorAt(0, metal);
+	chips.instanceColor?.setUsage(T.DynamicDrawUsage);
 	scene.add(chips);
 	const stamp = new T.Object3D(),
 		anchor = new T.Object3D();
@@ -186,6 +188,19 @@ export function createContactVfx(
 				sprite(camera, 1, dx * kick, .03 + Math.max(0, (.45 + .14 * i) * 4 * t * (1-t) - .33*t), dz * kick,
 					(.26 + .045*i)*(1-.52*t), .14, angle * 1.3, spark, (1-t)*(reduced ? .55 : .96));
 			}
+			if (!reduced && event.strength > .36 && t < .9) {
+				anchor.updateMatrix();
+				for (let i = 0; i < 2; i++) {
+					const drift = (i ? 1 : -1) * (.08 + .65*t);
+					stamp.position.set(nx * t * 1.35 - nz * drift, -.08 + (3.2 + i)*age - 8.6*age*age, nz*t*1.35 + nx*drift);
+					stamp.rotation.set(t*7, t*(i ? 9 : -7), .5+t*5);
+					stamp.scale.set(.095, .037, .16).multiplyScalar(Math.min(1,(.9-t)*5));
+					stamp.updateMatrix();
+					stamp.matrix.premultiply(anchor.matrix);
+					chips.setColorAt(chipCount, metal);
+					chips.setMatrixAt(chipCount++, stamp.matrix);
+				}
+			}
 			if (!reduced) for (let i=0;i<2;i++) {
 				const side=(i ? 1 : -1)*.22;
 				sprite(camera,0,nx*t*.92-nz*side,.08+t*.5,nz*t*.92+nx*side,
@@ -253,6 +268,7 @@ export function createContactVfx(
 							.multiplyScalar(shrink);
 						stamp.updateMatrix();
 						stamp.matrix.premultiply(anchor.matrix);
+						chips.setColorAt(chipCount, i % 2 ? reflector : orange);
 						chips.setMatrixAt(chipCount++, stamp.matrix);
 					}
 				}
@@ -312,7 +328,10 @@ export function createContactVfx(
 		end() {
 			chips.count = chipCount;
 			chips.visible = chipCount > 0;
-			if (chipCount) chips.instanceMatrix.needsUpdate = true;
+			if (chipCount) {
+				chips.instanceMatrix.needsUpdate = true;
+				if (chips.instanceColor) chips.instanceColor.needsUpdate = true;
+			}
 			mesh.count = count;
 			mesh.visible = count > 0;
 			if (count) {
