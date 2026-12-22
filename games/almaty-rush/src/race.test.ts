@@ -162,25 +162,51 @@ describe("Almaty Rush closed circuit", () => {
 		let maxPenetration = 0,
 			contacts = 0,
 			lastId = "";
-		// Deliberate steering with room before each barrier. Uses the genuine player actions.
+		// Fork the driver's pre-impact state without opponents and replay the exact
+		// same button presses. A blocked merge must not mask an ordinary missed gate.
+		let clear: ReturnType<typeof startRace> | undefined;
 		for (let i = 0; i < Math.ceil(finish * 3) && status(r) === "racing"; i++) {
 			const next = gates.find((g) => g.distance >= r.distance);
 			if (next && next.distance - r.distance < 40) {
 				const safe = next.lane === -1 ? 0 : -1;
-				if (r.lane !== safe) steer(r, r.lane < safe ? 1 : -1);
+				if (r.lane !== safe) {
+					const direction = r.lane < safe ? 1 : -1;
+					steer(r, direction);
+					if (clear) steer(clear, direction);
+				}
 			}
-			if (i % 112 === 25) boost(r);
+			if (i % 112 === 25) {
+				boost(r);
+				if (clear) boost(clear);
+			}
+			const before = structuredClone({ ...r, rivals: [] });
 			const oldHits = r.hits;
 			tick(r);
 			if (r.lastContact && r.lastContact.id !== lastId) {
 				lastId = r.lastContact.id;
 				contacts++;
+				if (r.lastContact.kind === "side") clear = before;
 			}
+			if (clear) tick(clear);
 			// A genuine incoming shove may put the driver into a barrier even
 			// though its requested lane was clear; ordinary unopposed steering must not.
 			if (r.hits !== oldHits) {
 				expect(r.lastContact?.kind).toBe("side");
-				expect(r.contactGripUntil ?? 0).toBeGreaterThan(r.seconds);
+				const gate = gates[r.lastBarrier];
+				const towardGate = Math.sign(gate.lane - r.lane);
+				expect(towardGate).not.toBe(0);
+				// Grip and the decaying external slide are distinct server quantities.
+				expect(
+					(r.contactGripUntil ?? 0) > r.seconds ||
+						(r.contactSlide ?? 0) * towardGate > 0.5,
+				).toBe(true);
+				if (!clear) throw new Error("Barrier hit without a prior side impact");
+				const crossing = structuredClone(clear);
+				// Impact changes forward speed too. Compare at the gate, not the same frame.
+				for (let j = 0; j < 60 && crossing.distance < gate.distance; j++)
+					tick(crossing);
+				expect(crossing.distance).toBeGreaterThanOrEqual(gate.distance);
+				expect(crossing.lastBarrier).not.toBe(r.lastBarrier);
 			}
 			const cars = [r, ...r.rivals];
 			for (let a = 0; a < cars.length; a++) {
