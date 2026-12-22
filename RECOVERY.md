@@ -158,3 +158,6 @@ Preserve the existing 1054 m layout, three laps, mobile controls and race author
 - SAT contact physics merged with drift: `e8acf274579d54729f6049ce0c78f03f2418daa1` (208 tests).
 - Four vehicle models and distinct audio: `9573423f8257b3c1db58cf3e09c22c8c4d3d016a` (211 tests, client/server built). Vehicles/HUD/contact polish and browser verification remain unfinished; this is NOT final acceptance.
 - Baseline independent 197 tests and 1000/1000 lane commands: `900e33d3b4b8d49e9f429002c8502df562f8bdaa` in QA branch. The software benchmark is not hardware FPS.
+
+### Almaty V5: fitted common contact hull
+Remote runtime `8ae86d705f358016f36365b2933c430e1765e524` on `feature/almaty-v5-hull-fit`, based on `f0b36b2`. The four hero bodies use one measured 12-vertex authoritative outline. 219 tests and production builds passed; independent stock and crowded drive replays completed. [Signed mesh-clearance results, costs and commands](art/reports/almaty-v5/hull/README.md). Remaining: review actual final collision footage; hardware FPS is not established by CPU-only contact tests.
