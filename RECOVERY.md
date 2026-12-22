@@ -171,3 +171,7 @@ Runtime `f0b36b244a99b253a62889c92126acb126de85a6`, tree `ef1a0c37dd146370eef517
 | HUD | `cd4fd39d7a2623485adaba5b802ab175eec1d812` |
 | Driving feel | `de10dbb91a2191a3dc043c6ad212e5f327a1fcd5` |
 | QA | `43a5514dff1d92982cd06d9dcc45939db15aedcb` (runtime-independent diagnostic follow-up `b73b9a3063decf2b911a9b75f47e560de8dd46dc` pending final results) |
+
+### Recovery after agent preview limit, 22 Dec
+
+All implementation branches and portable production build were already preserved. Recovery merged post-implementation contact license + four-phone/stock authority evidence (`ee89f6d`), 76-frame 640×360 model inspection of drift (`2564c4a`, I1 scene, not real-time FPS), and deterministic/CPU/tape QA (`4327655`) into `126bd20e77da28fea8a6e6fe38ef8d513494d4d8`. Only QA scripts, evidence and SAT license notice changed since the tested runtime. Temporary cloud directories from the first pass disappeared; the portable archive and GitHub work survived. The missing wall-clock lap, visible contact clips and independent raw render benchmark/QR final gate are resumed from the tested f0b36b2 runtime. Hardware FPS remains unverified. Do not deploy or merge into develop/main without Aspan's separate authorization.
