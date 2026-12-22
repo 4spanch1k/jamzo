@@ -10,6 +10,7 @@ await mkdir(out,{recursive:true});
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM||undefined,args:process.env.SOFTWARE==="1"?["--no-sandbox","--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader","--disable-dev-shm-usage"]:[]});
 try {
 const page=await browser.newPage({viewport:{width:1280,height:720},deviceScaleFactor:1});
+page.setDefaultTimeout(100000);
 const errors=[];page.on("pageerror",e=>errors.push(e.message));
 await page.clock.install({time:new Date("2026-01-01T00:00:00Z")});
 await page.goto(new URL("/rush?lang=ru",base).href,{waitUntil:"networkidle"});
@@ -43,6 +44,7 @@ const alt=await page.addStyleTag({content:`
 await shot("03-scrutineering-alternative");await alt.evaluate(e=>e.remove());
 await page.clock.fastForward(179000);await page.clock.runFor(32);
 await page.locator(".rush-podium").waitFor();assert.equal(await page.locator(".rush-podium-car").count(),3);
+await page.locator(".rush-podium-car").evaluateAll(async nodes=>{await Promise.all(nodes.map(n=>n.decode())); if(nodes.some(n=>n.naturalWidth!==360))throw Error("Invalid podium fleet asset")});
 await shot("04-classification");
 await page.setViewportSize({width:390,height:844});
 await page.goto(new URL("/rush?lang=kk",base).href,{waitUntil:"networkidle"});
