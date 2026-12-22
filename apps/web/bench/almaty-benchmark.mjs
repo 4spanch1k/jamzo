@@ -1,6 +1,6 @@
 // Runs an opt-in production build; never loads a public room or starts a game server.
 import { execFileSync } from "node:child_process";
-import { mkdir, mkdtemp, writeFile, rm } from "node:fs/promises";
+import { mkdir, mkdtemp, writeFile, readFile, rm } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -29,6 +29,7 @@ const { values: o } = parseArgs({
 		chrome: { type: "string" },
 		modes: { type: "string" },
 		components: { type: "string" },
+		"pose-tape": { type: "string" },
 		repeats: { type: "string" },
 		frames: { type: "string" },
 		warmup: { type: "string" },
@@ -44,6 +45,7 @@ if (o.help) {
   JSON, HTML, PNGs and a separately timed CPU/GC trace under artifacts/almaty-benchmark/.
   --modes=720p,1080p,1440p,native --repeats=3 --frames=120 --warmup=24 --out=DIR
   --through-lap Sample the deterministic race from tick 30 through the first actual lap crossing
+  --pose-tape=FILE  Replay poses exported from another revision for matched visual profiling
   --all-on      Full-quality only, for comparing two game revisions at identical settings
   --components=vehicleDetails,postprocessing   Only these single holdouts and a matching all-on control
   --smoke       Only all-on and shadows-off, short single-repeat single-resolution run (not a release test)
@@ -73,6 +75,12 @@ if (
 	modes.some((x) => !["720p", "1080p", "1440p", "native"].includes(x))
 )
 	throw Error("Unknown or duplicate --modes.");
+let fixedTape;
+if(o["pose-tape"]){
+  fixedTape=JSON.parse(await readFile(o["pose-tape"],"utf8"));
+  if(fixedTape.version!==1 || fixedTape.warmupFrames!==warmup || fixedTape.sampleFrames!==frames || fixedTape.throughLap!==!!o["through-lap"] || fixedTape.poses?.length!==warmup+frames || !/^[0-9a-f]{40}$/.test(fixedTape.revision)) throw Error("Pose tape format, revision, or sampling options mismatch");
+  if(!fixedTape.poses.every((p,i)=>Number.isFinite(p.now) && (i===0 || p.now>fixedTape.poses[i-1].now) && Number.isFinite(p.race?.distance) && p.race?.rivals?.length===3)) throw Error("Invalid or unordered pose tape");
+}
 const web = fileURLToPath(new URL("../", import.meta.url)),
 	root = path.resolve(web, "../..");
 const stamp = new Date().toISOString().replace(/[:.]/g, "-");
@@ -93,6 +101,7 @@ const report = {
 	availableCores: os.availableParallelism(),
 	flags: {
 		components: subset ?? null,
+		poseTapeSource: fixedTape?.revision ?? null,
 		neonUnderlightHoldout: process.env.JAMZO_ALMATY_NEON_HOLDOUT === "1",
 		reflectionHoldout: process.env.JAMZO_RUSH_REFLECTION_HOLDOUT || null,
 		software: !!o.software,
@@ -256,6 +265,7 @@ try {
 					(params) => window.__almatyBenchmark.run(params),
 					{
 						warmupFrames: warmup,
+						fixedPoses: fixedTape?.poses,
 						sampleFrames: frames,
 						throughLap: !!o["through-lap"],
 					},
