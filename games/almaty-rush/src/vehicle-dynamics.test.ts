@@ -78,6 +78,8 @@ describe("single-track arcade chassis", () => {
 
 	it("reduces steering lock at nitro speed and mirrors left/right", () => {
 		const cars = [cruising(30), cruising(43), cruising(30, -1)];
+		// Straight isolates intrinsic axle symmetry from direction-specific corner slip.
+		for (const c of cars) c.distance = 680;
 		const peaks = [0, 0];
 		for (let i = 0; i < 40; i++) {
 			for (const car of cars) tickFleet([car]);
