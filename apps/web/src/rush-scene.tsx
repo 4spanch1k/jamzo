@@ -1,3 +1,4 @@
+import { neonContactPatch } from "./rush-neon";
 import { addEnergyOptics } from "./rush-energy-optics";
 import { installCityHorizon } from "./rush-city-horizon";
 import { createContactVfx, type ContactState } from "./rush-contact-vfx";
@@ -896,17 +897,13 @@ export function Circuit({
 				ctx.restore();
 			}
 		}
-		const shadowMap = new T.CanvasTexture(shadowCanvas),
-			shadowMat = new T.MeshBasicMaterial({
-				map: shadowMap,
-				transparent: true,
-				depthWrite: false,
-			});
-		for (const { car } of cars) {
+		const shadowMap = new T.CanvasTexture(shadowCanvas);
+		const roadLight = cars.map((_, slot) => neonContactPatch(shadowMap, slot));
+		for (const [slot, { car }] of cars.entries()) {
 			const s = part(
 				car,
 				new T.PlaneGeometry(3.25, 5.4),
-				shadowMat,
+				roadLight[slot].material,
 				0,
 				0.045,
 				0,
@@ -972,6 +969,7 @@ export function Circuit({
 					effectsChanged = true;
 				car.visible = visible;
 				flame.visible = nitro;
+				roadLight[index].powered.value = Number(nitro);
 			}
 			if (r !== last || needsDraw || effectsChanged || cameraSettling) {
 				last = r;
@@ -1060,6 +1058,8 @@ export function Circuit({
 					const driver = i === 0 ? r : r.rivals[i - 1];
 					if (!driver || !cars[i].car.visible) continue;
 					contacts.tyres(i, r.seconds, tyreScrub(driver), cars[i].car, camera, motionPreference.matches);
+					contacts.exhaust(i, r.seconds, cars[i].flame.visible, cars[i].car, camera, motionPreference.matches);
+					contacts.vehicle(state ?? driver, r.seconds, camera, motionPreference.matches);
 					if (state) contacts.emit(state, driver.distance, camera, motionPreference.matches);
 				}
 				contacts.end();
