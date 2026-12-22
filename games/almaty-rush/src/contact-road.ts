@@ -4,7 +4,7 @@ const size = samples.length / 4,
 	step = routeLength / size;
 export const roadFrame = () => ({ x: 0, z: 0, tx: 0, tz: 0, metric: 1 });
 export type RoadFrame = ReturnType<typeof roadFrame>;
-// Cubic Hermite reconstruction over a ~3m survey. Includes compression of the
+// Cubic Hermite reconstruction over a ~2m survey. Includes compression of the
 // inside lane on bends, absent from a straight, track-relative collision strip.
 export function sampleRoadFrame(s: number, offset: number, out: RoadFrame) {
 	const f = s / step,
@@ -17,14 +17,14 @@ export function sampleRoadFrame(s: number, offset: number, out: RoadFrame) {
 		h = 3 * t2 - 2 * t3,
 		a = t - 2 * t2 + t3,
 		b = t3 - t2;
-	const dx = (samples[j] - samples[i]) * 0.01,
-		dz = (samples[j + 1] - samples[i + 1]) * 0.01;
+	const dx = (samples[j] - samples[i]) * 0.001,
+		dz = (samples[j + 1] - samples[i + 1]) * 0.001;
 	const ax = samples[i + 2] * 0.0001,
 		az = samples[i + 3] * 0.0001,
 		bx = samples[j + 2] * 0.0001,
 		bz = samples[j + 3] * 0.0001;
-	const x = samples[i] * 0.01 + dx * h + step * (a * ax + b * bx);
-	const z = samples[i + 1] * 0.01 + dz * h + step * (a * az + b * bz);
+	const x = samples[i] * 0.001 + dx * h + step * (a * ax + b * bx);
+	const z = samples[i + 1] * 0.001 + dz * h + step * (a * az + b * bz);
 	const tx =
 		(dx * (6 * t - 6 * t2)) / step +
 		(1 - 4 * t + 3 * t2) * ax +

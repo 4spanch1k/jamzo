@@ -224,9 +224,18 @@ function drive(
 		if (slide) car.sideSpeed -= slide / laneWidth;
 		const oldYaw = car.bodyYaw;
 		const intended = steerAxle(car);
-		resolveAxle(car, intended, intended);
+		const loss = Math.max(0, (car.contactGripUntil ?? 0) - now);
+		const grip = 1 - Math.min(0.76, loss * 3.6);
+		resolveAxle(
+			car,
+			grip === 1 ? intended : car.x + (intended - car.x) * grip,
+			intended,
+		);
 		if (slide) {
-			const retained = Math.abs(slide) < 0.001 ? 0 : slide * 0.918;
+			const retained =
+				Math.abs(slide) < 0.001
+					? 0
+					: slide * (0.918 + (0.066 * (1 - grip)) / 0.76);
 			car.contactSlide = retained;
 			car.x += (retained * dt) / laneWidth;
 			car.sideSpeed += retained / laneWidth;

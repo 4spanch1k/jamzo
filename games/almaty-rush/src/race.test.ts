@@ -159,7 +159,9 @@ describe("Almaty Rush closed circuit", () => {
 
 	it("avoids overlapping any of four cars while steering and boosting, and records all three laps", () => {
 		const r = startRace();
-		let maxPenetration = 0;
+		let maxPenetration = 0,
+			contacts = 0,
+			lastId = "";
 		// Deliberate steering with room before each barrier. Uses the genuine player actions.
 		for (let i = 0; i < Math.ceil(finish * 3) && status(r) === "racing"; i++) {
 			const next = gates.find((g) => g.distance >= r.distance);
@@ -168,7 +170,18 @@ describe("Almaty Rush closed circuit", () => {
 				if (r.lane !== safe) steer(r, r.lane < safe ? 1 : -1);
 			}
 			if (i % 112 === 25) boost(r);
+			const oldHits = r.hits;
 			tick(r);
+			if (r.lastContact && r.lastContact.id !== lastId) {
+				lastId = r.lastContact.id;
+				contacts++;
+			}
+			// A genuine incoming shove may put the driver into a barrier even
+			// though its requested lane was clear; ordinary unopposed steering must not.
+			if (r.hits !== oldHits) {
+				expect(r.lastContact?.kind).toBe("side");
+				expect(r.contactGripUntil ?? 0).toBeGreaterThan(r.seconds);
+			}
 			const cars = [r, ...r.rivals];
 			for (let a = 0; a < cars.length; a++) {
 				for (let b = a + 1; b < cars.length; b++) {
@@ -181,7 +194,7 @@ describe("Almaty Rush closed circuit", () => {
 			}
 		}
 		expect(maxPenetration).toBeLessThan(0.005);
-		expect(r.hits).toBe(0);
+		expect(contacts).toBeGreaterThan(0);
 		expect(r.distance).toBe(finish);
 		expect(status(r)).toBe("finished");
 		expect(lap(r)).toBe(lapCount);

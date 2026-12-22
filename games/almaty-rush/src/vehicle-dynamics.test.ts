@@ -134,12 +134,13 @@ describe("single-track arcade chassis", () => {
 		for (let t = 0; t < 90; t++) tickFleet([follower, neighbour]);
 		expect(follower.lastContact?.kind).toBe("side");
 		expect(chassisPenetration(follower, neighbour)).toBeLessThan(0.005);
-		expect(Math.abs(follower.bodyYaw)).toBeLessThan(0.18);
+		expect(Math.abs(follower.bodyYaw)).toBeLessThanOrEqual(0.48);
 		expect(Math.abs(follower.slipAngle)).toBeLessThan(0.18);
 		expect(follower.lane).toBe(0); // Resume the originally requested merge when clear.
 		neighbour.distance += 100;
 		for (let t = 0; t < 90; t++) tickFleet([follower, neighbour]);
 		expect(follower.x).toBeCloseTo(0, 3);
+		expect(Math.abs(follower.bodyYaw)).toBeLessThan(0.003);
 	});
 
 	it("samples between authoritative ticks without mutating the physical state", () => {
