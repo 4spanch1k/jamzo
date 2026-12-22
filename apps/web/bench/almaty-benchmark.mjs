@@ -41,7 +41,7 @@ if (o.help) {
   Full run: installed Chrome (hardware required), 720p / 1080p / primary display native;
   three counterbalanced repetitions, eight independent switches and a 2×2 top-pair check.
   JSON, HTML, PNGs and a separately timed CPU/GC trace under artifacts/almaty-benchmark/.
-  --modes=720p,1080p,native --repeats=3 --frames=120 --warmup=24 --out=DIR
+  --modes=720p,1080p,1440p,native --repeats=3 --frames=120 --warmup=24 --out=DIR
   --through-lap Sample the deterministic race from tick 30 through the first actual lap crossing
   --all-on      Full-quality only, for comparing two game revisions at identical settings
   --smoke       Only all-on and shadows-off, short single-repeat single-resolution run (not a release test)
@@ -66,7 +66,7 @@ const short = o.smoke || o["quick-matrix"],
 const modes = (o.modes ?? (short ? "720p" : "720p,1080p,native")).split(",");
 if (
 	new Set(modes).size !== modes.length ||
-	modes.some((x) => !["720p", "1080p", "native"].includes(x))
+	modes.some((x) => !["720p", "1080p", "1440p", "native"].includes(x))
 )
 	throw Error("Unknown or duplicate --modes.");
 const web = fileURLToPath(new URL("../", import.meta.url)),
@@ -187,8 +187,8 @@ try {
 			await page.close();
 		} else
 			size = {
-				width: mode === "720p" ? 1280 : 1920,
-				height: mode === "720p" ? 720 : 1080,
+				width: mode === "720p" ? 1280 : mode === "1440p" ? 2560 : 1920,
+				height: mode === "720p" ? 720 : mode === "1440p" ? 1440 : 1080,
 				source:
 					"Fixed drawing buffer, verified per frame; browser viewport uses device scale factor 1.",
 			};
