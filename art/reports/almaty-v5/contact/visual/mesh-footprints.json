@@ -1,0 +1,147 @@
+{
+  "method": "XZ convex-hull gap of final near-LOD GLB vertices at first post-solver snapshot per contact. Uses production spline positions and rotation; excludes suspension pitch/roll, wheel shader deformation and GT rear lamp applique. Convex envelope can bridge concave gaps.",
+  "nativeWidths": [
+    {
+      "slot": 0,
+      "width": 2.174598217010498,
+      "length": 4.5959999561309814
+    },
+    {
+      "slot": 1,
+      "width": 2.171142339706421,
+      "length": 4.503919839859009
+    },
+    {
+      "slot": 2,
+      "width": 2.0940001010894775,
+      "length": 4.483919858932495
+    },
+    {
+      "slot": 3,
+      "width": 2.073988914489746,
+      "length": 4.453919887542725
+    }
+  ],
+  "pairs": [
+    {
+      "mode": "side",
+      "id": "38:0-1",
+      "seconds": 0.6333333333333336,
+      "kind": "side",
+      "pair": [
+        0,
+        1
+      ],
+      "envelopeGapM": 0.629,
+      "postSolverBoxGapM": 0
+    },
+    {
+      "mode": "side",
+      "id": "94:0-1",
+      "seconds": 1.566666666666666,
+      "kind": "side",
+      "pair": [
+        0,
+        1
+      ],
+      "envelopeGapM": 0.381,
+      "postSolverBoxGapM": 0.002
+    },
+    {
+      "mode": "rear",
+      "id": "62:0-2",
+      "seconds": 1.0333333333333345,
+      "kind": "rear",
+      "pair": [
+        0,
+        2
+      ],
+      "envelopeGapM": 0,
+      "postSolverBoxGapM": 0
+    },
+    {
+      "mode": "pack",
+      "id": "60:0-1",
+      "seconds": 1.0000000000000013,
+      "kind": "side",
+      "pair": [
+        0,
+        1
+      ],
+      "envelopeGapM": 0.661,
+      "postSolverBoxGapM": 0
+    },
+    {
+      "mode": "pack",
+      "id": "60:2-3",
+      "seconds": 1.0000000000000013,
+      "kind": "side",
+      "pair": [
+        2,
+        3
+      ],
+      "envelopeGapM": 0.67,
+      "postSolverBoxGapM": 0
+    },
+    {
+      "mode": "pack",
+      "id": "61:0-2",
+      "seconds": 1.016666666666668,
+      "kind": "rear",
+      "pair": [
+        0,
+        2
+      ],
+      "envelopeGapM": 0,
+      "postSolverBoxGapM": 0.002
+    },
+    {
+      "mode": "pack",
+      "id": "65:1-3",
+      "seconds": 1.0833333333333344,
+      "kind": "rear",
+      "pair": [
+        1,
+        3
+      ],
+      "envelopeGapM": 0.104,
+      "postSolverBoxGapM": 0.004
+    },
+    {
+      "mode": "pack",
+      "id": "75:0-2",
+      "seconds": 1.2500000000000004,
+      "kind": "rear",
+      "pair": [
+        0,
+        2
+      ],
+      "envelopeGapM": 0.118,
+      "postSolverBoxGapM": 0.002
+    },
+    {
+      "mode": "pack",
+      "id": "115:0-1",
+      "seconds": 1.9166666666666647,
+      "kind": "side",
+      "pair": [
+        0,
+        1
+      ],
+      "envelopeGapM": 0.422,
+      "postSolverBoxGapM": 0
+    },
+    {
+      "mode": "pack",
+      "id": "116:0-2",
+      "seconds": 1.9333333333333313,
+      "kind": "rear",
+      "pair": [
+        0,
+        2
+      ],
+      "envelopeGapM": 0.234,
+      "postSolverBoxGapM": 0.001
+    }
+  ]
+}
