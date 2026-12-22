@@ -34,6 +34,8 @@ type Options = {
 	throughLap?: boolean;
 };
 interface Sample {
+	contactParticles?: number;
+	barrierFragments?: number;
 	frameMs: number;
 	cpuMs: number;
 	gpuMs: number | null;
@@ -134,7 +136,9 @@ export function createPerfReplay(
 		total = 0,
 		start = 0,
 		priorStart = 0;
-	let throughLap = false;
+	// Existing instanced pools, counted after CPU submission; no new lights, draws or objects.
+  let fxPools: (InstancedMesh | undefined)[] | undefined;
+  let throughLap = false;
 	let raceMetres = 0,
 		priorHud = -Infinity,
 		startActivity = 0;
@@ -331,6 +335,9 @@ export function createPerfReplay(
 		end(cars: Object3D[]) {
 			if (frame >= warm) {
 				const row = samples[frame - warm];
+        fxPools ??= ["rush-contact-bursts","rush-barrier-fragments"].map(name => scene.getObjectByName(name) as InstancedMesh | undefined);
+        row.contactParticles = fxPools[0]?.visible ? fxPools[0].count : 0;
+        row.barrierFragments = fxPools[1]?.visible ? fxPools[1].count : 0;
 				row.cpuMs = performance.now() - start;
 				row.calls = renderer.info.render.calls;
 				row.triangles = renderer.info.render.triangles;

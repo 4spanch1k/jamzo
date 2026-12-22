@@ -15,12 +15,23 @@ if (
 )
 	throw Error("Expected reflection holdout cars, near, mid or far.");
 
+// Diagnostic build only: same four contact decals & geometry; isolate the added local
+// underbody/exhaust fragment math. This does not remove track rail or boost-pad emissives.
+const isolateUnderlight = process.env.JAMZO_ALMATY_NEON_HOLDOUT === "1";
+let matchedUnderlight = false;
 const instrument: Plugin = {
+  buildEnd(error) {
+    if (!error && isolateUnderlight && !matchedUnderlight) this.error("V5 underlight shader holdout was not applied");
+  },
 	name: "local-almaty-performance-benchmark",
 	enforce: "pre",
 	transform(code, id) {
 		const path = id.split("?")[0];
-		if (path.endsWith("/src/rush-scene.tsx")) {
+		if (isolateUnderlight && path.endsWith("/src/rush-neon.ts")) {
+      matchedUnderlight = true;
+      return {code: anchor(code, "return { material, powered };", "material.onBeforeCompile = () => {}; return { material, powered };"),map:null};
+    }
+    if (path.endsWith("/src/rush-scene.tsx")) {
 			code = anchor(
 				code,
 				"Math.min(devicePixelRatio, 1.6)",
