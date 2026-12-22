@@ -21,3 +21,10 @@ node --import tsx scripts/gameplay/profile-almaty-contact.cjs /tmp/planck-trial
 node --import tsx scripts/gameplay/bake-almaty-contact-road.cjs
 pnpm exec vitest run games/almaty-rush/src apps/web/src/rush-contact-road.test.ts
 ```
+
+### Entry-point proofs
+
+- [Stock four-team, three-lap Game SDK trace](stock-room-replay.json): rear rows boost at race +100 ms, all four aim for centre at +600 ms; four distinct contacts from all four slots in about 83 ms. No synthetic car placement. Regenerate: `node --import tsx scripts/gameplay/replay-almaty-contact.cjs`.
+- [Four independent foreground/mobile Chromium sessions' observed snapshots](four-phone-observations.json): the real phone button and stock production server produced an equal contact ID, partner slot and signed normals on all four phone sessions in the successful take. The host was used to create the room; this file does not assert host delivery. Under shared software rendering, one of two consecutive runs missed the 15 s observation window. The live evidence probe is opt-in rather than a mandatory deterministic CI gate:
+  `JAMZO_CONTACT_PROOF=1 CAPTURE_PORT=3297 CHROMIUM=/path/to/chromium SOFTWARE=1 pnpm exec playwright test --config=apps/web/e2e/native-capture.config.ts almaty-contact.e2e.ts` after `pnpm build`. A passed probe is not proof of a physical phone, every network, or smooth GPU playback.
+- The bundled MIT notice ships in `apps/web/public/rush-art/sat-LICENSE.txt`.

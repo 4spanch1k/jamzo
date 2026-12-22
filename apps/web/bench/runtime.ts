@@ -28,7 +28,9 @@ manager.onLoad = () => {
 manager.onError = (url) => {
 	failures.add(url);
 };
+type TapeStep = ReturnType<ReturnType<typeof createTape>>;
 type Options = {
+	fixedPoses?: TapeStep[];
 	warmupFrames: number;
 	sampleFrames: number;
 	throughLap?: boolean;
@@ -138,7 +140,7 @@ export function createPerfReplay(
 		priorStart = 0;
 	// Existing instanced pools, counted after CPU submission; no new lights, draws or objects.
   let fxPools: (InstancedMesh | undefined)[] | undefined;
-  let throughLap = false;
+  let throughLap = false, pinnedPoses = false;
 	let raceMetres = 0,
 		priorHud = -Infinity,
 		startActivity = 0;
@@ -223,7 +225,7 @@ export function createPerfReplay(
 			gpuStatus,
 			buffers: [...buffers].map((s) => s.split("x").map(Number)),
 			adaptiveDisabled: true,
-			replay: throughLap ? "solo-v2-first-lap-by-authoritative-distance" : "solo-v1-ticks-30..270",
+			replay: pinnedPoses ? "frozen-poses-from-disclosed-baseline-not-candidate-physics" : throughLap ? "solo-v2-first-lap-by-authoritative-distance" : "solo-v1-ticks-30..270",
 			frameDefinition:
 				"Completed-render throughput with at most two frames in flight; 0-timeout completion fences polled at RAF cadence. GPU drained before and after measured block. Not display presentation timestamps.",
 			cpuDefinition:
@@ -241,6 +243,7 @@ export function createPerfReplay(
 			warmupFrames,
 			sampleFrames,
 			throughLap: lap = false,
+			fixedPoses,
 		}: Options) {
 			throughLap = lap;
 			if (used || disposed)
@@ -288,7 +291,9 @@ export function createPerfReplay(
 				ext ? gl.createQuery() : null,
 			);
 			if (ext) gl.getParameter(ext.GPU_DISJOINT_EXT);
-			tape = createTape(warm, sampleFrames, throughLap);
+			pinnedPoses = !!fixedPoses;
+      if (fixedPoses && fixedPoses.length !== total) throw Error("Frozen tape length mismatch");
+      tape = fixedPoses ? (i => fixedPoses[i]) : createTape(warm, sampleFrames, throughLap);
 			return new Promise<Result>((ok, bad) => {
 				resolve = ok;
 				reject = bad;
