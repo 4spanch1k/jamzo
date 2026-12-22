@@ -1,0 +1,53 @@
+{
+  "revision": "f0b36b244a99b253a62889c92126acb126de85a6",
+  "scope": "Built production server and controller; four-worker machine, potentially competing tasks. Added RTT is an emulated symmetric TCP delay. Not physical hardware or Internet.",
+  "browser": "158.0.8127.0",
+  "method": "Eight actual touch controls per case; browser-monotonic timestamp of native WebSocket.send(steer) to the first native inbound authoritative target-lane snapshot after server GO. Fixed symmetric TCP delay on controller only; not Internet/mobile-radio latency.",
+  "summary": [
+    {
+      "configuredAdditionalRttMs": 50,
+      "samplesMs": [
+        109,
+        163,
+        72,
+        474,
+        133,
+        136,
+        96,
+        140
+      ],
+      "medianMs": 134.5,
+      "maxMs": 474
+    },
+    {
+      "configuredAdditionalRttMs": 100,
+      "samplesMs": [
+        124,
+        128,
+        144,
+        147,
+        151,
+        132,
+        200,
+        151
+      ],
+      "medianMs": 145.5,
+      "maxMs": 200
+    },
+    {
+      "configuredAdditionalRttMs": 200,
+      "samplesMs": [
+        215,
+        305,
+        214,
+        219,
+        251,
+        303,
+        238,
+        243
+      ],
+      "medianMs": 240.5,
+      "maxMs": 305
+    }
+  ]
+}
