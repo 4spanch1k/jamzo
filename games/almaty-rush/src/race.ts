@@ -1,3 +1,4 @@
+import { advanceDrift, newDrift, type Drift } from "./drift";
 import { routeLength } from "./route";
 import {
 	type Motion,
@@ -84,6 +85,7 @@ interface Rival extends Driver {
 	nextDecision: number;
 }
 export interface Race extends Driver {
+	drift?: Drift;
 	seconds: number;
 	hits: number;
 	charges: number;
@@ -99,7 +101,7 @@ export interface Race extends Driver {
 	rivals: Rival[];
 }
 
-export function startRace(): Race {
+export function startRace(driftEnabled = true): Race {
 	const rival = (distance: number, lane: number, cruise: number): Rival => ({
 		distance,
 		x: lane,
@@ -113,6 +115,7 @@ export function startRace(): Race {
 	return {
 		distance: 0,
 		seconds: 0,
+		drift: driftEnabled ? newDrift() : undefined,
 		lane: 0,
 		x: 0,
 		velocity: 16,
@@ -371,6 +374,7 @@ function advanceRace(race: Race, movement: number) {
 	);
 	if (index >= 0) hitBarrier(race, gates[index], index);
 	race.longAccel = (race.velocity - entrySpeed) / dt;
+	advanceDrift(race, elapsed);
 	return elapsed;
 }
 

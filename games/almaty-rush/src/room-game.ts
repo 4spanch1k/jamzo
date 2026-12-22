@@ -43,6 +43,8 @@ export interface AlmatyCarView extends Motion {
 	crew: number;
 	boostVotes: number;
 	boostNeeded: number;
+	drifting?: boolean;
+	driftRewards?: number;
 }
 export interface AlmatyRoomState {
 	kind: "almaty-rush";
@@ -88,8 +90,8 @@ function command(input: unknown): AlmatyRoomInput | null {
 	return null;
 }
 
-function makeCar(team: AlmatyTeam, slot: number): Car {
-	const race = startRace();
+function makeCar(team: AlmatyTeam, slot: number, driftEnabled: boolean): Car {
+	const race = startRace(driftEnabled);
 	race.rivals = [];
 	// All four teams leave on the same server tick. The second row is behind
 	// the start line and must cross it before it starts counting completed laps.
@@ -105,8 +107,8 @@ function standing(a: AlmatyCarView, b: AlmatyCarView) {
 	return b.distance - a.distance;
 }
 
-function createRound(players: readonly Participant[], startAt = Date.now()) {
-	const cars = almatyTeams.map(makeCar);
+function createRound(players: readonly Participant[], startAt = Date.now(), driftEnabled = true) {
+	const cars = almatyTeams.map((team, slot) => makeCar(team, slot, driftEnabled));
 	const teams = new Map(cars.map((car) => [car.team, car]));
 	const crews = new Map<string, Car>();
 	for (const player of players) {
@@ -196,6 +198,8 @@ function createRound(players: readonly Participant[], startAt = Date.now()) {
 						x: race.x,
 						lane: race.lane,
 						sideSpeed: race.sideSpeed,
+						drifting: race.drift?.active ?? false,
+						driftRewards: race.drift?.rewards ?? 0,
 						bodyYaw: race.bodyYaw,
 						yawRate: race.yawRate,
 						steerAngle: race.steerAngle,

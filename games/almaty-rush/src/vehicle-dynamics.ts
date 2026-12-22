@@ -14,7 +14,7 @@ export const neutralMotion = () => ({
 	longAccel: 0,
 });
 export type Motion = ReturnType<typeof neutralMotion>;
-type Chassis = Motion & { x: number; lane: number; velocity: number };
+type Chassis = Motion & { x: number; lane: number; velocity: number; drift?: { slipTarget:number } };
 
 // Lane choice remains discrete. A steering rack follows the trajectory; the bicycle's
 // curvature (tan(delta)/wheelbase) produces continuous lateral acceleration at speed.
@@ -22,7 +22,10 @@ export function steerAxle(car: Chassis) {
 	const u = Math.max(0, car.velocity);
 	const error = (car.lane - car.x) * laneWidth;
 	const v = car.sideSpeed * laneWidth;
-	const grip = Math.min(40, 27 + u * 0.34);
+	const rearSlip = car.drift?.slipTarget ?? 0;
+	const slipDemand = Math.abs(rearSlip);
+	// Rear load reduces lateral reserve progressively, never reverses a steering input.
+	const grip = Math.min(40, 27 + u * 0.34) * (1 - Math.min(0.18, 1.15 * slipDemand));
 	// At low speed full steering lock limits the available braking force.
 	const braking = Math.min(grip, (u * u * Math.tan(0.42)) / wheelbase);
 	const stoppingSpeed = Math.sqrt(2 * braking * Math.abs(error));
@@ -39,7 +42,7 @@ export function steerAxle(car: Chassis) {
 			: 0;
 	const desiredA = clamp((targetV - v) * 17 - brakeAhead, -grip, grip);
 	const targetAngle = clamp(
-		Math.atan2(wheelbase * desiredA, Math.max(1, u * u)),
+		Math.atan2(wheelbase * desiredA, Math.max(1, u * u)) - 0.67 * rearSlip,
 		-0.42,
 		0.42,
 	);
@@ -55,7 +58,7 @@ export function steerAxle(car: Chassis) {
 	);
 	if (error === 0 && v === 0) return car.x;
 	let acceleration = clamp(
-		(u * u * Math.tan(car.steerAngle)) / wheelbase,
+		(u * u * Math.tan(car.steerAngle + 0.67 * rearSlip)) / wheelbase,
 		-grip,
 		grip,
 	);
@@ -93,7 +96,7 @@ export function resolveAxle(car: Chassis, proposed: number, intended: number) {
 		proposed === car.lane
 			? 0
 			: (authority * u * Math.tan(car.steerAngle)) / wheelbase;
-	const error = travelYaw - car.bodyYaw;
+	const error = travelYaw + (car.drift?.slipTarget ?? 0) - car.bodyYaw;
 	// Nonlinear tyre self-alignment: a fast opposite tap can cancel translation, but
 	// the old nose angle must unwind promptly rather than holding a prolonged skid.
 	const catchup = clamp((Math.abs(error) - 0.08) / 0.14, 0, 1);
