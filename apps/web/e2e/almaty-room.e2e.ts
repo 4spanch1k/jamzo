@@ -1,3 +1,4 @@
+import { writeFile } from "node:fs/promises";
 import { execFileSync } from "node:child_process";
 import path from "node:path";
 import type { RoomView } from "@partyverse/protocol";
@@ -10,10 +11,11 @@ test("four touch crews race, rejoin with the same identity and receive the serve
 }, info) => {
 	test.setTimeout(210_000);
 	const capture = process.env.JAMZO_HERO_CAPTURE === "1";
+	const liveProof = process.env.JAMZO_ROOM_PROOF === "1";
 	const host = await browser.newPage({
 		viewport: capture
 			? { width: 2146, height: 1640 }
-			: { width: 960, height: 600 },
+			: liveProof ? { width: 480, height: 820 } : { width: 960, height: 600 },
 		deviceScaleFactor: 1,
 	});
 	const phoneContexts = await Promise.all(
@@ -29,9 +31,11 @@ test("four touch crews race, rejoin with the same identity and receive the serve
 	const phones = await Promise.all(phoneContexts.map((c) => c.newPage()));
 	// Observe (never replace or manufacture) this controller's authoritative packets.
 	// The projector renderer can deliver DevTools events many seconds behind a phone.
-	for (const phone of phones) await phone.addInitScript(() => {
+	for (const page of [host, ...phones]) await page.addInitScript(() => {
 		const states: AlmatyRoomState[] = [];
 		const disconnected: string[] = [];
+        const proof={blueCentre:false, boosted:[] as string[], count:0};
+        Object.defineProperty(window,"__qaInputs",{value:proof});
 		Object.defineProperty(window, "__qaDisconnected", {value:disconnected});
 		Object.defineProperty(window, "__qaPhoneStates", {value:states});
 		const NativeSocket = window.WebSocket;
@@ -43,7 +47,13 @@ test("four touch crews race, rejoin with the same identity and receive the serve
 					const [type,data]=JSON.parse(e.data.slice(2));
 					if(type==="room" && Array.isArray(data.players)) for(const p of data.players) { if(!p.connected && !disconnected.includes(p.id)) disconnected.push(p.id); }
 					const snap=type==="room"?data.game?.state:type==="game"?data.state:null;
-					if(snap?.kind==="almaty-rush") { states.push(snap); if(states.length>32) states.shift(); }
+					if(snap?.kind==="almaty-rush") {
+                            proof.count++;
+                            for (const c of snap.cars as AlmatyRoomState["cars"]) {
+                                if(c.team==="blue" && c.lane===0) proof.blueCentre=true;
+                                if(c.turbo>0 && !proof.boosted.includes(c.team)) proof.boosted.push(c.team);
+                            }
+                            states.push(snap); if(states.length>32) states.shift(); }
 				});
 			}
 		};
@@ -137,33 +147,21 @@ test("four touch crews race, rejoin with the same identity and receive the serve
 			observer.observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:["style","hidden"]});
 		});
 		await host.getByRole("button", { name: "Start round" }).click();
-		await Promise.all([
-			(async () => {
-				await Promise.all(phones.map(phone=>phone.waitForFunction(()=>{
-					const states=(window as Window & {__qaPhoneStates?:AlmatyRoomState[]}).__qaPhoneStates;
-					return (states?.at(-1)?.elapsedMs??0)>0;
-				},null,{timeout:20000})));
-				await blue.bringToFront();
-				await blue.getByRole("button", { name: "Right", exact: true }).tap();
-				for (const phone of phones) {
-					await phone.bringToFront();
-					await phone.getByRole("button", { name: "Nitro", exact: true }).tap();
-				}
-				await host.bringToFront();
-			})(),
-			(async () => {
+		// Let the controller/reconnect path run even when a slow software projector is still rendering.
+        // Assert the independently captured projection proof after preserving the real room outcome.
+        const projectorProof = (async () => {
 				const stage = host.locator(".rush-room > div").first();
-				await host.waitForFunction(()=>document.documentElement.dataset.qaFourProjectedMs!==undefined,null,{timeout:45000});
-				if (!capture) return;
+				await stage.scrollIntoViewIfNeeded();
+				await host.waitForFunction(()=>document.documentElement.dataset.qaFourProjectedMs!==undefined,null,{timeout:60000, polling:100});
+				if (!capture && !liveProof) return;
 				await stage.scrollIntoViewIfNeeded();
 				const bounds = await stage.boundingBox();
 				if (
 					!bounds ||
-					Math.round(bounds.width) !== 1920 ||
-					Math.round(bounds.height) !== 1080
+					(capture && (Math.round(bounds.width) !== 1920 || Math.round(bounds.height) !== 1080))
 				)
 					throw Error("Expected a full 1920×1080 host broadcast");
-				const atStart = snapshots.at(-1)?.elapsedMs;
+				const atStart = await host.evaluate(() => (window as Window & {__qaPhoneStates?:AlmatyRoomState[]}).__qaPhoneStates?.at(-1)?.elapsedMs);
 				const shot = info.outputPath("live-host.png");
 				const mobile = info.outputPath("live-controller.png");
 				const drawingBuffer = await stage.locator("canvas").evaluate((canvas) => {
@@ -172,11 +170,23 @@ test("four touch crews race, rejoin with the same identity and receive the serve
 				});
 				expect(drawingBuffer?.every((v) => v > 0)).toBe(true);
 				await Promise.all([
-					host.screenshot({ path: shot, clip: bounds }),
+					(async () => {
+                        // Capture the live compositor without waiting for the constantly moving race HUD to settle.
+                        const session = await host.context().newCDPSession(host);
+                        const scroll = await host.evaluate(() => ({x:scrollX,y:scrollY}));
+                        try {
+                            const {data} = await session.send("Page.captureScreenshot", {format:"png",fromSurface:true,captureBeyondViewport:true,clip:{x:bounds.x+scroll.x,y:bounds.y+scroll.y,width:bounds.width,height:bounds.height,scale:1}});
+                            await writeFile(shot,Buffer.from(data,"base64"));
+                        } finally { await session.detach(); }
+                    })(),
 					blue.screenshot({ path: mobile }),
 				]);
-				await info.attach("live-controller", { path: mobile, contentType: "image/png" });
-				const atEnd = snapshots.at(-1)?.elapsedMs;
+				if (liveProof) {
+                    const pixelProof = execFileSync("python3", [path.resolve("apps/web/evidence/check-projector-pixels.py"), shot], {encoding:"utf8"});
+                    await info.attach("projector-pixel-check", { body:pixelProof, contentType:"application/json" });
+                }
+                await info.attach("live-controller", { path: mobile, contentType: "image/png" });
+				const atEnd = await host.evaluate(() => (window as Window & {__qaPhoneStates?:AlmatyRoomState[]}).__qaPhoneStates?.at(-1)?.elapsedMs);
 				await info.attach("live-host", {
 					path: shot,
 					contentType: "image/png",
@@ -190,24 +200,25 @@ test("four touch crews race, rejoin with the same identity and receive the serve
 					}),
 					contentType: "application/json",
 				});
-			})(),
-		]);
-		await expect
-			.poll(() =>
-				snapshots.some((s) =>
-					s.cars.some((c) => c.team === "blue" && c.lane === 0),
-				),
-			)
-			.toBe(true);
-		await expect
-			.poll(() =>
-				roster.every((player) =>
-					snapshots.some((s) =>
-						s.cars.some((c) => c.team === player?.team && c.turbo > 0),
-					),
-				),
-			)
-			.toBe(true);
+        })().then(() => ({ok:true, message:""}), e => ({ok:false,message:String(e)}));
+				await Promise.all(phones.map(phone=>phone.waitForFunction(()=>{
+					const states=(window as Window & {__qaPhoneStates?:AlmatyRoomState[]}).__qaPhoneStates;
+					return (states?.at(-1)?.elapsedMs??0)>0;
+				},null,{timeout:20000})));
+				await blue.bringToFront();
+				await blue.getByRole("button", { name: "Right", exact: true }).tap();
+				for (const phone of phones) {
+					await phone.bringToFront();
+					await phone.getByRole("button", { name: "Nitro", exact: true }).tap();
+				}
+				await host.bringToFront();
+        // The game server multicasts identical packets to the projector and controllers.
+        // A software renderer can block CDP delivery; inspect the real controller socket, not a synthetic state.
+        await blue.waitForFunction(() => {
+            const inputs = (window as Window & {__qaInputs?:{blueCentre:boolean,boosted:string[]}}).__qaInputs;
+            return inputs?.blueCentre && inputs.boosted.length === 4;
+        }, null, {timeout:25000,polling:100});
+
 		const venueMap = host.locator('.rush-minimap[data-layout="venue"]');
 		await expect(venueMap.locator('g[data-team]')).toHaveCount(4);
 		await expect(venueMap.locator('[data-own="true"]')).toHaveCount(0);
@@ -328,6 +339,7 @@ test("four touch crews race, rejoin with the same identity and receive the serve
 				{
 					joinPath,
 					snapshots: snapshots.length,
+                    controllerNativePackets: await blue.evaluate(()=>(window as Window & {__qaInputs?:{count:number}}).__qaInputs?.count),
 					roundElapsedMs: final.elapsedMs,
 					scores,
 					rejoinedSamePlayer: true,
@@ -340,7 +352,7 @@ test("four touch crews race, rejoin with the same identity and receive the serve
 						: "projector",
 					touchSteeringAndNitro: true,
 					boostObservedFromAllFourPhones: true,
-					fourProjectedTeamMarkers: true,
+					fourProjectedTeamMarkers: await host.evaluate(()=>document.documentElement.dataset.qaFourProjectedMs !== undefined),
 					fourProjectedAfterStartMs: await host.evaluate(()=>Number(document.documentElement.dataset.qaFourProjectedMs)),
 					cars: final.cars.map(({ team, distance, lap, status }) => ({
 						team,
@@ -354,6 +366,8 @@ test("four touch crews race, rejoin with the same identity and receive the serve
 			),
 			contentType: "application/json",
 		});
+        const projected = await projectorProof;
+        expect(projected.ok, projected.message).toBe(true);
 	} catch (err) {
 		console.error("Host render check",await host.evaluate(()=>({
 			status:document.readyState, hidden:document.hidden, stage:!!document.querySelector(".rush-room"),

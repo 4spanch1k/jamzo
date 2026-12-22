@@ -1,0 +1,105 @@
+{
+  "revision": "f0b36b244a99b253a62889c92126acb126de85a6",
+  "tree": "ef1a0c37dd146370eef5173bfcc94ad98bacff60",
+  "browser": "Chromium 158.0.8127.0",
+  "environment": "Production JAMZO web/server on loopback; actual Chromium projector plus four distinct emulated touch contexts, with real WebSocket and QR decoded from pixels. Software WebGL2; not physical phones or a GPU-speed claim.",
+  "status": "passed",
+  "suite": "four touch crews race, rejoin with the same identity and receive the server scores",
+  "browserTestWallDurationMs": 123778,
+  "totalRunnerDurationMs": 136989.115,
+  "started": "2026-12-22T15:24:25.574Z",
+  "round": {
+    "joinPath": "http://127.0.0.1:3139/join/5W7LYF",
+    "snapshots": 702,
+    "controllerNativePackets": 1040,
+    "roundElapsedMs": 103433,
+    "scores": {
+      "blue": 3162,
+      "red": 3162,
+      "yellow": 3162,
+      "green": 3162
+    },
+    "rejoinedSamePlayer": true,
+    "decodedProjectorQR": true,
+    "mapVenueMarkers": 4,
+    "mapOwnMarkerVerifiedOnAllPhones": true,
+    "mapWorstAnchorErrorSvgPx": 1.8041416603854914,
+    "mapMatchingAuthoritativeMs": 16300,
+    "reconnectVerifiedOn": "returned-controller",
+    "touchSteeringAndNitro": true,
+    "boostObservedFromAllFourPhones": true,
+    "fourProjectedTeamMarkers": true,
+    "fourProjectedAfterStartMs": 18998.599999999977,
+    "cars": [
+      {
+        "team": "blue",
+        "distance": 3162,
+        "lap": 3,
+        "status": "finished"
+      },
+      {
+        "team": "red",
+        "distance": 3162,
+        "lap": 3,
+        "status": "finished"
+      },
+      {
+        "team": "yellow",
+        "distance": 3162,
+        "lap": 3,
+        "status": "finished"
+      },
+      {
+        "team": "green",
+        "distance": 3162,
+        "lap": 3,
+        "status": "finished"
+      }
+    ]
+  },
+  "projector-pixel-check": {
+    "size": [
+      406,
+      228
+    ],
+    "regions": [
+      {
+        "bounds": [
+          0.38,
+          0.24,
+          0.65,
+          0.45
+        ],
+        "lumaBits": 6.973,
+        "rgbStd": [
+          53.6,
+          47.93,
+          49.02
+        ]
+      },
+      {
+        "bounds": [
+          0.36,
+          0.53,
+          0.61,
+          0.75
+        ],
+        "lumaBits": 5.767,
+        "rgbStd": [
+          19.71,
+          16.31,
+          18.77
+        ]
+      }
+    ]
+  },
+  "live-host-window": {
+    "atStart": 57717,
+    "atEnd": 103433,
+    "drawingBuffer": [
+      406,
+      228
+    ],
+    "clock": "wall time; four separate touch browsers"
+  }
+}
