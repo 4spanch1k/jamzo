@@ -10,12 +10,32 @@ const players = [
 	{ id: "yellow-one", team: "yellow" },
 	{ id: "green-one", team: "green" },
 ] as const;
-const round = () => almatyRush.create([...players], start);
+const round = () => almatyRush.create([...players], start - 3000);
 const state = (game: ReturnType<typeof round>): AlmatyRoomState =>
 	game.view().state;
 const move = (direction: -1 | 1) => ({ type: "steer", direction });
 
 describe("Almaty Rush room authority", () => {
+	it("holds the grid for the shared countdown and starts the race clock on green", () => {
+		const game = almatyRush.create([...players], start);
+		const grid = state(game).cars.map(({ x, distance }) => ({ x, distance }));
+		expect(state(game).countdown).toBe(3);
+		expect(state(game).cars.every((car) => car.speed === 0)).toBe(true);
+		game.tick(start + 1900);
+		expect(state(game).countdown).toBe(2);
+		expect(game.input("red-one", move(-1), start + 2000)).toBe("round_closed");
+		game.tick(start + 2999);
+		expect(state(game).countdown).toBe(1);
+		expect(state(game).elapsedMs).toBe(0);
+		expect(state(game).cars.map(({ x, distance }) => ({ x, distance }))).toEqual(grid);
+		game.tick(start + 3000);
+		expect(state(game).countdown).toBe(0);
+		expect(state(game).elapsedMs).toBe(0);
+		expect(game.input("red-one", move(-1), start + 3000)).toBeNull();
+		game.tick(start + 3100);
+		expect(state(game).elapsedMs).toBe(100);
+		expect(state(game).cars[1].distance).toBeGreaterThan(grid[1].distance);
+	});
 	it("starts with four real team cars and never exposes participant identifiers", () => {
 		const game = round();
 		const first = game.view();

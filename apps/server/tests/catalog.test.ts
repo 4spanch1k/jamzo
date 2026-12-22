@@ -8,7 +8,7 @@ import type {
 } from "@partyverse/protocol";
 import { io, type Socket } from "socket.io-client";
 import { expect, it } from "vitest";
-import { almatyRush } from "../../../games/almaty-rush/src/room-game";
+import { almatyRush, type AlmatyRoomState } from "../../../games/almaty-rush/src/room-game";
 import {
 	bombParty,
 	type BombPartyState,
@@ -81,6 +81,17 @@ it("reuses a live host and four controllers across all five game modules", async
 					"tower-rush": { type: "drop" },
 				} as const;
 				const input = inputs[game.id as keyof typeof inputs];
+				if (game.id === "almaty-rush") {
+					await new Promise<void>((resolve) => {
+						function listener(gameView: NonNullable<RoomView["game"]>) {
+							if ((gameView.state as AlmatyRoomState).countdown === 0) {
+								host.off("game", listener);
+								resolve();
+							}
+						}
+						host.on("game", listener);
+					});
+				}
 				await send(controller, { type: "input", input });
 			}
 			const updated = await new Promise<NonNullable<RoomView["game"]>>(

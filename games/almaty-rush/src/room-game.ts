@@ -48,6 +48,7 @@ export interface AlmatyRoomState {
 	kind: "almaty-rush";
 	cars: AlmatyCarView[];
 	elapsedMs: number;
+	countdown: number;
 	lapLength: number;
 	lapCount: number;
 	finish: number;
@@ -58,6 +59,7 @@ const stepMs = 1000 / 60;
 const steeringWindowFrames = 6;
 const nitroWindowMs = 800;
 const durationMs = 120_000;
+const countdownMs = 3000;
 
 interface Car {
 	team: AlmatyTeam;
@@ -117,6 +119,7 @@ function createRound(players: readonly Participant[], startAt = Date.now()) {
 	}
 	const running = cars.filter((car) => car.crew > 0);
 	const drivers = running.map((car) => car.race);
+	const goAt = startAt + countdownMs;
 	let frame = 0;
 	let clock = startAt;
 	let complete = running.length === 0;
@@ -126,7 +129,7 @@ function createRound(players: readonly Participant[], startAt = Date.now()) {
 		if (complete || !Number.isFinite(now)) return;
 		clock = Math.max(clock, now);
 		const limit = Math.floor(
-			(Math.min(durationMs, clock - startAt) + 0.000001) / stepMs,
+			(Math.min(durationMs, Math.max(0, clock - goAt)) + 0.000001) / stepMs,
 		);
 		while (frame < limit && !complete) {
 			frame++;
@@ -147,7 +150,7 @@ function createRound(players: readonly Participant[], startAt = Date.now()) {
 					car.nitro.delete(id);
 			}
 		}
-		if (!complete && clock - startAt >= durationMs) {
+		if (!complete && clock - goAt >= durationMs) {
 			timeout = true;
 			complete = true;
 		}
@@ -163,7 +166,7 @@ function createRound(players: readonly Participant[], startAt = Date.now()) {
 			if (!action || !Number.isFinite(now)) return "invalid_input";
 			advance(now);
 			const race = car.race;
-			if (complete || status(race) !== "racing") return "round_closed";
+			if (complete || clock < goAt || status(race) !== "racing") return "round_closed";
 			if (action.type === "steer") {
 				// One-person crews need no vote. Preserve each tap and apply it on
 				// receipt; multiplayer crews still get one ballot per person/window.
@@ -184,6 +187,7 @@ function createRound(players: readonly Participant[], startAt = Date.now()) {
 			const snapshot: AlmatyRoomState = {
 				kind: "almaty-rush",
 				elapsedMs: Math.min(durationMs, Math.round(frame * stepMs)),
+				countdown: Math.max(0, Math.ceil((goAt - clock) / 1000)),
 				lapLength,
 				lapCount,
 				finish,
@@ -201,7 +205,7 @@ function createRound(players: readonly Participant[], startAt = Date.now()) {
 						steerAngle: race.steerAngle,
 						slipAngle: race.slipAngle,
 						longAccel: race.longAccel,
-						speed: crew && !complete && phase === "racing" ? speed(race) : 0,
+						speed: crew && !complete && clock >= goAt && phase === "racing" ? speed(race) : 0,
 						hits: race.hits,
 						charges: race.charges,
 						turbo: race.turbo,
@@ -251,7 +255,7 @@ function createRound(players: readonly Participant[], startAt = Date.now()) {
 
 export const almatyRush = {
 	id: "almaty-rush",
-	durationMs,
+	durationMs: durationMs + countdownMs,
 	teamCount: 4,
 	create: createRound,
 } satisfies Game;

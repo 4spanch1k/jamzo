@@ -89,6 +89,7 @@ export function CatalogController({ room, playerId, language, enabled, send }: {
   const ownScore = player && Object.entries(room.game?.scores ?? {}).find(([team]) => team === player.team)?.[1];
   const rocketResult = room.gameId === "rocket-rush" && room.phase === "finished" && player && room.roundPlayers.includes(player.id);
   const almaty = room.gameId === "almaty-rush" ? room.game?.state as AlmatyRoomState | undefined : undefined;
+  const rushStarting = (almaty?.countdown ?? 0) > 0;
   const bomb = room.gameId === "bomb-party" ? room.game?.state as BombPartyState | undefined : undefined;
   const survivors = bomb && new Set(bomb.players.filter((p) => p.alive).map((p) => p.id));
   const spectating = !enabled || (!!survivors && !survivors.has(playerId));
@@ -136,10 +137,11 @@ export function CatalogController({ room, playerId, language, enabled, send }: {
       car={enabled && player && room.phase === "playing" ? almaty?.cars.find(car => car.team === player.team && car.status === "racing") : undefined} />}
     {player && <p>{teamLabel(player.team, language)} · {room.code}{ownScore == null ? "" : ` · ${ownScore}`}</p>}
     {rocketResult ? <RocketControllerResult room={room} team={player.team} language={language} /> : spectating && <p role="status">{room.phase === "lobby" ? t.waiting : t.spectator}</p>}
+    {rushStarting && <p role="status" aria-live="polite">{almaty?.countdown}</p>}
     {room.gameId === "almaty-rush" && <div className="catalog-keys">
-      <RushSteerButton label={t.left} disabled={!enabled} press={() => play({ type: "steer", direction: -1 })} />
-      {button(t.boost, { type: "boost" })}
-      <RushSteerButton label={t.right} disabled={!enabled} press={() => play({ type: "steer", direction: 1 })} />
+      <RushSteerButton label={t.left} disabled={!enabled || rushStarting} press={() => play({ type: "steer", direction: -1 })} />
+      {button(t.boost, { type: "boost" }, rushStarting)}
+      <RushSteerButton label={t.right} disabled={!enabled || rushStarting} press={() => play({ type: "steer", direction: 1 })} />
     </div>}
     {almaty?.kind === "almaty-rush" && <Suspense fallback={null}>
       <ControllerMinimap state={almaty} own={player?.team} language={language} />

@@ -30,7 +30,7 @@ describe("Almaty lane commands", () => {
 	});
 
 	it.each([50, 100, 200])("applies solo crew taps in order on arrival with %i ms in transit", (delay) => {
-		const round = almatyRush.create([{ id: "phone", team: "blue" }], 0);
+		const round = almatyRush.create([{ id: "phone", team: "blue" }], -3000);
 		const car = () => round.view().state.cars[0];
 		const input = (direction: -1 | 1, when: number) =>
 			expect(round.input("phone", { type: "steer", direction }, when)).toBeNull();

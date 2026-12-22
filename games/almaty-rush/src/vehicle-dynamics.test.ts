@@ -108,7 +108,7 @@ describe("single-track arcade chassis", () => {
 	});
 
 	it("exports genuine signed axle, slip and acceleration states in authoritative room snapshots", () => {
-		const room = almatyRush.create([{ id: "a", team: "blue" }], 0);
+		const room = almatyRush.create([{ id: "a", team: "blue" }], -3000);
 		room.input("a", { type: "steer", direction: 1 }, 0);
 		room.tick(100);
 		const car = room.view().state.cars[0];
