@@ -1,0 +1,74 @@
+[
+  {
+    "mode": "720p",
+    "xyxy": [
+      25,
+      324,
+      307,
+      460
+    ],
+    "exactlyEqualFraction": 1.0,
+    "withinOneFraction": 1.0,
+    "meanRgbAbsoluteError": 0.0
+  },
+  {
+    "mode": "720p",
+    "xyxy": [
+      960,
+      331,
+      1203,
+      489
+    ],
+    "exactlyEqualFraction": 1.0,
+    "withinOneFraction": 1.0,
+    "meanRgbAbsoluteError": 0.0
+  },
+  {
+    "mode": "1080p",
+    "xyxy": [
+      38,
+      486,
+      460,
+      691
+    ],
+    "exactlyEqualFraction": 1.0,
+    "withinOneFraction": 1.0,
+    "meanRgbAbsoluteError": 0.0
+  },
+  {
+    "mode": "1080p",
+    "xyxy": [
+      1440,
+      496,
+      1804,
+      734
+    ],
+    "exactlyEqualFraction": 1.0,
+    "withinOneFraction": 1.0,
+    "meanRgbAbsoluteError": 0.0
+  },
+  {
+    "mode": "1440p",
+    "xyxy": [
+      51,
+      648,
+      614,
+      921
+    ],
+    "exactlyEqualFraction": 1.0,
+    "withinOneFraction": 1.0,
+    "meanRgbAbsoluteError": 0.0
+  },
+  {
+    "mode": "1440p",
+    "xyxy": [
+      1920,
+      662,
+      2406,
+      979
+    ],
+    "exactlyEqualFraction": 1.0,
+    "withinOneFraction": 1.0,
+    "meanRgbAbsoluteError": 0.0
+  }
+]

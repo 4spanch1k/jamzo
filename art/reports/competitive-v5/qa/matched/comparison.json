@@ -1,0 +1,177 @@
+{
+  "baseline": "b50043aa2fdedefe8dec65068d5b13caf2169385",
+  "candidate": "f0b36b244a99b253a62889c92126acb126de85a6",
+  "frozenTapeSource": "b50043aa2fdedefe8dec65068d5b13caf2169385",
+  "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+  "scope": "Actual full-quality WebGL render throughput on 12 sampled first-lap poses after four warmups from explicit V4 snapshots. Confirmation compares submitted camera lens/transforms and all four vehicle orientations and positions. Not continuous realtime, not hardware FPS; one run per size. A null particle counter means not instrumented.",
+  "comparison": [
+    {
+      "mode": "720p",
+      "buffer": [
+        1280,
+        720
+      ],
+      "allRenderedVehicleCameraTransformsMatched": false,
+      "baseline": {
+        "poseChecksum": "51d691cd",
+        "endingMetres": 1054.1587606067014,
+        "png": "01-720p-all-on.png",
+        "stats": {
+          "fps": 0.49587391579234075,
+          "meanMs": 2016.641666666682,
+          "stdMs": 1187.1784943430116,
+          "p50": 1630.6500000000233,
+          "p95": 4027.5249999999533,
+          "p99": 4246.864999999953,
+          "maxMs": 4301.699999999953,
+          "cpu": 15.04999999993015,
+          "gpu": 947.413847,
+          "gpuSamples": 12,
+          "calls": 123.5,
+          "triangles": 94423
+        },
+        "textureCount": 35,
+        "geometryCount": 117,
+        "heapDeltaUnforcedBytes": 4676500,
+        "maxActiveContactSprites": null,
+        "maxActiveBarrierFragments": null
+      },
+      "candidate": {
+        "poseChecksum": "f2750892",
+        "endingMetres": 1054.1587606067014,
+        "png": "01-720p-all-on.png",
+        "stats": {
+          "fps": 0.657296539333717,
+          "meanMs": 1521.3833333333412,
+          "stdMs": 1166.8486640187475,
+          "p50": 841.8500000000931,
+          "p95": 3413.400000000093,
+          "p99": 3520.7600000000934,
+          "maxMs": 3547.600000000093,
+          "cpu": 9.00000000023283,
+          "gpu": 880.1985775,
+          "gpuSamples": 12,
+          "calls": 123.5,
+          "triangles": 108539
+        },
+        "textureCount": 35,
+        "geometryCount": 150,
+        "heapDeltaUnforcedBytes": 4008124,
+        "maxActiveContactSprites": 12,
+        "maxActiveBarrierFragments": 4
+      }
+    },
+    {
+      "mode": "1080p",
+      "buffer": [
+        1920,
+        1080
+      ],
+      "allRenderedVehicleCameraTransformsMatched": false,
+      "baseline": {
+        "poseChecksum": "51d691cd",
+        "endingMetres": 1054.1587606067014,
+        "png": "02-1080p-all-on.png",
+        "stats": {
+          "fps": 0.2739388294593823,
+          "meanMs": 3650.449999999992,
+          "stdMs": 3406.9252906152356,
+          "p50": 2630.6999999997206,
+          "p95": 9228.064999999984,
+          "p99": 13172.093000000077,
+          "maxMs": 14158.100000000093,
+          "cpu": 24.050000000046566,
+          "gpu": 2524.6367419999997,
+          "gpuSamples": 12,
+          "calls": 123.5,
+          "triangles": 94423
+        },
+        "textureCount": 35,
+        "geometryCount": 117,
+        "heapDeltaUnforcedBytes": 2911096,
+        "maxActiveContactSprites": null,
+        "maxActiveBarrierFragments": null
+      },
+      "candidate": {
+        "poseChecksum": "f2750892",
+        "endingMetres": 1054.1587606067014,
+        "png": "02-1080p-all-on.png",
+        "stats": {
+          "fps": 0.35757599234787074,
+          "meanMs": 2796.6083333333568,
+          "stdMs": 1677.616556536119,
+          "p50": 2025.5999999998603,
+          "p95": 5517.745000000227,
+          "p99": 5816.98900000027,
+          "maxMs": 5891.800000000279,
+          "cpu": 19.350000000093132,
+          "gpu": 1692.107031,
+          "gpuSamples": 12,
+          "calls": 123.5,
+          "triangles": 108539
+        },
+        "textureCount": 35,
+        "geometryCount": 150,
+        "heapDeltaUnforcedBytes": -2731404,
+        "maxActiveContactSprites": 12,
+        "maxActiveBarrierFragments": 4
+      }
+    },
+    {
+      "mode": "1440p",
+      "buffer": [
+        2560,
+        1440
+      ],
+      "allRenderedVehicleCameraTransformsMatched": false,
+      "baseline": {
+        "poseChecksum": "51d691cd",
+        "endingMetres": 1054.1587606067014,
+        "png": "03-1440p-all-on.png",
+        "stats": {
+          "fps": 0.3526942904672631,
+          "meanMs": 2835.316666666651,
+          "stdMs": 1945.6465424263179,
+          "p50": 1902.6999999999534,
+          "p95": 5725.260000000009,
+          "p99": 6017.771999999928,
+          "maxMs": 6090.899999999907,
+          "cpu": 13,
+          "gpu": 1692.5799855,
+          "gpuSamples": 12,
+          "calls": 123.5,
+          "triangles": 94423
+        },
+        "textureCount": 35,
+        "geometryCount": 117,
+        "heapDeltaUnforcedBytes": 3879928,
+        "maxActiveContactSprites": null,
+        "maxActiveBarrierFragments": null
+      },
+      "candidate": {
+        "poseChecksum": "f2750892",
+        "endingMetres": 1054.1587606067014,
+        "png": "03-1440p-all-on.png",
+        "stats": {
+          "fps": 0.2906751414619009,
+          "meanMs": 3440.2666666666823,
+          "stdMs": 2024.1811201623918,
+          "p50": 3452.6999999999534,
+          "p95": 6955.429999999864,
+          "p99": 7872.125999999826,
+          "maxMs": 8101.299999999814,
+          "cpu": 9.700000000186265,
+          "gpu": 2873.644705,
+          "gpuSamples": 12,
+          "calls": 123.5,
+          "triangles": 108539
+        },
+        "textureCount": 35,
+        "geometryCount": 150,
+        "heapDeltaUnforcedBytes": -1300120,
+        "maxActiveContactSprites": 12,
+        "maxActiveBarrierFragments": 4
+      }
+    }
+  ]
+}
