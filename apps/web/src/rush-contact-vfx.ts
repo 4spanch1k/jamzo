@@ -1,11 +1,16 @@
 import * as T from "three";
+import { exhaustTints } from "./rush-neon";
 import {
 	gates,
 	impactSeconds,
 	pickups,
 } from "../../../games/almaty-rush/src/race";
 
+// Only read the visual subset of the authoritative server contact; no client collision detection.
+type ContactMark = { id: string; seconds: number; distance: number; x: number; normalX: number; normalZ: number; strength: number; kind: string; nitro: boolean };
+const perCarCapacity = 32; // 8 gate + 4 pickup + 3 tyre + 6 exhaust + 8 vehicle = 29 max.
 export type ContactState = {
+	lastContact?: ContactMark;
 	impact: number;
 	lastBarrier: number;
 	impactSide: -1 | 1;
@@ -42,7 +47,7 @@ export function createContactVfx(
 	);
 	texture.colorSpace = T.SRGBColorSpace;
 	const geometry = new T.PlaneGeometry(1, 1);
-	const data = new T.InstancedBufferAttribute(new Float32Array(4 * 16 * 2), 2);
+	const data = new T.InstancedBufferAttribute(new Float32Array(4 * perCarCapacity * 2), 2);
 	data.setUsage(T.DynamicDrawUsage);
 	geometry.setAttribute("rushFxData", data);
 	const material = new T.MeshBasicMaterial({
@@ -71,7 +76,7 @@ export function createContactVfx(
 				"#include <map_fragment>\ndiffuseColor.a*=rushFxAlpha;",
 			);
 	};
-	const mesh = new T.InstancedMesh(geometry, material, 4 * 16);
+	const mesh = new T.InstancedMesh(geometry, material, 4 * perCarCapacity);
 	mesh.name = "rush-contact-bursts";
 	mesh.count = 0;
 	mesh.visible = false;
@@ -103,6 +108,13 @@ export function createContactVfx(
 		last: -Infinity, next: 0,
 		puffs: Array.from({ length: 3 }, () => ({ born: -Infinity, origin: new T.Vector3(), scale: 0 })),
 	}));
+	const vapour = Array.from({ length: 4 }, () => ({
+		last: -Infinity, next: 0,
+		motes: Array.from({ length: 6 }, () => ({
+			born: -Infinity, origin: new T.Vector3(), velocity: new T.Vector3(),
+		})),
+	}));
+	const usedEvents = new Set<string>();
 	let count = 0,
 		chipCount = 0;
 	function sprite(
@@ -132,6 +144,53 @@ export function createContactVfx(
 	return {
 		begin() {
 			count = chipCount = 0;
+			usedEvents.clear();
+		},
+		exhaust(slot: number, seconds: number, powered: boolean, axle: T.Object3D, camera: T.Camera, reduced: boolean) {
+			const trail = vapour[slot];
+			if (seconds < trail.last || reduced) {
+				for (const mote of trail.motes) mote.born = -Infinity;
+				trail.last = -Infinity;
+			}
+			if (reduced) return;
+			if (powered && seconds - trail.last >= .045) {
+				const i = trail.next, side = i % 2 ? 1 : -1;
+				trail.next = (i + 1) % trail.motes.length;
+				const mote = trail.motes[i];
+				mote.origin.set(side * .38, .338, 2.24).applyQuaternion(axle.quaternion).add(axle.position);
+				mote.velocity.set(side * (.26 + .09 * i), .34 + .05 * i, 3.4 + .22 * i).applyQuaternion(axle.quaternion);
+				mote.born = trail.last = seconds;
+			}
+			anchor.quaternion.identity();
+			for (const mote of trail.motes) {
+				const age = seconds - mote.born, t = age / .27;
+				if (t < 0 || t >= 1) continue;
+				anchor.position.copy(mote.origin).addScaledVector(mote.velocity, age);
+				sprite(camera, 1, 0, 0, 0, .33 * (1 - .65 * t), .22 * (1 - .65 * t), t * .4, exhaustTints[slot], .84 * (1 - t));
+			}
+		},
+		vehicle(source: object, seconds: number, camera: T.Camera, reduced: boolean) {
+			const event = (source as { lastContact?: ContactMark }).lastContact;
+			if (!event) return;
+			const age = seconds - event.seconds;
+			if (age < -.001 || age >= .46 || usedEvents.has(event.id)) return;
+			usedEvents.add(event.id);
+			const t = Math.max(0, age) / .46, speed = .6 + .8 * event.strength;
+			place(anchor, event.distance, event.x * 4.3, .41);
+			// A contact event contains a shared point; pair recipients must not double draw.
+			// Normals are track-local (+Z forward); local model forward is -Z.
+			const nx = event.normalX, nz = -event.normalZ;
+			for (let i = 0; i < (reduced ? 1 : 6); i++) {
+				const angle = Math.sin(i * 1.7 + .43), kick = (.2 + t * (1.4 + .21 * i)) * speed;
+				const dx = nx * .57 - nz * angle, dz = nz * .57 + nx * angle;
+				sprite(camera, 1, dx * kick, .03 + Math.max(0, (.45 + .14 * i) * 4 * t * (1-t) - .33*t), dz * kick,
+					(.26 + .045*i)*(1-.52*t), .14, angle * 1.3, spark, (1-t)*(reduced ? .55 : .96));
+			}
+			if (!reduced) for (let i=0;i<2;i++) {
+				const side=(i ? 1 : -1)*.22;
+				sprite(camera,0,nx*t*.92-nz*side,.08+t*.5,nz*t*.92+nx*side,
+					.43+t*1.15,.3+t*.67,side*(1+t),smoke,(1-t)*(.23+.15*event.strength));
+			}
 		},
 		tyres(slot: number, seconds: number, scrub: number, axle: T.Object3D, camera: T.Camera, reduced: boolean) {
 			const trail = trails[slot];

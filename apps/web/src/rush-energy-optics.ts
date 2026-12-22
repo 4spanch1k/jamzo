@@ -83,9 +83,9 @@ export function addEnergyOptics(
 		vertexShader: `
 			attribute vec2 tag,roadUv; varying vec2 deckUv;
 			uniform float energy[${objects.length}]; uniform float crystalY[${pickupCount}];
-			varying vec2 p; varying float mode; varying float power;
+			varying vec2 p; varying float mode; varying float power; varying float beat;
 			void main() {
-				p=uv*2.-1.;deckUv=roadUv;mode=tag.x;power=energy[int(tag.y)];
+				p=uv*2.-1.;deckUv=roadUv;mode=tag.x;power=energy[int(tag.y)];beat=mode<1.5 ? crystalY[min(int(tag.y),${pickupCount-1})] / .12 : 0.;
 				if(power<.001){gl_Position=vec4(2.,2.,2.,1.); return;}
 				vec3 wp=position;
 				if(mode<.5) wp.y+=crystalY[int(tag.y)];
@@ -95,7 +95,7 @@ export function addEnergyOptics(
 			}`,
 		fragmentShader: `
 			uniform sampler2D asphaltNormal; varying vec2 deckUv;
-			varying vec2 p; varying float mode; varying float power;
+			varying vec2 p; varying float mode; varying float power; varying float beat;
 			void main(){
 				vec3 tint=vec3(.73,.17,1.); float strength;
 				float r=dot(p,p);
@@ -104,15 +104,17 @@ export function addEnergyOptics(
 					// against the opaque cube, cars, uprights and other shields.
 					float halo=1.-smoothstep(.65,1.,r);
 					float flare=exp(-abs(p.y)*38.-abs(p.x)*2.8);
-					strength=(.62*exp(-4.6*r)+.34*flare)*halo;
+					float facet=exp(-abs(abs(p.x)+abs(p.y)-.65)*16.);
+					strength=(.54*exp(-4.6*r)+.31*flare+.10*facet)*halo*(1.+.14*beat);
 					tint=mix(tint,vec3(1.,.72,1.),flare);
 				} else if(mode<1.5) {
-					strength=.39*exp(-2.9*r)*(1.-smoothstep(.69,1.,r));
+					float annulus=exp(-abs(r-(.32+.055*beat))*18.);
+					strength=(.37*exp(-2.9*r)+.12*annulus)*(1.-smoothstep(.69,1.,r));
 				} else {
 					// Light from the perimeter of the actual 3.5 x 5.2 m plate.
 					vec2 d=abs(p)*vec2(3.1,4.1)-vec2(1.75,2.6);
 					float s=length(max(d,0.))+min(max(d.x,d.y),0.);
-					strength=(.48*exp(-max(0.,s)*2.1)+.25*exp(-abs(s)*10.))*smoothstep(-.11,.04,s)
+					strength=(.49*exp(-max(0.,s)*2.1)+.37*exp(-abs(s)*10.))*smoothstep(-.11,.04,s)
 						*(1.-smoothstep(.87,1.,max(abs(p.x),abs(p.y))));
 					tint=mix(vec3(.025,.42,1.),vec3(.32,.94,1.),exp(-abs(s)*4.));
 				}
