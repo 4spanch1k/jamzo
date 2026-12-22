@@ -73,3 +73,50 @@ describe("on-track coupe draw budget", () => {
 		}
 	});
 });
+
+describe("production fictional fleet", () => {
+	it("ships truly different body geometry while preserving all four unsprung axle/contact positions", async () => {
+		const { scene } = await loadCoupe();
+		const shapes = ["gt", "red", "yellow", "green"] as const;
+		const paintSignatures = new Set<string>();
+		for (const team of shapes) {
+			const detailed = coupeBatches(scene, true, team),
+				distant = coupeBatches(scene, true, team, true);
+			try {
+				const shell = detailed.find((b) => b.source === "Paint_Red")!.geometry;
+				const verts = shell.getAttribute("position");
+				shell.computeBoundingBox();
+				expect(
+					shell.boundingBox!.max.z - shell.boundingBox!.min.z,
+				).toBeLessThan(4.75);
+				paintSignatures.add(
+					[verts.count, shell.boundingBox!.max.y.toFixed(3)].join(":"),
+				);
+				const tris = (bits: typeof detailed) =>
+					bits.reduce((n, b) => n + b.geometry.index!.count / 3, 0);
+				expect(tris(distant)).toBeLessThan(tris(detailed) * 0.9);
+				expect(detailed.length).toBeLessThanOrEqual(12);
+				const tyre = detailed.find((b) => b.source === "Rubber")!.geometry;
+				const pos = tyre.getAttribute("position"),
+					tag = tyre.getAttribute("rushWheel");
+				const hubs = new Set<string>();
+				for (let v = 0; v < pos.count; v++)
+					if (tag.getX(v) === 1)
+						hubs.add(
+							[Math.sign(pos.getX(v)), Math.sign(pos.getZ(v))].join(":"),
+						);
+				expect(hubs.size).toBe(4);
+				for (const part of ["Glass", "BrakeDisc", "Headlight", "Chrome"])
+					expect(detailed.find((b) => b.source === part)).toBeDefined();
+				if (team !== "gt")
+					expect(detailed.find((b) => b.source === "TailOptic")).toBeDefined();
+			} finally {
+				for (const b of [...detailed, ...distant]) {
+					b.material.dispose();
+					b.geometry.dispose();
+				}
+			}
+		}
+		expect(paintSignatures.size).toBe(4);
+	});
+});

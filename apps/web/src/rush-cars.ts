@@ -43,7 +43,7 @@ function destroyScene(scene: T.Object3D) {
 	for (const material of materials) material.dispose();
 }
 
-function paint(color: number, striped: boolean) {
+function paint(color: number, team: number) {
 	const enamel = new T.MeshPhysicalMaterial({
 		color,
 		metalness: 0.49,
@@ -53,10 +53,11 @@ function paint(color: number, striped: boolean) {
 		envMapIntensity: 1.0,
 		ior: 1.52,
 	});
-	if (striped) {
+	{
 		// Automotive vinyl follows the actual body and roof surfaces. The dark glass is
 		// a separate batch, so the stripes break naturally instead of painting the window.
 		enamel.onBeforeCompile = (shader) => {
+			shader.uniforms.uRushLivery = { value: team };
 			shader.vertexShader = shader.vertexShader
 				.replace(
 					"#include <common>",
@@ -69,16 +70,31 @@ function paint(color: number, striped: boolean) {
 			shader.fragmentShader = shader.fragmentShader
 				.replace(
 					"#include <common>",
-					"#include <common>\nvarying vec3 vRushPaint;",
+					"#include <common>\nvarying vec3 vRushPaint; uniform float uRushLivery;",
 				)
 				.replace(
 					"#include <color_fragment>",
 					`#include <color_fragment>
-          float band = abs(abs(vRushPaint.x) - 0.155);
-          float aa = max(fwidth(band), .003);
-          float decal = (1.0 - smoothstep(.056 - aa, .056 + aa, band))
-            * smoothstep(.50, .52, vRushPaint.y);
-          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.91, .93, .98), decal);`,
+          float band=abs(abs(vRushPaint.x)-.155), width=.056;
+          float gate=smoothstep(.50,.52,vRushPaint.y);
+          vec3 vinyl=vec3(.91,.93,.98);
+          if(uRushLivery > .5 && uRushLivery < 1.5){
+            // Asymmetric pale graphite offset pinstripes along the supercar's engine cover.
+            band=min(abs(vRushPaint.x-.27),abs(vRushPaint.x-.326)+.008);
+            width=.020;vinyl=vec3(.36,.39,.42);gate=smoothstep(.57,.60,vRushPaint.y);
+          }else if(uRushLivery>1.5 && uRushLivery<2.5){
+            // Satin charcoal twin stripes, broad on the muscle car's long hood.
+            band=abs(abs(vRushPaint.x)-.267);width=.104;vinyl=vec3(.024,.030,.041);
+          }else if(uRushLivery>2.5){
+            // Japanese tuner: ivory sill stripe sweeps upward over the rear quarter.
+            float h=.38+.10*smoothstep(-.64,1.20,vRushPaint.z);
+            band=min(abs(vRushPaint.y-h),abs(vRushPaint.y-h-.05)+.009);
+            width=.019;gate=smoothstep(.72,.81,abs(vRushPaint.x));
+            vinyl=vec3(.76,.85,.80);
+          }
+          float aa=clamp(fwidth(band),.002,.045);
+          float decal=(1.-smoothstep(width-aa,width+aa,band))*gate;
+          diffuseColor.rgb=mix(diffuseColor.rgb,vinyl,decal);`,
 				)
 				.replace(
 					"#include <roughnessmap_fragment>",
@@ -89,12 +105,59 @@ function paint(color: number, striped: boolean) {
 					"#include <metalnessmap_fragment>\nmetalnessFactor=mix(metalnessFactor,.015,decal);",
 				);
 		};
-		enamel.customProgramCacheKey = () => "rush-coupe-double-pinstripe-v1";
+		enamel.customProgramCacheKey = () => "rush-v5-four-coachwork-liveries";
 	}
 	return enamel;
 }
 
-export function coupeBatches(scene: T.Object3D, details = true) {
+export const rushCoachwork = ["gt", "red", "yellow", "green"] as const;
+type TeamShape = (typeof rushCoachwork)[number];
+
+// All four designs share the original mounting points, imported running gear and exhaust bores.
+// Blender authors the complete coachwork; team colours never select a different physics body.
+function selectPart(
+	name: string,
+	team: TeamShape,
+	detail: boolean,
+	distant: boolean,
+) {
+	const wheel = /^wheel_[fr][lr]_/.test(name);
+	if (distant && wheel && !/_(tire|rim_barrel|hubcap)$/.test(name))
+		return false;
+	if (team === "gt") {
+		if (name.startsWith("v5_")) return false;
+		return (
+			detail ||
+			/^(?:car_body|mirror_[lr]|fastback_(?:BlackTrim|Paint_Red|Glass)|front_splitter|venturi_valance|wheel_[fr][lr]_(?:tire|rim_barrel))$/.test(
+				name,
+			)
+		);
+	}
+	if (wheel) return detail || /_(tire|rim_barrel)$/.test(name);
+	if (name.startsWith("rolled_exhaust_") || /^mirror_[lr]$/.test(name))
+		return detail;
+	const prefix = `v5_${team}_`;
+	if (!name.startsWith(prefix)) return false;
+	const part = name.slice(prefix.length);
+	if (
+		distant &&
+		/^(?:shutline|seat|hood_gill|diffuser|wing_stay|tag)/.test(part)
+	)
+		return false;
+	return (
+		detail ||
+		/^(?:shell|canopy_|splitter|undertray|rear_wing|endplate|ducktail|flying_buttress|hood_scoop)/.test(
+			part,
+		)
+	);
+}
+
+export function coupeBatches(
+	scene: T.Object3D,
+	details = true,
+	team: TeamShape = "gt",
+	distant = false,
+) {
 	scene.updateMatrixWorld(true);
 	const parts = new Map<
 		string,
@@ -103,7 +166,7 @@ export function coupeBatches(scene: T.Object3D, details = true) {
 	const matrix = new T.Matrix4();
 	scene.traverse((object) => {
 		if (!(object instanceof T.Mesh) || Array.isArray(object.material)) return;
-		if (!details && !/^(?:car_body|mirror_[lr]|fastback_(?:BlackTrim|Paint_Red|Glass)|front_splitter|venturi_valance|wheel_[fr][lr]_(?:tire|rim_barrel))$/.test(object.name)) return;
+		if (!selectPart(object.name, team, details, distant)) return;
 		const source = object.material.name;
 		const wheel = /^wheel_[fr][lr]_/.test(object.name);
 		const key = source;
@@ -213,7 +276,7 @@ function plumeGeometry() {
 			[0.37, 0, 0.338, 2.18, 6.24, 0.49, 1],
 			[0, 0.24, 0.338, 2.18, 6.24, 0.49, 1],
 			// A wider dim streak on the asphalt, in the same draw as the two jets.
-			[1.10, 0, 0.025, 2.1, 6.52, 0.83, 0.22],
+			[1.1, 0, 0.025, 2.1, 6.52, 0.83, 0.22],
 		]) {
 			const base = positions.length / 3;
 			positions.push(
@@ -318,10 +381,18 @@ export function installRushCarModels(
 			try {
 				if (disposed) return;
 				const details = rushDiagnosticEnabled("vehicleDetails");
-				const batches = coupeBatches(scene, details);
+				const garages = rushCoachwork.map((team) => ({
+					near: coupeBatches(scene, details, team),
+					far: coupeBatches(scene, details, team, true),
+				}));
 				const glass = rushDiagnosticEnabled("glass");
 				const jets = plumeGeometry();
-				const jetMap = new T.TextureLoader().load("/rush-art/feel-jets.webp", () => { if (!disposed) onReady(); });
+				const jetMap = new T.TextureLoader().load(
+					"/rush-art/feel-jets.webp",
+					() => {
+						if (!disposed) onReady();
+					},
+				);
 				jetMap.colorSpace = T.SRGBColorSpace;
 				const fascia = rearFasciaGeometry();
 				const fasciaMap = new T.TextureLoader().load(
@@ -349,23 +420,75 @@ export function installRushCarModels(
 				textures.add(jetMap);
 				textures.add(fasciaMap);
 				materials.add(fasciaMaterial);
-				for (const batch of batches) {
+				for (const batch of garages.flatMap(({ near, far }) => [
+					...near,
+					...far,
+				])) {
 					geometries.add(batch.geometry);
 					materials.add(batch.material);
 				}
-				if (!batches.some(({ source }) => source === "Paint_Red")) {
+				if (
+					garages.some(
+						({ near }) => !near.some(({ source }) => source === "Paint_Red"),
+					)
+				) {
 					release();
 					return;
 				}
 
 				cars.forEach(({ chassis, wheels, inputs, flame }, i) => {
-					const coupe = new T.Group(),
-						axles = new T.Group();
-					coupe.name = "rush-coupe";
-					const teamEnamel = paint(
-						palette[i % palette.length],
-						i === 0 || i === 1,
-					);
+					const shape = rushCoachwork[i % rushCoachwork.length];
+					const spec = garages[i % garages.length];
+					const bodyLOD = new T.LOD(),
+						axleLOD = new T.LOD();
+					bodyLOD.name = `rush-body-lod-${shape}`;
+					axleLOD.name = `rush-axle-lod-${shape}`;
+					const buildLevel = (batches: CoupeBatch[], far: boolean) => {
+						const coupe = new T.Group(),
+							axles = new T.Group();
+						coupe.name = far ? "rush-coupe-far" : "rush-coupe";
+						const teamEnamel = paint(
+							palette[i % palette.length],
+							i % palette.length,
+						);
+						materials.add(teamEnamel);
+						lampSpecular(teamEnamel, inputs);
+						for (const { source, wheel, geometry, material } of batches) {
+							if (source === "Glass" && !glass) continue;
+							let finish = source === "Paint_Red" ? teamEnamel : material;
+							if (wheel) {
+								finish = wheelMaterial(material, inputs);
+								materials.add(finish);
+							} else if (
+								source === "Glass" &&
+								material instanceof T.MeshStandardMaterial
+							) {
+								const glazing = material.clone();
+								glazing.onBeforeCompile = (shader) => {
+									shader.fragmentShader = shader.fragmentShader.replace(
+										"#include <opaque_fragment>",
+										`diffuseColor.a=mix(.45,.90,pow(1.-max(dot(normal,normalize(vViewPosition)),0.),2.7));
+#include <opaque_fragment>`,
+									);
+								};
+								lampSpecular(glazing, inputs);
+								finish = glazing;
+								materials.add(glazing);
+							}
+							const mesh = new T.Mesh(geometry, finish);
+							mesh.receiveShadow = !finish.transparent;
+							(wheel ? axles : coupe).add(mesh);
+						}
+						const fasciaMesh = new T.Mesh(fascia, fasciaMaterial);
+						fasciaMesh.visible = details && shape === "gt";
+						fasciaMesh.receiveShadow = true;
+						coupe.add(fasciaMesh);
+						const distance = far ? 53 : 0;
+						bodyLOD.addLevel(coupe, distance, 0.12);
+						axleLOD.addLevel(axles, distance, 0.12);
+					};
+					buildLevel(spec.near, false);
+					buildLevel(spec.far, true);
 					const nitro = new T.MeshBasicMaterial({
 						color: plumeColors[i % plumeColors.length],
 						map: jetMap,
@@ -378,44 +501,12 @@ export function installRushCarModels(
 						toneMapped: false,
 					});
 					exhaustOptics(nitro, inputs, i);
-					materials.add(teamEnamel);
 					materials.add(nitro);
-					lampSpecular(teamEnamel, inputs);
-					for (const { source, wheel, geometry, material } of batches) {
-						if (source === "Glass" && !glass) continue;
-						let finish = source === "Paint_Red" ? teamEnamel : material;
-						if (wheel) {
-							finish = wheelMaterial(material, inputs);
-							materials.add(finish);
-						} else if (
-							source === "Glass" &&
-							material instanceof T.MeshStandardMaterial
-						) {
-							const glazing = material.clone();
-							glazing.onBeforeCompile = (shader) => {
-								shader.fragmentShader = shader.fragmentShader.replace(
-									"#include <opaque_fragment>",
-									`diffuseColor.a=mix(.45,.90,pow(1.-max(dot(normal,normalize(vViewPosition)),0.),2.7));
-#include <opaque_fragment>`,
-								);
-							};
-							lampSpecular(glazing, inputs);
-							finish = glazing;
-							materials.add(glazing);
-						}
-						const mesh = new T.Mesh(geometry, finish);
-						mesh.receiveShadow = !finish.transparent;
-						(wheel ? axles : coupe).add(mesh);
-					}
-					const fasciaMesh = new T.Mesh(fascia, fasciaMaterial);
-					fasciaMesh.visible = details;
-					fasciaMesh.receiveShadow = true;
-					coupe.add(fasciaMesh);
 					const exhaust = new T.Mesh(jets, nitro);
 					flame.add(exhaust);
-					chassis.add(coupe);
-					wheels.add(axles);
-					added.push(coupe, axles, exhaust);
+					chassis.add(bodyLOD);
+					wheels.add(axleLOD);
+					added.push(bodyLOD, axleLOD, exhaust);
 				});
 				for (const [object] of originalParts) object.visible = false;
 				onReady();
