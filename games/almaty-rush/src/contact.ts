@@ -135,8 +135,10 @@ function touch(body: Body, key: number, now: number) {
 }
 // Normal and tangent coordinates of the support feature. Intersect the two
 // projected bumper/door spans rather than pretending the COM is the impact point.
-// The 2 cm coplanarity tolerance makes a shallow angled edge contact continuous.
-const supportSkin = 0.02;
+// Section the two convex features at the overlap midplane. At finite time steps
+// the first contact may already be several centimetres deep: using just the
+// extremal vertex then gives a centred bumper an implausibly long yaw lever.
+const contactSkin = 0.012;
 const feature = () => ({ n: 0, lo: 0, hi: 0 });
 const featureA = feature(),
 	featureB = feature();
@@ -146,10 +148,11 @@ function support(
 	nz: number,
 	sign: number,
 	out: ReturnType<typeof feature>,
+	skin = contactSkin,
 ) {
 	let far = -Infinity;
 	for (const p of points) far = Math.max(far, sign * (p.x * nx + p.y * nz));
-	const cut = far - supportSkin;
+	const cut = far - skin;
 	let lo = Infinity,
 		hi = -Infinity;
 	let prev = points[points.length - 1];
@@ -305,8 +308,9 @@ function pair(a: Step, b: Step, now: number) {
 	const sep = Math.min(0.5, (response.overlap + 0.00001) * 0.5);
 	const dx = shapeB.pos.x,
 		dz = shapeB.pos.y;
-	support(shapeA.calcPoints, nx, nz, 1, featureA);
-	support(shapeB.calcPoints, nx, nz, -1, featureB);
+	const skin = Math.max(contactSkin, response.overlap * 0.5);
+	support(shapeA.calcPoints, nx, nz, 1, featureA, skin);
+	support(shapeB.calcPoints, nx, nz, -1, featureB, skin);
 	const shiftT = -dx * nz + dz * nx;
 	const pn = (featureA.n + featureB.n + dx * nx + dz * nz) * 0.5;
 	const pt =
