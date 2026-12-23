@@ -1,0 +1,71 @@
+{
+  "scope": "Isolated authoritative contactStep CPU in Node, incl. broad phase and solver but not input, visual, networking or GC-free guarantee. Each batch sees 1000 distinct four-car worlds, nine batches after two warmup batches; median vs separated is illustrative marginal cost for this fixture, not an average game frame.",
+  "node": "v24.24.0",
+  "count": 1000,
+  "rows": [
+    {
+      "scenario": "separated",
+      "worldsWithContactPerBatch": 0,
+      "medianMicrosecondsPerFourCarStep": 1.4586730000000898,
+      "batchMicrosecondsPerStep": [
+        2.4055800000001,
+        13.143587000000025,
+        1.4529039999999895,
+        5.605090999999902,
+        1.4791129999998702,
+        1.2063499999999294,
+        1.4586730000000898,
+        0.7683139999999185,
+        1.1014759999998205
+      ]
+    },
+    {
+      "scenario": "side",
+      "worldsWithContactPerBatch": 1000,
+      "medianMicrosecondsPerFourCarStep": 5.773290000000088,
+      "batchMicrosecondsPerStep": [
+        14.769967000000067,
+        11.084908000000041,
+        11.03421400000002,
+        18.2986249999999,
+        5.773290000000088,
+        3.6642080000001442,
+        4.226538000000346,
+        5.672151000000213,
+        4.420783999999912
+      ]
+    },
+    {
+      "scenario": "nitroRear",
+      "worldsWithContactPerBatch": 1000,
+      "medianMicrosecondsPerFourCarStep": 9.365511999999853,
+      "batchMicrosecondsPerStep": [
+        9.365511999999853,
+        18.463369000000057,
+        14.318010000000186,
+        10.006788000000142,
+        6.532010000000355,
+        7.468551999999818,
+        9.86814800000002,
+        7.852758999999878,
+        7.103102999999919
+      ]
+    },
+    {
+      "scenario": "threeCarPile",
+      "worldsWithContactPerBatch": 1000,
+      "medianMicrosecondsPerFourCarStep": 61.463928000000124,
+      "batchMicrosecondsPerStep": [
+        78.2691440000001,
+        67.29735099999994,
+        87.09863899999982,
+        63.06244700000002,
+        44.436659000000425,
+        50.712399999999896,
+        44.57718599999999,
+        61.463928000000124,
+        51.03383399999984
+      ]
+    }
+  ]
+}

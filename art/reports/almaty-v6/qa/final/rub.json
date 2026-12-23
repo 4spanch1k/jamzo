@@ -1,0 +1,15 @@
+{
+  "scope": "No position forcing after the starting grid. At t=0 blue and red each choose the other's lane once. Continuous counts require the same physical tick to update the side contact, tangential slip >0.42 m/s; a stale onset alone does not count.",
+  "ticks": 211,
+  "secondsContinuous": 2.1333333333333333,
+  "longestConsecutiveTicks": 128,
+  "intervalTicks": [
+    71,
+    198
+  ],
+  "totalSlipTicks": 189,
+  "onsetIDs": [
+    "7:0-1"
+  ],
+  "meanTangentialSlip": 1.333717349285443
+}

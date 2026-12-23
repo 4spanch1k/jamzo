@@ -1,0 +1,9 @@
+
+ RUN  v4.1.12 /workspace/scratch/c75506760040/v6-qa-candidate
+
+
+ Test Files  1 passed (1)
+      Tests  4 passed (4)
+   Start at  20:21:00
+   Duration  382ms (transform 87ms, setup 0ms, import 110ms, tests 134ms, environment 0ms)
+

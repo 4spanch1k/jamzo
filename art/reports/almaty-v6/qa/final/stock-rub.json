@@ -1,0 +1,11 @@
+{
+  "scope": "Unmodified stock two-team starting grid. Single opposing legal lane change for both teams at 8.000s after GO; 60 Hz authoritative server ticks, no client renderer. No teleport or repeated inputs.",
+  "longestConsecutiveTicks": 182,
+  "continuousSeconds": 3.033333333333333,
+  "intervalSeconds": [
+    10.683333333333334,
+    13.7
+  ],
+  "totalScrapeTicks": 293,
+  "id": "539:0-1"
+}

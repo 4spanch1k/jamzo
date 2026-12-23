@@ -1,0 +1,96 @@
+[
+  {
+    "blue": "idle",
+    "ticks": 6221,
+    "blueTime": 103.671,
+    "bluePlace": 4,
+    "cars": [
+      {
+        "profile": "aggressive",
+        "paidBoosts": 23,
+        "collected": 20,
+        "barrierHits": 1,
+        "laneChanges": 30,
+        "passes": 2,
+        "contactEvents": 0,
+        "turboSeconds": 46.3,
+        "maxVelocity": 43,
+        "completedLaps": 3,
+        "finishTime": 87.116
+      },
+      {
+        "profile": "balanced",
+        "paidBoosts": 19,
+        "collected": 17,
+        "barrierHits": 1,
+        "laneChanges": 30,
+        "passes": 1,
+        "contactEvents": 0,
+        "turboSeconds": 43.88,
+        "maxVelocity": 43,
+        "completedLaps": 3,
+        "finishTime": 88.332
+      },
+      {
+        "profile": "defensive",
+        "paidBoosts": 19,
+        "collected": 17,
+        "barrierHits": 1,
+        "laneChanges": 37,
+        "passes": 0,
+        "contactEvents": 0,
+        "turboSeconds": 41.27,
+        "maxVelocity": 43,
+        "completedLaps": 3,
+        "finishTime": 89.264
+      }
+    ]
+  },
+  {
+    "blue": "contested",
+    "ticks": 5502,
+    "blueTime": 91.686,
+    "bluePlace": 4,
+    "cars": [
+      {
+        "profile": "aggressive",
+        "paidBoosts": 24,
+        "collected": 21,
+        "barrierHits": 1,
+        "laneChanges": 31,
+        "passes": 6,
+        "contactEvents": 1,
+        "turboSeconds": 45.4,
+        "maxVelocity": 44.44,
+        "completedLaps": 3,
+        "finishTime": 87.354
+      },
+      {
+        "profile": "balanced",
+        "paidBoosts": 20,
+        "collected": 18,
+        "barrierHits": 1,
+        "laneChanges": 32,
+        "passes": 4,
+        "contactEvents": 8,
+        "turboSeconds": 40.35,
+        "maxVelocity": 43.62,
+        "completedLaps": 3,
+        "finishTime": 89.558
+      },
+      {
+        "profile": "defensive",
+        "paidBoosts": 19,
+        "collected": 16,
+        "barrierHits": 1,
+        "laneChanges": 35,
+        "passes": 4,
+        "contactEvents": 3,
+        "turboSeconds": 36.43,
+        "maxVelocity": 43,
+        "completedLaps": 3,
+        "finishTime": 91.045
+      }
+    ]
+  }
+]
