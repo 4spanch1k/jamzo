@@ -1,3 +1,4 @@
+import { createNitroWake } from "./rush-nitro-wake";
 import { slotBoosting, jetEnvelope } from "./rush-nitro";
 import { neonContactPatch, exhaustTints } from "./rush-neon";
 import { addEnergyOptics } from "./rush-energy-optics";
@@ -899,6 +900,7 @@ export function Circuit({
 			}
 		}
 		const shadowMap = new T.CanvasTexture(shadowCanvas);
+		const wakes = createNitroWake(scene);
 		const rawBoost = [false,false,false,false];
 		const envelopes = cars.map(() => jetEnvelope());
 		const roadLight = cars.map((_, slot) => neonContactPatch(shadowMap, slot));
@@ -1056,7 +1058,9 @@ export function Circuit({
 					liveContacts.current?.[liveFocus.current]?.impact,
 				);
 				contacts.begin();
+				wakes.begin();
 				for (let i = 0; i < cars.length; i++) {
+					wakes.car(i,r.seconds,rawBoost[i],cars[i].car,cars[i].car.visible && !motionPreference.matches);
 					const state = liveContacts.current?.[i] ?? (i === 0 ? r : undefined);
 					const driver = i === 0 ? r : r.rivals[i - 1];
 					if (!driver || !cars[i].car.visible) continue;
@@ -1066,6 +1070,7 @@ export function Circuit({
 					if (state) contacts.emit(state, driver.distance, camera, motionPreference.matches);
 				}
 				contacts.end();
+				wakes.end();
 				updatePromenade(camera.position, r.seconds);
 				updateBeds?.(camera, r.seconds);
 				cityWalkers.update(camera, r.seconds);
@@ -1109,6 +1114,7 @@ export function Circuit({
 			districtLight.dispose();
 			stopHorizon();
 			contacts.dispose();
+			wakes.dispose();
 			stopCarModels();
 			const geometries = new Set<T.BufferGeometry>(),
 				materials = new Set<T.Material>();

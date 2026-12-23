@@ -40,3 +40,20 @@ describe("per-car nitro optics", () => {
 		expect(nitroAir(50,true).pitch).toBeLessThan(1.07);
 	});
 });
+
+import { Group, Scene } from "three";
+import { createNitroWake } from "./rush-nitro-wake";
+it("records rear-axle world knots on bends, batches four slots and drains on release/hide",()=>{
+	const scene=new Scene(), emitter=createNitroWake(scene), car=new Group();
+	let segments=0;
+	for(let i=0;i<20;i++) {
+		car.position.set(Math.sin(i*.08)*2,.1,-.72*i);car.rotation.y=.03*i;
+		emitter.begin();for(let s=0;s<4;s++)emitter.car(s,i*.03,true,car);
+		segments=emitter.end();
+	}
+	expect(scene.children).toHaveLength(1);
+	expect(segments).toBeGreaterThan(32);expect(segments).toBeLessThanOrEqual(96);
+	emitter.begin();for(let s=0;s<4;s++)emitter.car(s,1.0,false,car);
+	expect(emitter.end()).toBe(0);expect(scene.children[0].visible).toBe(false);
+	emitter.dispose();expect(scene.children).toHaveLength(0);
+});
