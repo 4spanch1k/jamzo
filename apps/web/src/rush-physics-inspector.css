@@ -1,0 +1,4 @@
+.rush-physics-inspector{position:absolute;z-index:15;top:12%;right:10px;width:min(205px,45vw);color:#e1f0fb;background:#0c1622e8;border:1px solid #54748a;border-radius:9px;padding:8px 9px;font:11px/1.35 ui-monospace,monospace;font-variant-numeric:tabular-nums}
+.rush-physics-inspector header,.rush-probe-picks,.rush-probe-readout span{display:flex;justify-content:space-between;align-items:center}
+.rush-physics-inspector header{letter-spacing:.05em}.rush-probe-picks{margin:4px 0;justify-content:flex-start;gap:3px}.rush-probe-picks button{font:inherit;padding:2px 7px;background:#172433;border:1px solid transparent;border-radius:3px}.rush-probe-picks button[aria-pressed=true]{border-color:currentColor}
+.rush-physics-inspector svg{display:block;width:100%;background:#091421}.rush-physics-inspector svg text{font-size:9px;fill:#b0c3ce}.rush-probe-readout{margin:5px 0}.rush-physics-inspector small{display:block;color:#c1ceda}

@@ -1,3 +1,4 @@
+import { RushPhysicsInspector } from "./rush-physics-inspector";
 import { RushSteerButton } from "./rush-steer-button";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
@@ -118,6 +119,7 @@ export function RushPage() {
 	const lang = new URLSearchParams(location.search).get("lang");
 	const language = lang === "en" || lang === "kk" ? lang : "ru";
 	const t = copy[language];
+	const [physicsInspector] = useState(() => new URLSearchParams(location.search).get("physics") === "1");
 	const [frame, setFrame] = useState(() => createSoloRace());
 	const [countdown,setCountdown] = useState<number|null>(null);
 	const startGate = useRef(false);
@@ -231,6 +233,7 @@ export function RushPage() {
 	return (
 		<main className="rush-page" data-phase={phase} data-station={Math.floor(frame.distance)} data-drift={drift?.active?"active":undefined} data-drift-rewards={drift?.rewards??0}>
 			<div className="rush-scene">
+				{physicsInspector && <RushPhysicsInspector race={frame}/>}
 				<Circuit
 					race={frame}
 					liveRace={liveFrame}
