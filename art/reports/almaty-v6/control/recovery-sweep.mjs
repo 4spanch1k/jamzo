@@ -1,6 +1,8 @@
 // Run from a repo with V6 contact + control integrated:
 // node --import tsx art/reports/almaty-v6/control/recovery-sweep.mjs
 import * as api from "../../../../games/almaty-rush/src/race.ts";
+import * as roomApi from "../../../../games/almaty-rush/src/room-game.ts";
+const { almatyRush } = roomApi.default ?? roomApi;
 const { startRace, steer, tickFleet } = api.default ?? api;
 const stations = [0, 60, 130, 190, 205, 260, 440, 580, 660, 730, 880];
 const car = (d, x, v) =>
@@ -85,4 +87,39 @@ for (const station of [60, 130, 205, 440, 680, 880])
 					}),
 				);
 report.gentle = summarize(gentle);
+// No private room-state mutations: both players start on the production grid.
+const room = almatyRush.create(
+	[
+		{ id: "a", team: "blue" },
+		{ id: "b", team: "red" },
+	],
+	-3000,
+);
+let runLength = 0;
+let longest = { ticks: 0, firstTick: 0, lastTick: 0, id: null };
+let previousId = null;
+for (let frame = 0; frame < 860; frame++) {
+	const ms = frame * (1000 / 60);
+	if (frame === 480) {
+		room.input("a", { type: "steer", direction: 1 }, ms);
+		room.input("b", { type: "steer", direction: -1 }, ms);
+	}
+	room.tick(ms);
+	const c = room.view().state.cars[0].lastContact;
+	const rubbing =
+		c?.kind === "side" &&
+		c.otherSlot === 1 &&
+		Math.abs(c.touchSeconds - frame / 60) < 0.00005 &&
+		c.tangentSpeed > 0.42;
+	runLength = rubbing ? (c.id === previousId ? runLength + 1 : 1) : 0;
+	previousId = c?.id;
+	if (runLength > longest.ticks)
+		longest = {
+			ticks: runLength,
+			firstTick: frame - runLength + 1,
+			lastTick: frame,
+			id: c.id,
+		};
+}
+report.roomSustainedRub = longest;
 console.log(JSON.stringify(report, null, 2));
