@@ -1,0 +1,63 @@
+{
+  "description": "Real production venue and four independent Chromium touch controllers. HUD sampled on DOM mutation against native room packets. Screenshot is an actual later venue frame, not a synchronised event freeze.",
+  "browser": "158.0.8127.0",
+  "errors": [],
+  "boost": {
+    "ms": 26267,
+    "order": [
+      1,
+      0,
+      3,
+      2
+    ],
+    "boost": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "domBoost": [
+      0,
+      1,
+      2,
+      3
+    ]
+  },
+  "places": {
+    "before": {
+      "ms": 5250,
+      "order": [
+        0,
+        2,
+        1,
+        3
+      ],
+      "boost": []
+    },
+    "after": {
+      "ms": 6150,
+      "order": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "boost": [
+        1,
+        3
+      ]
+    },
+    "rank": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "deltas": [
+      0,
+      1,
+      -1,
+      0
+    ]
+  }
+}

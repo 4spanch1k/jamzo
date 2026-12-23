@@ -1,0 +1,12 @@
+{
+  "mode": "Native Chromium OfflineAudioContext with paired equal-noise engines; differential linear PCM RMS, not physical listening",
+  "rate": 24000,
+  "samples": 26400,
+  "sideDuring": 0.018264046093683536,
+  "railDuring": 0.060583510230393364,
+  "quietTouch": 0,
+  "autoRelease": 0.00002173838550809419,
+  "singleImpact": 0.009568085330431256,
+  "chatterVsSingle": 1.6248476091892806e-9,
+  "surfaceSeparation": 0.06841599247718924
+}
