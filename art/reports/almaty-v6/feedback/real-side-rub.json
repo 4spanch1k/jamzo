@@ -5,19 +5,22 @@
   "count": 207,
   "event": "539:0-1",
   "tangentSpeedMps": {
-    "min": 0.4269408394563783,
-    "mean": 1.3440140939384668,
-    "max": 3.098435372675187
+    "min": 0.4175835760839206,
+    "mean": 1.3318522267086201,
+    "max": 3.0772560285294404
   },
   "surfaceRubGainControl": {
-    "min": 0.0011568065760630408,
-    "mean": 0.15400234898974433,
-    "max": 0.44640589544586445
+    "min": 0,
+    "mean": 0.15197731670901798,
+    "max": 0.4428760047549067
   },
   "liveScrapeSpritesBothRecipientsDeduped": {
-    "min": 1,
-    "mean": 1,
+    "min": 0,
+    "mean": 0.9951690821256038,
     "max": 1
   },
+  "activeFrames": 206,
+  "quietFrames": 1,
+  "longestConsecutiveActiveFrames": 182,
   "metalFragmentsAfterOnset": 0
 }

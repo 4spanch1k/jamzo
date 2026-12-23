@@ -24,13 +24,18 @@ try{
 		const event=cars[0].lastContact;assert.equal(event?.kind,"side");
 		assert.ok(Math.abs(sec-event.touchSeconds)<.002&&sec-event.seconds>.46);
 		assert.equal(event.id,cars[1].lastContact?.id);
-		assert.ok(sparks.count>=1&&sparks.count<=3);
-		assert.equal(chips.count,0);assert.ok(scrapeLevel(event,sec)>0);
+		// Contact without relative sliding must go quiet, even while the hulls touch.
+		const level=scrapeLevel(event,sec);
+		assert.equal(sparks.count,level>0?(level>.45?3:1):0);
+		assert.equal(chips.count,0);
 		sampled.push({i,id:event.id,level:scrapeLevel(event,sec),slip:event.tangentSpeed,sprites:sparks.count});
 	}
 	const ids=new Set(sampled.map(s=>s.id));assert.equal(ids.size,1);
 	const stats=key=>{const a=sampled.map(r=>r[key]);return {min:Math.min(...a),mean:a.reduce((sum,v)=>sum+v,0)/a.length,max:Math.max(...a)}};
-	const data={description:"Unmodified Blue/Red room with one inward steering command per team at 8 seconds; real renderer stream, only atlas loader stubbed; no timing claim.",fromTick:616,toTick:822,count:sampled.length,event:[...ids][0],tangentSpeedMps:stats("slip"),surfaceRubGainControl:stats("level"),liveScrapeSpritesBothRecipientsDeduped:stats("sprites"),metalFragmentsAfterOnset:0};
+	let longest=0,live=0;
+	for(const row of sampled){live=row.sprites>0?live+1:0;longest=Math.max(live,longest)}
+	assert.ok(longest>=120,"Expected at least two seconds of sliding without duplicate impact bursts");
+	const data={description:"Unmodified Blue/Red room with one inward steering command per team at 8 seconds; real renderer stream, only atlas loader stubbed; no timing claim.",fromTick:616,toTick:822,count:sampled.length,event:[...ids][0],tangentSpeedMps:stats("slip"),surfaceRubGainControl:stats("level"),liveScrapeSpritesBothRecipientsDeduped:stats("sprites"),activeFrames:sampled.filter(r=>r.sprites>0).length,quietFrames:sampled.filter(r=>r.sprites===0).length,longestConsecutiveActiveFrames:longest,metalFragmentsAfterOnset:0};
 	await writeFile(process.env.OUT??"art/reports/almaty-v6/feedback/real-side-rub.json",JSON.stringify(data,null,2)+"\n");
 	console.log(data);fx.dispose();
 }finally{T.TextureLoader.prototype.load=old}
