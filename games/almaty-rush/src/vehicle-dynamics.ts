@@ -14,7 +14,12 @@ export const neutralMotion = () => ({
 	longAccel: 0,
 });
 export type Motion = ReturnType<typeof neutralMotion>;
-type Chassis = Motion & { x: number; lane: number; velocity: number; drift?: { slipTarget:number } };
+type Chassis = Motion & {
+	x: number;
+	lane: number;
+	velocity: number;
+	drift?: { slipTarget: number };
+};
 
 // Lane choice remains discrete. A steering rack follows the trajectory; the bicycle's
 // curvature (tan(delta)/wheelbase) produces continuous lateral acceleration at speed.
@@ -25,7 +30,8 @@ export function steerAxle(car: Chassis) {
 	const rearSlip = car.drift?.slipTarget ?? 0;
 	const slipDemand = Math.abs(rearSlip);
 	// Rear load reduces lateral reserve progressively, never reverses a steering input.
-	const grip = Math.min(40, 27 + u * 0.34) * (1 - Math.min(0.18, 1.15 * slipDemand));
+	const grip =
+		Math.min(40, 27 + u * 0.34) * (1 - Math.min(0.18, 1.15 * slipDemand));
 	// At low speed full steering lock limits the available braking force.
 	const braking = Math.min(grip, (u * u * Math.tan(0.42)) / wheelbase);
 	const stoppingSpeed = Math.sqrt(2 * braking * Math.abs(error));
@@ -115,4 +121,73 @@ export function resolveAxle(car: Chassis, proposed: number, intended: number) {
 	car.yawRate = (heading - car.bodyYaw) / dt;
 	car.bodyYaw = heading;
 	car.slipAngle = travelYaw - heading;
+}
+
+// The contact solver owns instantaneous velocity impulses. Tyres spend the next
+// steps applying bounded forces: steering changes cannot directly erase momentum.
+export function contactGrip(until: number | undefined, now: number) {
+	const t = clamp(((until ?? -Infinity) - now) / 0.55, 0, 1);
+	return 1 - 0.76 * t * t * (3 - 2 * t);
+}
+
+export function recoveringContact(until: number | undefined, now: number) {
+	return until !== undefined && now < until + 0.5;
+}
+
+export function stepAxles(
+	car: Chassis & { contactGripUntil?: number },
+	now: number,
+) {
+	const targetX = steerAxle(car); // always run the input rack, even while sliding
+	// A rail can only be reached under external load: don't let the lane clamp
+	// consume an outward velocity on the shoulder before SAT can resolve it.
+	const slidingOut = Math.abs(car.x) > 1 && car.x * car.sideSpeed > 0;
+	if (
+		!recoveringContact(car.contactGripUntil, now) &&
+		!slidingOut &&
+		Math.abs(car.bodyYaw) <= 0.48
+	) {
+		resolveAxle(car, targetX, targetX);
+		return;
+	}
+	const grip = contactGrip(car.contactGripUntil, now);
+	const u = Math.max(3, car.velocity);
+	const v = car.sideSpeed * laneWidth;
+	const omega = car.yawRate;
+	const h = car.bodyYaw;
+	const rear = 1.43,
+		front = wheelbase - rear;
+	// Velocities at both contact patches include the chassis angular velocity.
+	// For small arcade yaw one axle can still pull while the other is sliding.
+	const axleLimit = 17 * grip;
+	const fFront = clamp(
+		65 * (h + car.steerAngle - Math.atan2(v + front * omega, u)),
+		-axleLimit,
+		axleLimit,
+	);
+	const fRear = clamp(
+		72 * (h - Math.atan2(v - rear * omega, u)),
+		-axleLimit,
+		axleLimit,
+	);
+	// Reintroduce V5's lane-following progressively, not by teleporting or
+	// subtracting a second cached copy of the collision velocity.
+	const remain = (car.contactGripUntil ?? -Infinity) - now;
+	const mix = clamp((0.25 - remain) / 0.72, 0, 1);
+	const desiredV = ((targetX - car.x) * laneWidth) / dt;
+	const laneAcceleration = clamp((desiredV - v) / dt, -36, 36);
+	const nextV =
+		v + dt * ((1 - mix) * (fFront + fRear) + mix * laneAcceleration);
+	const travelYaw = Math.atan2(nextV, u);
+	// I/m = squared radius of gyration (m²). A centred push cannot invent yaw;
+	// a quarter-panel impulse turns the body before tyre torque brings it back.
+	const tyreTorque = (front * fFront - rear * fRear) / 2.1;
+	const headingError = travelYaw + (car.drift?.slipTarget ?? 0) - h;
+	const laneTorque = clamp(48 * headingError - 12 * omega, -20, 20);
+	const yawAccel = (1 - mix) * (tyreTorque - 2.3 * omega) + mix * laneTorque;
+	car.yawRate = omega + dt * yawAccel;
+	car.bodyYaw = h + dt * car.yawRate;
+	car.sideSpeed = nextV / laneWidth;
+	car.x += (nextV * dt) / laneWidth;
+	car.slipAngle = travelYaw - car.bodyYaw;
 }
