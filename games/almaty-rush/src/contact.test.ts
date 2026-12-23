@@ -227,6 +227,21 @@ describe("dissipative patch physics", () => {
 			expect(c.lastContact?.strength).toBe(0);
 		}
 	});
+	it("separates stopped overlapping bumpers without reversing progress or giving either body energy", () => {
+		for (const gap of [2.5, 3, 3.8, 4.3, 4.5]) {
+			const a = car(871, 0, 0),
+				b = car(871 + gap, 0, 0);
+			const out = contactStep([a, b], [0, 0], 1, [0, 1]);
+			for (const [i, c] of [a, b].entries()) {
+				expect(out[i].movement).toBeGreaterThanOrEqual(0);
+				c.distance += out[i].movement;
+				expect(out[i].speed).toBe(0);
+				expect(c.yawRate).toBe(0);
+				expect(c.sideSpeed).toBe(0);
+			}
+			expect(chassisPenetration(a, b)).toBeLessThan(0.004);
+		}
+	});
 	it("a sustained rub is one onset; publishes slip and a live patch without rearming recovery", () => {
 		const wall = car(871, 1, 28);
 		const touches = [];
@@ -285,8 +300,10 @@ describe("dissipative patch physics", () => {
 	});
 	it("1000 seed-stable blended contacts cannot create kinetic energy; impulses obey Coulomb friction", () => {
 		let state = 5117;
-		const rand = () =>
-			(state = (1664525 * state + 1013904223) >>> 0) / 4294967296;
+		const rand = () => {
+			state = (1664525 * state + 1013904223) >>> 0;
+			return state / 4294967296;
+		};
 		let hits = 0;
 		const m = contactMassKg,
 			I = contactInertiaKgM2;

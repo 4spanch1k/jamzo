@@ -1,7 +1,7 @@
 // Track-local, periodic 2-D road physics. SAT.js only supplies convex contact manifolds;
 // the existing fixed-step tyre model and the room remain the sole simulation authority.
 import SAT from "sat";
-import { roadFrame, sampleRoadFrame } from "./contact-road";
+import { roadFrame, sampleRoadFrame, type RoadFrame } from "./contact-road";
 import { routeLength } from "./route";
 import { laneWidth, type Motion } from "./vehicle-dynamics";
 
@@ -125,6 +125,10 @@ type Step = {
 	z: number;
 	vx: number;
 	vz: number;
+	// Linear velocities live in the predicted, pre-projection road frame.
+	basis?: RoadFrame;
+	initialX: number;
+	initialZ: number;
 };
 function touch(body: Body, key: number, now: number) {
 	body.contactSeen ??= [];
@@ -155,7 +159,7 @@ function support(
 	const cut = far - skin;
 	let lo = Infinity,
 		hi = -Infinity;
-	let prev = points[points.length - 1];
+	const prev = points[points.length - 1];
 	let pn = sign * (prev.x * nx + prev.y * nz),
 		pt = -prev.x * nz + prev.y * nx;
 	for (const p of points) {
@@ -214,24 +218,44 @@ function impulses(
 	impact.normal = n;
 	impact.tangent = t;
 }
+// A positional correction may move a body around a bend. Never reinterpret
+// its metres/second in a different road metric/basis during velocity solving.
+// Freezing only on the first real contact costs nothing on empty road.
+function basis(s: Step) {
+	if (!s.basis) {
+		s.basis = roadFrame();
+		sampleRoadFrame(s.initialZ, s.initialX, s.basis);
+	}
+	return s.basis;
+}
 function velocityAt(
 	s: Step,
-	metric: number,
+	frame: RoadFrame,
 	nx: number,
 	nz: number,
 	lever: number,
 ) {
-	return s.vx * nx + s.vz * metric * nz + s.car.yawRate * lever;
+	const f = basis(s),
+		c = frame.tx * f.tx + frame.tz * f.tz,
+		k = -frame.tx * f.tz + frame.tz * f.tx;
+	return (
+		s.vx * (c * nx + k * nz) +
+		s.vz * f.metric * (c * nz - k * nx) +
+		s.car.yawRate * lever
+	);
 }
 function apply(
 	s: Step,
-	metric: number,
+	frame: RoadFrame,
 	ix: number,
 	iz: number,
 	torque: number,
 ) {
-	s.vx += ix * massInv;
-	s.vz += (iz * massInv) / metric;
+	const f = basis(s),
+		c = frame.tx * f.tx + frame.tz * f.tz,
+		k = -frame.tx * f.tz + frame.tz * f.tx;
+	s.vx += (c * ix + k * iz) * massInv;
+	s.vz += ((c * iz - k * ix) * massInv) / f.metric;
 	s.car.yawRate += torque * inertiaInv;
 }
 function tell(
@@ -327,12 +351,8 @@ function pair(a: Step, b: Step, now: number) {
 		bn = bz * nbx - bx * nbz,
 		at = -az * nz - ax * nx,
 		bt = -bz * nbz - bx * nbx;
-	const vn =
-		velocityAt(a, ra.metric, nx, nz, an) -
-		velocityAt(b, rb.metric, nbx, nbz, bn);
-	const vt =
-		velocityAt(a, ra.metric, -nz, nx, at) -
-		velocityAt(b, rb.metric, -nbz, nbx, bt);
+	const vn = velocityAt(a, ra, nx, nz, an) - velocityAt(b, rb, nbx, nbz, bn);
+	const vt = velocityAt(a, ra, -nz, nx, at) - velocityAt(b, rb, -nbz, nbx, bt);
 	const freshA = touch(a.car, b.slot, now),
 		freshB = touch(b.car, a.slot, now);
 	impulses(vn, vt, an, at, bn, bt, true, 0.3, freshA && freshB);
@@ -340,8 +360,8 @@ function pair(a: Step, b: Step, now: number) {
 		t = impact.tangent;
 	const aw = -(j * an + t * at),
 		bw = j * bn + t * bt;
-	apply(a, ra.metric, -j * nx + t * nz, -j * nz - t * nx, aw);
-	apply(b, rb.metric, j * nbx - t * nbz, j * nbz + t * nbx, bw);
+	apply(a, ra, -j * nx + t * nz, -j * nz - t * nx, aw);
+	apply(b, rb, j * nbx - t * nbz, j * nbz + t * nbx, bw);
 	const nitro = (a.car.turbo ?? 0) > 0 || (b.car.turbo ?? 0) > 0;
 	const key = `${Math.round(now * 60)}:${Math.min(a.slot, b.slot)}-${Math.max(a.slot, b.slot)}`;
 	const kind = Math.abs(nz) > 0.72 ? "rear" : "side";
@@ -380,8 +400,11 @@ function pair(a: Step, b: Step, now: number) {
 	// Split positional correction never enters a body's velocity.
 	a.x -= nx * sep;
 	b.x += nbx * sep;
-	a.z -= (nz * sep) / ra.metric;
-	b.z += (nbz * sep) / rb.metric;
+	// Race progress cannot reverse. Apply that bound inside the iteration so
+	// the opposing body takes the unresolved correction on the next pass.
+	// Clamping only the returned movement left stationary bumpers interlocked.
+	a.z = Math.max(a.car.distance, a.z - (nz * sep) / ra.metric);
+	b.z = Math.max(b.car.distance, b.z + (nbz * sep) / rb.metric);
 	return true;
 }
 function rail(a: Step, now: number) {
@@ -397,14 +420,14 @@ function rail(a: Step, now: number) {
 		az = side * (featureA.lo + featureA.hi) * 0.5;
 	const an = az * side,
 		at = -ax * side;
-	const vn = velocityAt(a, ra.metric, side, 0, an),
-		vt = velocityAt(a, ra.metric, 0, side, at);
+	const vn = velocityAt(a, ra, side, 0, an),
+		vt = velocityAt(a, ra, 0, side, at);
 	const fresh = touch(a.car, side < 0 ? 4 : 5, now);
 	impulses(vn, vt, an, at, 0, 0, false, 0.22, fresh);
 	const j = impact.normal,
 		t = impact.tangent,
 		torque = -j * an - t * at;
-	apply(a, ra.metric, -j * side, -t * side, torque);
+	apply(a, ra, -j * side, -t * side, torque);
 	tell(
 		a,
 		now,
@@ -438,6 +461,8 @@ export function contactStep(
 		slot: car.contactSlot ?? slots[i],
 		x: car.x * laneWidth,
 		z: car.distance + speeds[i] * dt,
+		initialX: car.x * laneWidth,
+		initialZ: car.distance + speeds[i] * dt,
 		vx: car.sideSpeed * laneWidth,
 		vz: speeds[i],
 	}));
