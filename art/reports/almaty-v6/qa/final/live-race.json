@@ -1,0 +1,113 @@
+{
+  "runtime": "ede463c7a18462628b018cec9e3021a7639f1e6c",
+  "publishedEquivalent": "0dbbc004ce7d7e5b149923c6cb1d26415409ea8b",
+  "scope": "Uninterrupted regular production solo /rush, no injected positions, no simulated clock; stock active bots with ordinary keyboard inputs. Original native Chromium compositor wall-clock frames; when a static podium stopped notifications, added one real final browser screenshot. Silent video. This is not an FPS benchmark. The SwiftShader Chromium launch was explicit.",
+  "presented": {
+    "width": 480,
+    "height": 270,
+    "duration": "123.580000",
+    "nb_frames": "257"
+  },
+  "sourceFrames": 257,
+  "uniqueImages": 256,
+  "ptsErrorMaxMs": 0.4969577789353252,
+  "nativeSpanSec": 123.57863092422485,
+  "longestCaptureGapSec": 15.22434401512146,
+  "gameplayMs": 103696.00009918213,
+  "start": {
+    "t": 1798039375.908,
+    "m": 0,
+    "lap": "1/3",
+    "phase": "ready",
+    "buffer": [
+      480,
+      270
+    ]
+  },
+  "finish": {
+    "t": 1798039487.134,
+    "m": 3162,
+    "lap": "3/3",
+    "phase": "finished",
+    "buffer": [
+      321,
+      180
+    ]
+  },
+  "recordedBuffers": [
+    "[321, 180]",
+    "[480, 270]"
+  ],
+  "laps": [
+    "1/3",
+    "2/3",
+    "3/3"
+  ],
+  "realInputs": [
+    {
+      "t": 1798039384.455,
+      "m": 26,
+      "code": "ArrowLeft"
+    },
+    {
+      "t": 1798039384.455,
+      "m": 26,
+      "code": "Space"
+    },
+    {
+      "t": 1798039392.372,
+      "m": 226,
+      "code": "ArrowRight"
+    },
+    {
+      "t": 1798039392.373,
+      "m": 226,
+      "code": "ArrowRight"
+    },
+    {
+      "t": 1798039392.373,
+      "m": 226,
+      "code": "ArrowLeft"
+    },
+    {
+      "t": 1798039392.373,
+      "m": 226,
+      "code": "ArrowRight"
+    },
+    {
+      "t": 1798039392.373,
+      "m": 226,
+      "code": "Space"
+    },
+    {
+      "t": 1798039392.375,
+      "m": 280,
+      "code": "ArrowLeft"
+    },
+    {
+      "t": 1798039395.079,
+      "m": 353,
+      "code": "ArrowRight"
+    },
+    {
+      "t": 1798039396.819,
+      "m": 420,
+      "code": "ArrowLeft"
+    },
+    {
+      "t": 1798039403.498,
+      "m": 626,
+      "code": "Space"
+    },
+    {
+      "t": 1798039408.451,
+      "m": 783,
+      "code": "ArrowRight"
+    },
+    {
+      "t": 1798039413.677,
+      "m": 940,
+      "code": "ArrowLeft"
+    }
+  ]
+}

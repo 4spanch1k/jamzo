@@ -1,0 +1,261 @@
+{
+  "scope": "Three trials in each revision at fixed matched drawing buffer. Same frozen V5 pose tape throughout one circuit, 2 warmup+4 measured poses each. Separate baseline batch first, then candidate. Actual SwiftShader results span a wide range; not a hardware claim. Frame time means completed-render throughput, not present FPS. P95 is descriptive for a very short series. GPU field is timer-query time on the software implementation.",
+  "baseline": "9d4c1fda93e56b5be5baa275ed9c25f8eb0e4c33",
+  "candidate": "ede463c7a18462628b018cec9e3021a7639f1e6c",
+  "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+  "browser": "158.0.8127.0",
+  "modes": {
+    "720p": {
+      "before": [
+        {
+          "repeat": 1,
+          "buffer": [
+            1280,
+            720
+          ],
+          "poseChecksum": "c78aec3d",
+          "fps": 1.0302905419328188,
+          "meanMs": 970.6000000000058,
+          "stdMs": 671.0968149231885,
+          "p50": 1009.25,
+          "p95": 1758.5850000000498,
+          "p99": 1830.3570000000473,
+          "maxMs": 1848.3000000000466,
+          "cpu": 7.349999999976717,
+          "gpu": 797.071271,
+          "gpuSamples": 4,
+          "calls": 108,
+          "triangles": 92892
+        },
+        {
+          "repeat": 2,
+          "buffer": [
+            1280,
+            720
+          ],
+          "poseChecksum": "c78aec3d",
+          "fps": 1.4073109805439026,
+          "meanMs": 710.5750000000116,
+          "stdMs": 528.3998172549043,
+          "p50": 664.9000000000233,
+          "p95": 1379.900000000023,
+          "p99": 1475.900000000023,
+          "maxMs": 1499.9000000000233,
+          "cpu": 5.600000000034925,
+          "gpu": 589.4028030000001,
+          "gpuSamples": 4,
+          "calls": 108,
+          "triangles": 92892
+        },
+        {
+          "repeat": 3,
+          "buffer": [
+            1280,
+            720
+          ],
+          "poseChecksum": "c78aec3d",
+          "fps": 1.1766090128250464,
+          "meanMs": 849.8999999999942,
+          "stdMs": 707.9665811321909,
+          "p50": 708.2999999999884,
+          "p95": 1793.9999999999995,
+          "p99": 1931.9999999999998,
+          "maxMs": 1966.5,
+          "cpu": 7.7999999999883585,
+          "gpu": 669.9960149999999,
+          "gpuSamples": 4,
+          "calls": 108,
+          "triangles": 92892
+        }
+      ],
+      "after": [
+        {
+          "repeat": 1,
+          "buffer": [
+            1280,
+            720
+          ],
+          "poseChecksum": "c78aec3d",
+          "fps": 1.2979006457056104,
+          "meanMs": 770.4749999999767,
+          "stdMs": 532.0146914090827,
+          "p50": 789,
+          "p95": 1405.3600000000674,
+          "p99": 1467.7120000000507,
+          "maxMs": 1483.3000000000466,
+          "cpu": 6.300000000046566,
+          "gpu": 523.953625,
+          "gpuSamples": 4,
+          "calls": 108,
+          "triangles": 92892
+        },
+        {
+          "repeat": 2,
+          "buffer": [
+            1280,
+            720
+          ],
+          "poseChecksum": "c78aec3d",
+          "fps": 1.1767128526461168,
+          "meanMs": 849.8250000000116,
+          "stdMs": 570.6037652127649,
+          "p50": 872.3000000000466,
+          "p95": 1523.2349999999742,
+          "p99": 1611.2069999999576,
+          "maxMs": 1633.1999999999534,
+          "cpu": 7.550000000046566,
+          "gpu": 671.2752224999999,
+          "gpuSamples": 4,
+          "calls": 108,
+          "triangles": 92892
+        },
+        {
+          "repeat": 3,
+          "buffer": [
+            1280,
+            720
+          ],
+          "poseChecksum": "c78aec3d",
+          "fps": 0.8221655841486161,
+          "meanMs": 1216.3000000000466,
+          "stdMs": 863.029298459773,
+          "p50": 1197.7000000000698,
+          "p95": 2279.6200000000067,
+          "p99": 2415.124000000001,
+          "maxMs": 2449,
+          "cpu": 6.550000000046566,
+          "gpu": 1030.859346,
+          "gpuSamples": 4,
+          "calls": 108,
+          "triangles": 92892
+        }
+      ]
+    },
+    "1080p": {
+      "before": [
+        {
+          "repeat": 1,
+          "buffer": [
+            1920,
+            1080
+          ],
+          "poseChecksum": "c78aec3d",
+          "fps": 0.6933851060879156,
+          "meanMs": 1442.2000000000116,
+          "stdMs": 1104.857988612093,
+          "p50": 1457.7000000000116,
+          "p95": 2730.4149999999963,
+          "p99": 2814.882999999999,
+          "maxMs": 2836,
+          "cpu": 5.099999999976717,
+          "gpu": 1149.6993685,
+          "gpuSamples": 4,
+          "calls": 108,
+          "triangles": 92892
+        },
+        {
+          "repeat": 2,
+          "buffer": [
+            1920,
+            1080
+          ],
+          "poseChecksum": "c78aec3d",
+          "fps": 0.7801833430856251,
+          "meanMs": 1281.75,
+          "stdMs": 925.9298961044091,
+          "p50": 1264.4500000000116,
+          "p95": 2423.65499999994,
+          "p99": 2551.370999999932,
+          "maxMs": 2583.29999999993,
+          "cpu": 7.599999999976717,
+          "gpu": 1061.4194945,
+          "gpuSamples": 4,
+          "calls": 108,
+          "triangles": 92892
+        },
+        {
+          "repeat": 3,
+          "buffer": [
+            1920,
+            1080
+          ],
+          "poseChecksum": "c78aec3d",
+          "fps": 0.670690811535882,
+          "meanMs": 1491,
+          "stdMs": 1142.8720422689648,
+          "p50": 1491.75,
+          "p95": 2843.9400000000196,
+          "p99": 2941.908000000022,
+          "maxMs": 2966.4000000000233,
+          "cpu": 5.300000000046566,
+          "gpu": 1164.7335675,
+          "gpuSamples": 4,
+          "calls": 108,
+          "triangles": 92892
+        }
+      ],
+      "after": [
+        {
+          "repeat": 1,
+          "buffer": [
+            1920,
+            1080
+          ],
+          "poseChecksum": "c78aec3d",
+          "fps": 0.2739707262279008,
+          "meanMs": 3650.0250000000233,
+          "stdMs": 2316.6181044520604,
+          "p50": 4041.8499999999767,
+          "p95": 6140.175000000092,
+          "p99": 6414.915000000093,
+          "maxMs": 6483.600000000093,
+          "cpu": 15.79999999993015,
+          "gpu": 2910.1133904999997,
+          "gpuSamples": 4,
+          "calls": 108,
+          "triangles": 92892
+        },
+        {
+          "repeat": 2,
+          "buffer": [
+            1920,
+            1080
+          ],
+          "poseChecksum": "c78aec3d",
+          "fps": 0.6476893681790165,
+          "meanMs": 1543.9500000000116,
+          "stdMs": 1083.362747421241,
+          "p50": 1566.3499999999767,
+          "p95": 2850.400000000093,
+          "p99": 2994.1600000000926,
+          "maxMs": 3030.100000000093,
+          "cpu": 8.550000000046566,
+          "gpu": 1323.3433405,
+          "gpuSamples": 4,
+          "calls": 108,
+          "triangles": 92892
+        },
+        {
+          "repeat": 3,
+          "buffer": [
+            1920,
+            1080
+          ],
+          "poseChecksum": "c78aec3d",
+          "fps": 0.7692899453804001,
+          "meanMs": 1299.9000000000233,
+          "stdMs": 1153.669489065219,
+          "p50": 1017.0999999999767,
+          "p95": 2861.5500000000457,
+          "p99": 3093.7500000000464,
+          "maxMs": 3151.8000000000466,
+          "cpu": 5.150000000023283,
+          "gpu": 1025.5160995,
+          "gpuSamples": 4,
+          "calls": 108,
+          "triangles": 92892
+        }
+      ]
+    }
+  }
+}

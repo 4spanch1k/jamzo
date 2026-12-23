@@ -1,0 +1,51 @@
+{
+  "browser": "158.0.8127.0",
+  "method": "Eight actual touch controls per case; browser-monotonic timestamp of native WebSocket.send(steer) to the first native inbound authoritative target-lane snapshot after server GO. Fixed symmetric TCP delay on controller only; not Internet/mobile-radio latency.",
+  "summary": [
+    {
+      "configuredAdditionalRttMs": 50,
+      "samplesMs": [
+        119,
+        103,
+        126,
+        125,
+        103,
+        153,
+        136,
+        130
+      ],
+      "medianMs": 125.5,
+      "maxMs": 153
+    },
+    {
+      "configuredAdditionalRttMs": 100,
+      "samplesMs": [
+        125,
+        168,
+        113,
+        128,
+        152,
+        127,
+        151,
+        129
+      ],
+      "medianMs": 128.5,
+      "maxMs": 168
+    },
+    {
+      "configuredAdditionalRttMs": 200,
+      "samplesMs": [
+        235,
+        215,
+        253,
+        221,
+        235,
+        219,
+        221,
+        412
+      ],
+      "medianMs": 228,
+      "maxMs": 412
+    }
+  ]
+}
