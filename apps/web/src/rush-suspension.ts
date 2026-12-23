@@ -1,3 +1,4 @@
+import { bodyNudge, type SurfaceContact } from "./rush-contact-feel";
 import { MathUtils } from "three";
 
 type AxleInput = {
@@ -50,6 +51,7 @@ export function createSuspension() {
 		impact = 0,
 		ground: Patch = levelDeck,
 		boosting = false,
+		contact?: SurfaceContact,
 	) => {
 		const { distance: s, velocity } = driver,
 			lateral = driver.x * 4.3;
@@ -122,7 +124,7 @@ export function createSuspension() {
 			rear = (springs[2] + springs[3]) / 2;
 		pose.heave =
 			(front * coupeAxles.rear + rear * coupeAxles.front) / wheelbase +
-			0.115 * Math.sin(Math.PI * age) * (1 - age);
+			Math.max(0.115 * Math.sin(Math.PI * age) * (1 - age), .102 * bodyNudge(contact, t));
 		pose.pitch = Math.atan((front - rear) / wheelbase);
 		pose.roll = Math.atan(
 			(springs[1] + springs[3] - springs[0] - springs[2]) /

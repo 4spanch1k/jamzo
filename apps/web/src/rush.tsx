@@ -219,7 +219,7 @@ export function RushPage() {
 		...frame.rivals.map((rival, i) => ({
 			id: i + 1,
 			distance: Math.min(rival.distance, finish),
-			finishTime: rival.finishTime,
+			finishTime: rival.finishTime, turbo: "turbo" in rival && typeof rival.turbo === "number" ? rival.turbo : 0,
 		})),
 	].sort((a, b) => {
 		if (a.finishTime !== null && b.finishTime !== null)
@@ -249,7 +249,7 @@ export function RushPage() {
 					{phase==="finished" ? <RushPodium cars={standings} language={language}/> : <RaceNotices language={language} seconds={frame.seconds} lap={lap(frame)} laps={lapCount} position={standings.findIndex(c=>c.id===0)+1} subject={0} active={phase==="racing"} countdown={countdown} contact={contact}/>}
 					<div className="rush-grid-leaders">
 						<RushMark />
-						<TimingTower cars={standings} focus={0} language={language} />
+						<TimingTower cars={standings} focus={0} language={language} seconds={frame.seconds} active={phase==="racing"} />
 					</div>
 					<RushMinimap layout="solo" language={lang === "en" || lang === "kk" ? lang : "ru"} own="blue"
 						cars={[frame,...frame.rivals].map((car,i) => ({ team: almatyTeams[i], distance: car.distance, x: car.x }))} />

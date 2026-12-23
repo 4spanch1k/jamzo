@@ -985,7 +985,7 @@ export function Circuit({
 					v.car.updateMatrix();
 					sampleTyres(driver.distance, v.car.matrix, v.inputs.contacts);
 					const contact = liveContacts.current?.[i] ?? (i === 0 ? r : undefined);
-					const p = v.solve(driver, r.seconds, roadYaw, contact?.impact, v.inputs.contacts, v.flame.visible);
+					const p = v.solve(driver, r.seconds, roadYaw, contact?.impact, v.inputs.contacts, v.flame.visible, contact?.lastContact ?? driver.lastContact);
 					drawSkid(i, driver, r.seconds);
 					v.chassis.position.y = p.heave;
 					v.chassis.rotation.set(p.pitch, 0, p.roll, "YXZ");
@@ -1051,6 +1051,7 @@ export function Circuit({
 					cars[liveFocus.current]?.flame.visible === true,
 					motionPreference.matches,
 					liveContacts.current?.[liveFocus.current]?.impact,
+					liveContacts.current?.[liveFocus.current]?.lastContact ?? (liveFocus.current === 0 ? r.lastContact : r.rivals[liveFocus.current - 1]?.lastContact),
 				);
 				contacts.begin();
 				for (let i = 0; i < cars.length; i++) {

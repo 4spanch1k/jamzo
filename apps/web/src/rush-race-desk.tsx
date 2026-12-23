@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import type { RushContact } from "../../../games/almaty-rush/src/contact";
 import type { Language } from "./locale";
+import { trackOrder, type OrderHistory } from "./rush-position-feedback";
+import { impactFloor } from "./rush-contact-feel";
 import { gearbox } from "./rush-driving-feedback";
 
 const copy = {
@@ -115,14 +117,26 @@ export function TimingTower({
 	focus,
 	language,
 	venue = false,
+	seconds,
+	active,
 }: {
 	cars: TimingCar[];
 	focus: number;
 	language: Language;
 	venue?: boolean;
+	seconds: number;
+	active: boolean;
 }) {
 	const t = copy[language];
 	const leader = cars[0];
+	const last = useRef<OrderHistory | undefined>(undefined);
+	const order = cars.map(car=>car.id).join(",");
+	const history = trackOrder(last.current,order,seconds,active);
+	useEffect(()=>{ last.current=history; },[history]);
+	const change = (id:number) => {
+		const entry=history.changes.get(id);
+		return entry && seconds-entry.at < 1.8 ? entry.delta : 0;
+	};
 	return (
 		<div className="rush-timing">
 			<div className="rush-timing-head">
@@ -140,6 +154,7 @@ export function TimingTower({
 						data-driver={car.id}
 						data-leading={i === 0 || undefined}
 						data-distance={car.distance}
+						data-rank-delta={change(car.id) || undefined}
 						aria-current={car.id === focus ? "true" : undefined}
 						style={
 							{
@@ -150,12 +165,16 @@ export function TimingTower({
 					>
 						<span className="rush-place">{String(i + 1).padStart(2, "0")}</span>
 						<span className="rush-driver-dot" aria-hidden="true" />
-						<span className="rush-driver-name">{t.teams[car.id]}</span>
+						<span className="rush-driver-name">{t.teams[car.id]}{change(car.id)!==0 && (
+							<small className="rush-moved" aria-label={`${t.order}: ${change(car.id)>0?"+":""}${change(car.id)}`}>
+								{change(car.id)>0 ? "▴" : "▾"}{Math.abs(change(car.id))}
+							</small>
+						)}</span>
 						<span className="rush-stamps">
 							{car.id === focus && (
 								<span className="rush-you">{venue ? t.watch : t.you}</span>
 							)}
-							{(car.turbo ?? 0) > 0 && (
+							{active && car.finishTime === null && (car.turbo ?? 0) > 0 && (
 								<i
 									className="rush-nitro-stamp"
 									role="img"
@@ -309,7 +328,7 @@ export function RaceNotices({
 		}
 		let title = "";
 		if (lap === laps && lap > p.lap) title = t.last;
-		else if (contact && contact.id !== p.id && seconds - contact.seconds < 1.2)
+		else if (contact && contact.strength >= impactFloor && contact.id !== p.id && seconds >= contact.seconds && seconds - contact.seconds < 1.2)
 			title =
 				contact.kind === "rail"
 					? t.rail

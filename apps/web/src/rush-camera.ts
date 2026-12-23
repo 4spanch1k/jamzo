@@ -1,3 +1,4 @@
+import { bodyNudge, type SurfaceContact } from "./rush-contact-feel";
 import {
 	MathUtils,
 	Matrix4,
@@ -84,6 +85,7 @@ export function createRaceCamera(place: Place) {
 		boosting = focus === 0 && race.turbo > 0,
 		reducedMotion = false,
 		impact = focus === 0 ? race.impact : 0,
+		contact?: SurfaceContact,
 	) => {
 		const subject = race.rivals[focus - 1] ?? race;
 		const dt = (now - lastTime) / 1000;
@@ -252,8 +254,11 @@ export function createRaceCamera(place: Place) {
 			reducedMotion || age >= 1
 				? 0
 				: Math.sin(age * Math.PI * 2) * (1 - age) ** 2 * 0.12;
+		// Impact and contact can coincide; one bounded translation, never two shakes.
+		const bump = reducedMotion ? 0 : .078 * bodyNudge(contact, race.seconds);
+		const reaction = Math.abs(recoil) >= bump ? recoil : bump;
 		if (pullback === 0 && !present && bumperArm < 0.001) {
-			if (recoil) camera.translateY(recoil);
+			if (reaction) camera.translateY(reaction);
 			return settling;
 		}
 
@@ -290,7 +295,7 @@ export function createRaceCamera(place: Place) {
 				? retreat
 				: Math.max(retreat, MathUtils.damp(bumperArm, retreat, 5, dt));
 		camera.translateZ(bumperArm);
-		if (recoil) camera.translateY(recoil);
+		if (reaction) camera.translateY(reaction);
 		return settling || bumperArm - retreat > 0.015;
 	};
 }

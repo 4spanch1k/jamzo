@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { scrapeLevel } from "./rush-contact-feel";
 import { gearbox, tunnelMix } from "./rush-driving-feedback";
 
 import {
@@ -62,7 +63,8 @@ export function createRushMixer(ctx: BaseAudioContext) {
 	const induction = filter("highpass", 1800),
 		tyres = filter("bandpass", 1050);
 	const thump = filter("lowpass", 530),
-		rasp = filter("bandpass", 2400);
+		rasp = filter("bandpass", 2400),
+		bodyRub = filter("bandpass", 1300), railRub = filter("highpass", 2700);
 	// One transient oscillator, one envelope per channel. No voices allocated per frame.
 	const chime = ctx.createOscillator(),
 		bell = ctx.createGain();
@@ -123,10 +125,18 @@ export function createRushMixer(ctx: BaseAudioContext) {
 	}
 	air.start();
 	let previous: Telemetry | null = null;
-	let gear = 0;
+	let gear = 0, lastImpactAt = -Infinity;
+	function rubbing(param: AudioParam, level: number, at: number) {
+		param.cancelScheduledValues(at);
+		param.setTargetAtTime(level, at, level > 0 ? .025 : .035);
+		// Silence automatically if the room stalls while a car touches the rail.
+		if (level > 0) param.setTargetAtTime(0, at+.18, .035);
+	}
 	function quiet() {
 		master.gain.setTargetAtTime(0, ctx.currentTime, 0.018);
 		previous = null;
+		lastImpactAt = -Infinity;
+		rubbing(bodyRub, 0, ctx.currentTime); rubbing(railRub, 0, ctx.currentTime);
 	}
 	return {
 		quiet,
@@ -140,7 +150,17 @@ export function createRushMixer(ctx: BaseAudioContext) {
 				selected = team;
 			}
 			const cues = newCues(previous, car);
-			for (const cue of cues) play(cue, at, car.contact?.strength ?? 0.5);
+			if (!previous || previous.subject !== car.subject || car.seconds < previous.seconds) lastImpactAt=-Infinity;
+			for (const cue of cues) {
+				if (cue === "side" || cue === "rear" || cue === "rail") {
+					if (at-lastImpactAt < .105) continue;
+					lastImpactAt=at;
+				}
+				play(cue, at, car.contact?.strength ?? 0.5);
+			}
+			const rub = car.racing ? scrapeLevel(car.contact, car.seconds) : 0;
+			rubbing(bodyRub, car.contact?.kind === "side" ? rub*.15 : 0, at);
+			rubbing(railRub, car.contact?.kind === "rail" ? rub*.19 : 0, at);
 			if (!car.racing) {
 				roar.gain.setTargetAtTime(0, at, 0.04);
 				induction.setTargetAtTime(0, at, 0.02);

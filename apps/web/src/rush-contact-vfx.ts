@@ -1,4 +1,5 @@
 import * as T from "three";
+import { scrapeLevel, impactFloor, type SurfaceContact } from "./rush-contact-feel";
 import { exhaustTints } from "./rush-neon";
 import {
 	gates,
@@ -7,8 +8,8 @@ import {
 } from "../../../games/almaty-rush/src/race";
 
 // Only read the visual subset of the authoritative server contact; no client collision detection.
-type ContactMark = { id: string; seconds: number; distance: number; x: number; normalX: number; normalZ: number; strength: number; kind: string; nitro: boolean };
-const perCarCapacity = 32; // 8 gate + 4 pickup + 3 tyre + 6 exhaust + 8 vehicle = 29 max.
+type ContactMark = SurfaceContact & { id: string; seconds: number; distance: number; x: number; normalX: number; normalZ: number; strength: number; kind: string; nitro: boolean };
+const perCarCapacity = 32; // 8 gate + 4 pickup + 3 tyre + 6 exhaust + 8 impact + 3 scrape = 32 max.
 export type ContactState = {
 	lastContact?: ContactMark;
 	impact: number;
@@ -116,6 +117,9 @@ export function createContactVfx(
 			born: -Infinity, origin: new T.Vector3(), velocity: new T.Vector3(),
 		})),
 	}));
+	// The server updates the touching patch during a scrape. Keep only the four
+	// recently observed *onset* origins so an old burst cannot follow the cars.
+	const births = Array.from({length:4}, () => ({id:"", sec:-Infinity, point:new T.Vector3(), frame:new T.Quaternion(), nx:0, nz:0}));
 	const usedEvents = new Set<string>();
 	let count = 0,
 		chipCount = 0;
@@ -175,14 +179,36 @@ export function createContactVfx(
 			const event = (source as { lastContact?: ContactMark }).lastContact;
 			if (!event) return;
 			const age = seconds - event.seconds;
-			if (age < -.001 || age >= .46 || usedEvents.has(event.id)) return;
+			const rub = reduced ? 0 : scrapeLevel(event, seconds);
+			if (age < -.001 || (age >= .46 && !rub) || usedEvents.has(event.id)) return;
 			usedEvents.add(event.id);
-			const t = Math.max(0, age) / .46, speed = .6 + .8 * event.strength;
 			place(anchor, event.distance, event.x * 4.3, .41);
-			// A contact event contains a shared point; pair recipients must not double draw.
-			// Normals are track-local (+Z forward); local model forward is -Z.
-			const nx = event.normalX, nz = -event.normalZ;
-			for (let i = 0; i < (reduced ? 1 : 6); i++) {
+			// Continuous sparks belong to the live point, not the car origin. Between
+			// samples they peel backwards along the body's track-relative tangent.
+			if (rub > 0) {
+				for (let i=0; i < (rub > .45 ? 3 : 1); i++) {
+					const phase = (Math.max(0,age)*11 + i/3) % 1;
+					const travel = phase * (.2 + .65*rub);
+					const sign = event.normalX < 0 ? -1 : 1;
+					sprite(camera,1, event.normalX*.06 + event.normalZ*travel*sign,
+						.025 + .14*Math.sin(phase*Math.PI), -event.normalZ*.06 + Math.abs(event.normalX)*travel,
+						.16+.18*rub, .045+.025*rub, sign*(.25+.4*phase), spark, rub*(1-phase)*.9);
+				}
+			}
+			if (age >= .46 || event.strength < impactFloor) return;
+			let birth = births.find(x=>x.id===event.id && x.sec===event.seconds);
+			if (!birth) {
+				// Never invent a fresh impact at a travelling patch observed only after onset.
+				if ((event.touchSeconds ?? event.seconds) - event.seconds > .075) return;
+				birth = births.reduce((old,x)=>x.sec<old.sec ? x : old);
+				birth.id=event.id; birth.sec=event.seconds; birth.nx=event.normalX; birth.nz=-event.normalZ;
+				birth.point.copy(anchor.position); birth.frame.copy(anchor.quaternion);
+			}
+			anchor.position.copy(birth.point); anchor.quaternion.copy(birth.frame);
+			const t = Math.max(0, age) / .46, speed = .6 + .8 * event.strength;
+			const nx = birth.nx, nz = birth.nz;
+			const sparks = reduced ? 1 : event.strength >= .65 ? 6 : event.strength >= .32 ? 4 : 2;
+			for (let i = 0; i < sparks; i++) {
 				const angle = Math.sin(i * 1.7 + .43), kick = (.2 + t * (1.4 + .21 * i)) * speed;
 				const dx = nx * .57 - nz * angle, dz = nz * .57 + nx * angle;
 				sprite(camera, 1, dx * kick, .03 + Math.max(0, (.45 + .14 * i) * 4 * t * (1-t) - .33*t), dz * kick,
@@ -201,7 +227,7 @@ export function createContactVfx(
 					chips.setMatrixAt(chipCount++, stamp.matrix);
 				}
 			}
-			if (!reduced) for (let i=0;i<2;i++) {
+			if (!reduced && event.strength >= .32) for (let i=0;i<(event.strength >= .65 ? 2 : 1);i++) {
 				const side=(i ? 1 : -1)*.22;
 				sprite(camera,0,nx*t*.92-nz*side,.08+t*.5,nz*t*.92+nx*side,
 					.43+t*1.15,.3+t*.67,side*(1+t),smoke,(1-t)*(.23+.15*event.strength));

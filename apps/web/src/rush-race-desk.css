@@ -167,9 +167,15 @@
 }
 .rush-nitro-stamp {
 	color: #071216;
-	background: #81e9fb;
+	background: var(--driver, #81e9fb);
 	padding: 0.1em 0.22em;
 }
+.rush-moved {
+	margin-inline-start: .24em;
+	font: 800 .67em / 1 var(--ar-mono);
+	color: #a3edbe;
+}
+.rush-timing li[data-rank-delta^="-"] .rush-moved { color: #ffaf98; }
 .rush-timing .rush-leaderboard b {
 	color: #d9dbd3;
 	font: 650 0.91em / 1 var(--ar-mono);
