@@ -1,5 +1,9 @@
 // Road-relative quantities: x in lane widths; forward m/s; angles in radians, right positive.
 export const laneWidth = 4.3;
+export const chassisWidthMeters = 2.176;
+export const chassisLengthMeters = 4.598;
+export const gyrationRadiusSq =
+	(chassisLengthMeters ** 2 + chassisWidthMeters ** 2) / 12;
 const wheelbase = 2.84;
 const dt = 1 / 60;
 const clamp = (v: number, min: number, max: number) =>
@@ -130,20 +134,31 @@ export function contactGrip(until: number | undefined, now: number) {
 	return 1 - 0.76 * t * t * (3 - 2 * t);
 }
 
-export function recoveringContact(until: number | undefined, now: number) {
-	return until !== undefined && now < until + 0.5;
+type GripState = { contactGripUntil?: number; contactSeen?: number[] };
+
+export function touchedRecently(car: GripState, now: number, window: number) {
+	for (const t of car.contactSeen ?? []) {
+		if (typeof t === "number" && now >= t && now - t <= window) return true;
+	}
+	return false;
 }
 
-export function stepAxles(
-	car: Chassis & { contactGripUntil?: number },
-	now: number,
-) {
+export function recoveringContact(car: GripState, now: number) {
+	// A rub does not re-trigger tyre breakaway; it does keep the lane servo
+	// force-limited instead of erasing velocity while the bodies still touch.
+	return (
+		(car.contactGripUntil !== undefined && now < car.contactGripUntil + 0.5) ||
+		touchedRecently(car, now, 0.12)
+	);
+}
+
+export function stepAxles(car: Chassis & GripState, now: number) {
 	const targetX = steerAxle(car); // always run the input rack, even while sliding
 	// A rail can only be reached under external load: don't let the lane clamp
 	// consume an outward velocity on the shoulder before SAT can resolve it.
 	const slidingOut = Math.abs(car.x) > 1 && car.x * car.sideSpeed > 0;
 	if (
-		!recoveringContact(car.contactGripUntil, now) &&
+		!recoveringContact(car, now) &&
 		!slidingOut &&
 		Math.abs(car.bodyYaw) <= 0.48
 	) {
@@ -173,7 +188,7 @@ export function stepAxles(
 	// Reintroduce V5's lane-following progressively, not by teleporting or
 	// subtracting a second cached copy of the collision velocity.
 	const remain = (car.contactGripUntil ?? -Infinity) - now;
-	const mix = clamp((0.25 - remain) / 0.72, 0, 1);
+	const mix = clamp((0.34 - remain) / 0.55, 0.12, 1);
 	const desiredV = ((targetX - car.x) * laneWidth) / dt;
 	const laneAcceleration = clamp((desiredV - v) / dt, -36, 36);
 	const nextV =
@@ -181,10 +196,10 @@ export function stepAxles(
 	const travelYaw = Math.atan2(nextV, u);
 	// I/m = squared radius of gyration (m²). A centred push cannot invent yaw;
 	// a quarter-panel impulse turns the body before tyre torque brings it back.
-	const tyreTorque = (front * fFront - rear * fRear) / 2.1;
+	const tyreTorque = (front * fFront - rear * fRear) / gyrationRadiusSq;
 	const headingError = travelYaw + (car.drift?.slipTarget ?? 0) - h;
 	const laneTorque = clamp(48 * headingError - 12 * omega, -20, 20);
-	const yawAccel = (1 - mix) * (tyreTorque - 2.3 * omega) + mix * laneTorque;
+	const yawAccel = (1 - mix) * (tyreTorque - 3.1 * omega) + mix * laneTorque;
 	car.yawRate = omega + dt * yawAccel;
 	car.bodyYaw = h + dt * car.yawRate;
 	car.sideSpeed = nextV / laneWidth;

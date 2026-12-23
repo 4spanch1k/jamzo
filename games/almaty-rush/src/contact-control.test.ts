@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { advanceDrift } from "./drift";
 import { startRace, steer, tickFleet } from "./race";
 import { almatyRush } from "./room-game";
 import { contactGrip, laneWidth } from "./vehicle-dynamics";
@@ -75,6 +76,30 @@ describe("tyre recovery from a contact impulse", () => {
 		expect(right.x).toBeCloseTo(0, 6);
 		expect(Math.abs(right.bodyYaw)).toBeLessThan(0.002);
 		expect(previousGrip).toBe(1);
+	});
+	it("a sustained side rub preserves steering momentum but cannot restart a drift reward", () => {
+		const r = startRace();
+		Object.assign(r, {
+			distance: 80,
+			seconds: 3,
+			x: 0,
+			lane: 1,
+			sideSpeed: 1,
+			velocity: 25,
+			contactGripUntil: 1.5,
+			contactSeen: [3],
+		});
+		advanceDrift(r, dt);
+		expect(r.drift?.active).toBe(false);
+		expect(contactGrip(r.contactGripUntil, r.seconds)).toBe(1);
+		steer(r, -1);
+		expect(r.sideSpeed).toBe(1);
+		tickFleet([r]);
+		expect(r.sideSpeed).toBeGreaterThan(0.8);
+		expect(r.x).toBeGreaterThan(0);
+		r.seconds += 0.4;
+		steer(r, -1);
+		expect(r.sideSpeed).toBe(0);
 	});
 	it("keeps contact state and steering live through ordinary two-controller room inputs", () => {
 		const players = [

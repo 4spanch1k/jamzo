@@ -173,7 +173,7 @@ export function steer(race: Race, direction: -1 | 1) {
 	// it moves the steering rack instead of zeroing the externally applied impulse.
 	if (
 		race.sideSpeed * direction < 0 &&
-		!recoveringContact(race.contactGripUntil, race.seconds)
+		!recoveringContact(race, race.seconds)
 	)
 		race.sideSpeed = 0;
 }
