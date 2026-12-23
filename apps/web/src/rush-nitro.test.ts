@@ -30,7 +30,7 @@ describe("per-car nitro optics", () => {
 			expect(ring.length).toBe(9); expect(Math.max(...ring)-Math.min(...ring)).toBeGreaterThan(.09);
 		}
 		expect(Array.from(layer.array).filter(x=>x===0)).toHaveLength(8);
-		expect(geo.index!.count/3).toBeLessThan(410);expect(geo.groups).toHaveLength(0);
+		if(!geo.index)throw Error("Expected indexed plume");expect(geo.index.count/3).toBeLessThan(410);expect(geo.groups).toHaveLength(0);
 		geo.dispose();
 	});
 	it("adds bounded focused wind and pitch without tying nitro to speed",()=>{

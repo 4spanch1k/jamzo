@@ -4,10 +4,9 @@ import { contactStep, type ContactState } from "./contact";
 import { routeLength } from "./route";
 import {
 	type Motion,
-	laneWidth,
 	neutralMotion,
-	resolveAxle,
-	steerAxle,
+	recoveringContact,
+	stepAxles,
 } from "./vehicle-dynamics";
 
 export const lapLength = routeLength;
@@ -168,7 +167,13 @@ export function steer(race: Race, direction: -1 | 1) {
 	if ((target - race.x) * direction < 0)
 		target = direction < 0 ? Math.floor(race.x) : Math.ceil(race.x);
 	race.lane = Math.max(-1, Math.min(1, target));
-	if (race.sideSpeed * direction < 0) race.sideSpeed = 0;
+	// In normal lane travel a tap may cancel a queued change. After a collision
+	// it moves the steering rack instead of zeroing the externally applied impulse.
+	if (
+		race.sideSpeed * direction < 0 &&
+		!recoveringContact(race, race.seconds)
+	)
+		race.sideSpeed = 0;
 }
 
 export function boost(race: Race) {
@@ -194,36 +199,7 @@ function drive(
 	slots: number[],
 ) {
 	const speeds = drivers.map((car, i) => {
-		const slide = car.contactSlide ?? 0;
-		if (slide) car.sideSpeed -= slide / laneWidth;
-		const oldYaw = car.bodyYaw;
-		const intended = steerAxle(car);
-		const loss = Math.max(0, (car.contactGripUntil ?? 0) - now);
-		const grip = 1 - Math.min(0.76, loss * 3.6);
-		resolveAxle(
-			car,
-			grip === 1 ? intended : car.x + (intended - car.x) * grip,
-			intended,
-		);
-		if (slide) {
-			const retained =
-				Math.abs(slide) < 0.001
-					? 0
-					: slide * (0.918 + (0.066 * (1 - grip)) / 0.76);
-			car.contactSlide = retained;
-			car.x += (retained * dt) / laneWidth;
-			car.sideSpeed += retained / laneWidth;
-			// While rubbing a neighbour, align with resolved translation, not the rack's
-			// counterfactual free merge. No discontinuous angle change on hit or release.
-			const yaw = Math.atan2(
-				car.sideSpeed * laneWidth,
-				Math.max(4, car.velocity),
-			);
-			const correction =
-				(yaw - car.bodyYaw) * Math.min(0.15, Math.abs(retained) * 0.025);
-			car.bodyYaw += Math.max(-0.025, Math.min(0.025, correction));
-			car.yawRate = (car.bodyYaw - oldYaw) / dt;
-		}
+		stepAxles(car, now);
 		return toward(
 			car.velocity,
 			requested[i],

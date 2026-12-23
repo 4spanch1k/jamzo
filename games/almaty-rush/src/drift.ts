@@ -1,3 +1,4 @@
+import { touchedRecently } from "./vehicle-dynamics";
 // Curated sustained high-curvature intervals of the production spline. Positive turn is
 // rightward in the same road-relative coordinates as the steering rack. See spline test.
 import { routeLength } from "./route";
@@ -25,6 +26,7 @@ type Car = {
 	velocity: number;
 	turbo: number;
 	lastContact?: { seconds: number };
+	contactSeen?: number[];
 };
 const approach = (v: number, t: number, step: number) =>
 	v + Math.sign(t - v) * Math.min(Math.abs(t - v), step);
@@ -41,7 +43,8 @@ export function advanceDrift(car: Car, elapsed: number) {
 		car.velocity >= 19 &&
 		car.impact <= 0 &&
 		car.recovery <= 0 &&
-		(!car.lastContact || car.seconds - car.lastContact.seconds > 0.35);
+		(!car.lastContact || car.seconds - car.lastContact.seconds > 0.35) &&
+		!touchedRecently(car, car.seconds, 0.35);
 	// Need real lateral movement into the turn. A parked wheel at lock, external
 	// shove with no lane request, or a player who never steers cannot initiate.
 	if (

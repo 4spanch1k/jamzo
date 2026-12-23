@@ -141,22 +141,42 @@ describe("Almaty Rush closed circuit", () => {
 
 	it("keeps a follower behind a rival over the start-line wrap and allows a clean overtake", () => {
 		const r = startRace();
+		const lead = r.rivals[0];
+		r.rivals = [lead];
 		r.distance = lapLength - (trafficGap + 0.4);
 		r.velocity = 40;
-		r.rivals[0].distance = 0.3;
-		r.rivals[0].lane = r.rivals[0].x = 0;
-		// A human or rival can be slowed by the very same post-barrier recovery.
-		r.rivals[0].velocity = r.rivals[0].exitSpeed = 16;
-		r.rivals[0].recovery = 1.8;
-		r.rivals[0].nextDecision = Infinity;
-		steps(r, 15);
-		expect(chassisPenetration(r, r.rivals[0])).toBeLessThan(0.005);
+		lead.distance = 0.3;
+		lead.lane = lead.x = 0;
+		// A human or rival can be slowed by the same post-barrier recovery.
+		lead.velocity = lead.exitSpeed = 16;
+		lead.recovery = 1.8;
+		lead.nextDecision = Infinity;
+		let maxOverlap = 0;
+		const advance = () => {
+			tick(r);
+			maxOverlap = Math.max(maxOverlap, chassisPenetration(r, lead));
+		};
+		for (let n = 0; n < 15; n++) {
+			advance();
+			expect(r.distance - lapLength).toBeLessThan(lead.distance);
+		}
 		expect(r.lastContact?.kind).toBe("rear");
 		expect(speed(r)).toBeLessThan(32);
 		steer(r, 1);
-		steps(r, 90);
-		expect(r.distance - lapLength).toBeGreaterThan(r.rivals[0].distance);
-		expect(r.hits).toBe(0);
+		for (let n = 0; n < 75 && r.x < 0.75; n++) advance();
+		expect(r.x).toBeGreaterThanOrEqual(0.75);
+		expect(r.distance - lapLength).toBeLessThan(lead.distance);
+		// Once the rear impact transfers momentum both have the same cruise target.
+		// Give the follower a real, paid speed advantage, not a weaker AI engine
+		// or a pass earned by the leader running into the next barrier.
+		const before = r.charges;
+		boost(r);
+		expect(r.charges).toBe(before - 1);
+		for (let n = 0; n < 75 && r.distance - lapLength <= lead.distance; n++) advance();
+		expect(r.distance - lapLength).toBeGreaterThan(lead.distance);
+		expect(r.x - lead.x).toBeGreaterThan(0.75);
+		expect([r.hits, lead.hits]).toEqual([0, 0]);
+		expect(maxOverlap).toBeLessThan(0.005);
 	});
 
 	it("avoids overlapping any of four cars while steering and boosting, and records all three laps", () => {
