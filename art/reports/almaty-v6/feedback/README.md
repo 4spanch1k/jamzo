@@ -10,6 +10,10 @@ Based on Almaty V5, source commits [ceea7bc](https://github.com/4spanch1k/jamzo/
 - [Real venue observations](./live-feedback.json) and [native venue screenshot](./venue-race.png). Four independently joined touch-browser clients send official Nitro actions; the host's classified row order, signed changes and active badges are checked against real server snapshots. On the final run all four badges matched active server nitro at 23.233 s; the green/blue +1/−1 change matched room order at 9.350 s. There were zero intersecting row bounds in 43 observed layout samples. The screenshot is an ordinary subsequent live frame, not an event-exact still. [First iteration room observations](./iteration-1-live.json) are retained separately. These checks do not measure physical phone feel or MacBook frame rate.
 - The standalone agent branch uses the V5 server for the independent baseline room test; sustained rub/solo competitor boost only activate when the V6 contact and bot producers are present in the integrated build.
 
+### Cross-module physical scrub
+
+[207 consecutive touching samples](./real-side-rub.json). Used the production room module, [contact solver 9e5e6ef](https://github.com/4spanch1k/jamzo/commit/9e5e6ef89e0481d0ef470bdea85450178cee1aaf) and control fe0c71b with this feedback renderer. From a real standard blue/red grid, both crews steer inward once at 8.0 s. Over ticks 616–822 (10.27–13.70 s), slip ranged from 0.427 to 3.098 m/s. Both cars reported the same contact ID. All 207 post-onset frames produced a single shared, varying-opacity scrape spark and zero impact fragments; the scrape mix control followed slip, rather than repeating a crash. This is a fixed-step room-to-Three.js test with only the GPU atlas loader stubbed, not a video or a hardware benchmark. Re-run on the **integrated** branch: `pnpm exec tsx apps/web/bench/almaty-v6-side-rub.mjs`.
+
 ## Reproduce (from the repo root)
 
 ```sh
