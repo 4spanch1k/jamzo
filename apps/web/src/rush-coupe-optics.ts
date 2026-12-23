@@ -4,6 +4,7 @@ import * as T from "three";
 export function coupeInputs() {
 	return {
 		wheelAngle: new T.Vector2(),
+		jet: new T.Vector2(),
 		contacts: new T.Vector4(),
 		chassis: new T.Matrix3(),
 		attitude: new T.Vector4(),
@@ -89,61 +90,44 @@ export function lampSpecular(
 	m.customProgramCacheKey = () => `${key}-street-spec-v8`;
 }
 
-// Engine cores stay bolted to the sprung exhausts. The dim road spill uses the
-// same draw but remains on the unsprung deck plane, even under heavy acceleration.
+// Shock diamonds, translucent mantle and road wash all use the same batch. The
+// texture modulates colour and density; it is never a billboard standing in for the jet.
 export function exhaustOptics(material: T.MeshBasicMaterial, input: Inputs, team: number) {
-	// Length, shock-cell count and spread distinguish the four existing team tints.
-	const signature = [
-		new T.Vector3(1.12, 31, .94), new T.Vector3(1.02, 23, 1.08),
-		new T.Vector3(.94, 26, 1.15), new T.Vector3(1.06, 35, 1.01),
-	][team];
-	material.onBeforeCompile = (shader) => {
+	const style = [new T.Vector2(1.07,23),new T.Vector2(.99,28),new T.Vector2(.95,21),new T.Vector2(1.02,25)][team];
+	material.onBeforeCompile = shader => {
 		shader.uniforms.uRushAttitude = { value: input.attitude };
-		shader.uniforms.uJetShape = { value: signature };
-		shader.vertexShader = shader.vertexShader
-			.replace(
-				"#include <common>",
-				"#include <common>\nuniform vec4 uRushAttitude; uniform vec3 uJetShape;",
-			)
-			.replace(
-				"#include <begin_vertex>",
-				`#include <begin_vertex>
-		transformed.z += max(0.,position.z-2.18)*(uJetShape.x-1.);
-		transformed.x += sign(position.x)*max(0.,position.z-2.18)*.12*(uJetShape.z-1.);
-		if(color.r>.25){
-			float c=cos(uRushAttitude.y),s=sin(uRushAttitude.y);
-			transformed.xy=mat2(c,s,-s,c)*transformed.xy;
-			c=cos(uRushAttitude.x); s=sin(uRushAttitude.x);
-			transformed.yz=mat2(c,s,-s,c)*transformed.yz;
-			transformed.y+=uRushAttitude.z;
-		}
-		`,
-			);
-		shader.fragmentShader = shader.fragmentShader
-			.replace(
-				"#include <common>",
-				"#include <common>\nuniform vec4 uRushAttitude; uniform vec3 uJetShape;",
-			)
-			.replace(
-				"#include <color_fragment>",
-				`#include <color_fragment>
-		float axis=abs(vMapUv.x*2.-1.), plume=vMapUv.y;
-		float phase=uRushAttitude.w;
-		float bands=.80+.20*cos(plume*uJetShape.y-phase);
-		float hot=(1.-smoothstep(.04,.59,axis))*(1.-smoothstep(.015,.36,plume))*bands;
-		if(vColor.r>.25){
-			vec3 teamCore=mix(normalize(diffuse),vec3(.88,.99,1.),.52);
-			diffuseColor.rgb=mix(diffuseColor.rgb,teamCore,hot*.90);
-			diffuseColor.a*=.90+.10*bands;
-		}else{
-			// The recovered plume is sharp on exhaust but dry asphalt returns a
-			// broad, broken, grazing lobe, not another image of a flame.
-			float wash=pow(1.-min(axis*axis,1.),3.)*pow(1.-plume,1.65)*smoothstep(0.,.085,plume);
-			float grain=.88+.12*cos(52.*vMapUv.x+11.*plume)*cos(18.*plume);
-			diffuseColor.rgb=diffuse;
-			diffuseColor.a=(.22*diffuseColor.a+.32*wash*grain)*opacity;
-		}
-		`,
-			);
+		shader.uniforms.uJetState = { value: input.jet };
+		shader.uniforms.uJetStyle = { value: style };
+		const uniforms = "uniform vec4 uRushAttitude; uniform vec2 uJetState,uJetStyle; varying float jetLayer;";
+		shader.vertexShader = shader.vertexShader.replace("#include <common>",`#include <common>\n${uniforms} attribute float rushJetLayer;`)
+			.replace("#include <begin_vertex>",`#include <begin_vertex>
+			jetLayer=rushJetLayer;
+			float stretch=uJetStyle.x*(.52+.53*uJetState.x+.12*uJetState.y);
+			transformed.z=2.18+(position.z-2.18)*stretch;
+			if(jetLayer>.5){
+				float c=cos(uRushAttitude.y),s=sin(uRushAttitude.y);
+				transformed.xy=mat2(c,s,-s,c)*transformed.xy;
+				c=cos(uRushAttitude.x);s=sin(uRushAttitude.x);
+				transformed.yz=mat2(c,s,-s,c)*transformed.yz;
+				transformed.y+=uRushAttitude.z;
+			}`);
+		shader.fragmentShader=shader.fragmentShader.replace("#include <common>",`#include <common>\n${uniforms}`)
+			.replace("#include <map_fragment>",`
+			float s=vMapUv.y, u=vMapUv.x;
+			float band=.5+.5*cos(s*uJetStyle.y-uRushAttitude.w);
+			float grain=texture2D(map,vec2(.5+.35*cos(6.283185*u),s)).a;
+			if(jetLayer>1.5){
+				float white=1.-smoothstep(.17,.52,s);
+				diffuseColor.rgb=mix(diffuse,vec3(1.,.985,.955),.30+.70*white);
+				diffuseColor.a=uJetState.x*(1.-smoothstep(.19,.52,s))*(.74+.26*band);
+			}else if(jetLayer>.5){
+				diffuseColor.rgb=mix(diffuse,vec3(1.),.15*(1.-s));
+				diffuseColor.a=uJetState.x*(.17+.2*grain+.10*band)*(1.-smoothstep(.20,1.,s));
+			}else{
+				float x=abs(2.*u-1.);
+				float wash=pow(max(0.,1.-x*x),3.)*(1.-smoothstep(.12,1.,s))*smoothstep(0.,.11,s);
+				diffuseColor.a=uJetState.x*wash*(.32+.08*grain);
+			}`);
 	};
+	material.customProgramCacheKey=()=>"rush-volume-jet-v6";
 }

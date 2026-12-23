@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { nitroAir } from "./rush-nitro";
 import { gearbox, tunnelMix } from "./rush-driving-feedback";
 
 import {
@@ -59,6 +60,7 @@ export function createRushMixer(ctx: BaseAudioContext) {
 		air.connect(band).connect(gain).connect(master);
 		return gain.gain;
 	}
+	const wind = filter("bandpass", 810);
 	const induction = filter("highpass", 1800),
 		tyres = filter("bandpass", 1050);
 	const thump = filter("lowpass", 530),
@@ -144,6 +146,7 @@ export function createRushMixer(ctx: BaseAudioContext) {
 			if (!car.racing) {
 				roar.gain.setTargetAtTime(0, at, 0.04);
 				induction.setTargetAtTime(0, at, 0.02);
+				wind.setTargetAtTime(0, at, 0.035);
 				tyres.setTargetAtTime(0, at, 0.02);
 				if (cues.length) master.gain.setTargetAtTime(0.7, at, 0.015);
 				previous = car;
@@ -168,13 +171,15 @@ export function createRushMixer(ctx: BaseAudioContext) {
 			gear = next.gear;
 			wet.gain.setTargetAtTime(tunnelMix(car.distance) * 0.42, at, 0.075);
 			master.gain.setTargetAtTime(0.74, at, 0.05);
+			const airflow = nitroAir(speed, car.turbo > 0);
+			wind.setTargetAtTime(airflow.wind, at, .16);
 			engine.frequency.setTargetAtTime(
-				(next.rpm * voice.pulses) / 60,
+				(next.rpm * voice.pulses * airflow.pitch) / 60,
 				at,
 				0.075,
 			);
 			induction.setTargetAtTime(
-				(car.turbo > 0 ? 0.1 : 0.006) * voice.intake,
+				airflow.induction * voice.intake,
 				at,
 				0.1,
 			);

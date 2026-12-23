@@ -1,4 +1,5 @@
-import { neonContactPatch } from "./rush-neon";
+import { slotBoosting, jetEnvelope } from "./rush-nitro";
+import { neonContactPatch, exhaustTints } from "./rush-neon";
 import { addEnergyOptics } from "./rush-energy-optics";
 import { installCityHorizon } from "./rush-city-horizon";
 import { createContactVfx, type ContactState } from "./rush-contact-vfx";
@@ -97,7 +98,7 @@ function bodyHull(rows: number[][]) {
 	return g;
 }
 
-function sportsCar(color: number) {
+function sportsCar(color: number, slot: number) {
 	const car = new T.Group(),
 		wheels = new T.Group(),
 		paint = new T.MeshPhysicalMaterial({
@@ -161,7 +162,7 @@ function sportsCar(color: number) {
 	part(car, box, black, 0, 1.04, 1.48).scale.set(2.16, 0.085, 0.35);
 	const flame = new T.Group();
 	const plume = new T.ConeGeometry(0.14, 1.5, 9),
-		cyan = glow(0x64eeff);
+		cyan = glow(exhaustTints[slot].getHex());
 	for (const x of [-0.57, 0.57])
 		part(flame, plume, cyan, x, 0.33, 2.43).rotation.x = Math.PI / 2;
 	flame.visible = false;
@@ -898,6 +899,8 @@ export function Circuit({
 			}
 		}
 		const shadowMap = new T.CanvasTexture(shadowCanvas);
+		const rawBoost = [false,false,false,false];
+		const envelopes = cars.map(() => jetEnvelope());
 		const roadLight = cars.map((_, slot) => neonContactPatch(shadowMap, slot));
 		for (const [slot, { car }] of cars.entries()) {
 			const s = part(
@@ -960,16 +963,16 @@ export function Circuit({
 			let effectsChanged = false;
 			for (const [index, { car, flame }] of cars.entries()) {
 				const visible = active === undefined || active[index] === true;
-				const nitro =
-					visible &&
-					(boosts === undefined
-						? index === 0 && r.turbo > 0
-						: boosts[index] === true);
-				if (visible !== car.visible || nitro !== flame.visible)
+				const driver = index === 0 ? r : r.rivals[index-1];
+				const nitro = slotBoosting(driver, index, visible, boosts);
+				rawBoost[index] = nitro;
+				const gain = envelopes[index](nitro, r.seconds, visible);
+				if (visible !== car.visible || gain !== roadLight[index].powered.value)
 					effectsChanged = true;
 				car.visible = visible;
-				flame.visible = nitro;
-				roadLight[index].powered.value = Number(nitro);
+				flame.visible = gain > 0;
+				roadLight[index].powered.value = gain;
+				cars[index].inputs.jet.set(gain, T.MathUtils.smoothstep(driver?.velocity ?? 0, 15, 43));
 			}
 			if (r !== last || needsDraw || effectsChanged || cameraSettling) {
 				last = r;
@@ -985,7 +988,7 @@ export function Circuit({
 					v.car.updateMatrix();
 					sampleTyres(driver.distance, v.car.matrix, v.inputs.contacts);
 					const contact = liveContacts.current?.[i] ?? (i === 0 ? r : undefined);
-					const p = v.solve(driver, r.seconds, roadYaw, contact?.impact, v.inputs.contacts, v.flame.visible);
+					const p = v.solve(driver, r.seconds, roadYaw, contact?.impact, v.inputs.contacts, rawBoost[i]);
 					drawSkid(i, driver, r.seconds);
 					v.chassis.position.y = p.heave;
 					v.chassis.rotation.set(p.pitch, 0, p.roll, "YXZ");
@@ -1004,10 +1007,10 @@ export function Circuit({
 				}
 				for (const [padIndex, pad] of boostPads.entries()) {
 					let pulse = 0;
-					for (const [index, { flame }] of cars.entries()) {
+					for (let index=0; index<cars.length; index++) {
 						const driver = index === 0 ? r : r.rivals[index - 1];
 						if (
-							!flame.visible ||
+							!rawBoost[index] ||
 							!driver ||
 							Math.abs(driver.x - pad.lane) > 0.6
 						)
@@ -1048,7 +1051,7 @@ export function Circuit({
 				}
 				cameraSettling = frameCamera(
 					camera, r, liveFocus.current, active, now,
-					cars[liveFocus.current]?.flame.visible === true,
+					rawBoost[liveFocus.current] === true,
 					motionPreference.matches,
 					liveContacts.current?.[liveFocus.current]?.impact,
 				);
@@ -1058,7 +1061,7 @@ export function Circuit({
 					const driver = i === 0 ? r : r.rivals[i - 1];
 					if (!driver || !cars[i].car.visible) continue;
 					contacts.tyres(i, r.seconds, tyreScrub(driver), cars[i].car, camera, motionPreference.matches);
-					contacts.exhaust(i, r.seconds, cars[i].flame.visible, cars[i].car, camera, motionPreference.matches);
+					contacts.exhaust(i, r.seconds, rawBoost[i], cars[i].car, camera, motionPreference.matches);
 					contacts.vehicle(state ?? driver, r.seconds, camera, motionPreference.matches);
 					if (state) contacts.emit(state, driver.distance, camera, motionPreference.matches);
 				}
