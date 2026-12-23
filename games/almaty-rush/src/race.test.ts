@@ -145,7 +145,9 @@ describe("Almaty Rush closed circuit", () => {
 		r.velocity = 40;
 		r.rivals[0].distance = 0.3;
 		r.rivals[0].lane = r.rivals[0].x = 0;
-		r.rivals[0].cruise = 16;
+		// A human or rival can be slowed by the very same post-barrier recovery.
+		r.rivals[0].velocity = r.rivals[0].exitSpeed = 16;
+		r.rivals[0].recovery = 1.8;
 		r.rivals[0].nextDecision = Infinity;
 		steps(r, 15);
 		expect(chassisPenetration(r, r.rivals[0])).toBeLessThan(0.005);

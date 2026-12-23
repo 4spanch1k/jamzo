@@ -1,3 +1,4 @@
+import { opponentInput, type Brain } from "./opponent";
 import { advanceDrift, newDrift, type Drift } from "./drift";
 import { contactStep, type ContactState } from "./contact";
 import { routeLength } from "./route";
@@ -73,7 +74,7 @@ export const impactSeconds = 0.82;
 export const trafficWidth = 0.69;
 export const trafficGap = 6.55;
 export const gridRowSpacing = 7.5;
-const lanes = [-1, 0, 1] as const;
+const course = { lapLength, finish, gates, pads, pickups };
 
 interface Driver extends Motion, ContactState {
 	distance: number;
@@ -81,10 +82,8 @@ interface Driver extends Motion, ContactState {
 	lane: number;
 	velocity: number;
 }
-interface Rival extends Driver {
-	cruise: number;
+interface Rival extends Race, Brain {
 	finishTime: number | null;
-	nextDecision: number;
 }
 export interface Race extends Driver {
 	drift?: Drift;
@@ -103,17 +102,7 @@ export interface Race extends Driver {
 	rivals: Rival[];
 }
 
-export function startRace(driftEnabled = true): Race {
-	const rival = (distance: number, lane: number, cruise: number): Rival => ({
-		distance,
-		x: lane,
-		lane,
-		velocity: 20,
-		...neutralMotion(),
-		cruise,
-		finishTime: null,
-		nextDecision: 0,
-	});
+export function newRacer(driftEnabled = true): Race {
 	return {
 		distance: 0,
 		seconds: 0,
@@ -133,12 +122,21 @@ export function startRace(driftEnabled = true): Race {
 		collected: [],
 		pickupFlash: 0,
 		lapTimes: [],
-		rivals: [
-			rival(gridRowSpacing, -1, 27.9),
-			rival(gridRowSpacing, 1, 29.2),
-			rival(2 * gridRowSpacing, 0, 29.6),
-		],
+		rivals: [],
 	};
+}
+
+export function startRace(driftEnabled = true): Race {
+	const race = newRacer(driftEnabled);
+	const profiles = ["aggressive", "balanced", "defensive"] as const;
+	race.rivals = profiles.map((profile, i) => {
+		const lane = [-1, 1, 0][i];
+		return { ...newRacer(driftEnabled), profile, lane, x: lane,
+			distance: gridRowSpacing * (i === 2 ? 2 : 1),
+			seed: 0x6244 + i * 0x1153, finishTime: null, nextDecision: .4 + .095 * i,
+		};
+	});
+	return race;
 }
 
 export const lap = (race: Race) =>
@@ -189,33 +187,6 @@ const toward = (value: number, target: number, maxStep: number) =>
 	Math.abs(target - value) <= maxStep
 		? target
 		: value + Math.sign(target - value) * maxStep;
-const forwardGap = (from: number, to: number) =>
-	(((to - from) % lapLength) + lapLength) % lapLength;
-
-function chooseLane(rival: Rival, drivers: Driver[]) {
-	let bestLane = rival.lane;
-	let bestCost = Infinity;
-	for (const lane of lanes) {
-		let cost = 7 * Math.abs(rival.x - lane) + (lane === rival.lane ? 0 : 1);
-		for (const gate of circuitGates) {
-			const ahead = forwardGap(rival.distance, gate.distance);
-			if (gate.lane === lane && ahead < 33) cost += 24 + (33 - ahead) * 1.6;
-		}
-		for (const other of drivers) {
-			if (other === rival || Math.abs(other.x - lane) >= 0.69) continue;
-			const ahead = forwardGap(rival.distance, other.distance);
-			if (ahead < 23) cost += (23 - ahead) * 1.5;
-			// Don't turn into a car already alongside or being overtaken.
-			else if (forwardGap(other.distance, rival.distance) < 8) cost += 34;
-		}
-		if (cost < bestCost) {
-			bestCost = cost;
-			bestLane = lane;
-		}
-	}
-	rival.lane = bestLane;
-}
-
 function drive(
 	drivers: Driver[],
 	requested: number[],
@@ -256,7 +227,7 @@ function drive(
 		return toward(
 			car.velocity,
 			requested[i],
-			(car.velocity < requested[i] ? 25 : "cruise" in car ? 38 : 65) * dt,
+			(car.velocity < requested[i] ? 25 : 65) * dt,
 		);
 	});
 	return contactStep(drivers, speeds, now, slots);
@@ -360,32 +331,17 @@ export function tick(race: Race) {
 	if (status(race) !== "racing") return;
 	const drivers = [race, ...race.rivals];
 	for (const bot of race.rivals) {
-		if (race.seconds >= bot.nextDecision) {
-			chooseLane(bot, drivers);
-			bot.nextDecision = race.seconds + 0.25;
-		}
+		const input = opponentInput(bot, bot, drivers, course);
+		if (input?.steer) steer(bot, input.steer);
+		if (input?.boost) boost(bot);
 	}
-	const movement = drive(
-		drivers,
-		[targetSpeed(race), ...race.rivals.map((bot) => bot.cruise)],
-		race.seconds + dt,
-		drivers.map((_, i) => i),
-	);
-	const timeBefore = race.seconds;
-	const elapsed = advanceRace(race, movement[0].movement, movement[0].speed);
-	race.rivals.forEach((bot, i) => {
-		const { movement: step, speed: newSpeed } = movement[i + 1];
-		const before = bot.distance;
-		bot.longAccel = (newSpeed - bot.velocity) / dt;
-		bot.velocity = newSpeed;
-		bot.distance += step * (elapsed / dt);
-		if (before < finish && bot.distance >= finish) {
-			bot.finishTime = crossingTime(timeBefore, before, finish, step);
-		}
-	});
+	tickFleet(drivers);
+	for (const bot of race.rivals) {
+		if (bot.finishTime === null && bot.distance >= finish) bot.finishTime = bot.seconds;
+	}
 }
 
-// Human fleet: resolve lane changes and chassis separation once for all crews,
+// Human or AI fleet: resolve lane changes and chassis separation once for all crews,
 // then let the same V2 gate/bonus/lap logic apply to each actual movement.
 export function tickFleet(races: readonly Race[]) {
 	const running = races.filter((race) => status(race) === "racing");

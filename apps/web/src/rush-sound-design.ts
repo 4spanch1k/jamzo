@@ -1,3 +1,5 @@
+import { impactFloor, type SurfaceContact } from "./rush-contact-feel";
+
 // Original procedural sound palette; no recordings or remote playback dependencies.
 export const motors = {
 	blue: {
@@ -33,7 +35,7 @@ export type Sounds = {
 	racing: boolean;
 	team?: MotorTeam;
 	pickupCount?: number;
-	contact?: {
+	contact?: SurfaceContact & {
 		id: string;
 		kind: "side" | "rear" | "rail";
 		strength: number;
@@ -73,6 +75,7 @@ export function newCues(before: Sounds | null, car: Sounds): Cue[] {
 	if (
 		car.contact &&
 		car.contact.id !== before.contact?.id &&
+		car.contact.strength >= impactFloor &&
 		Math.abs(car.seconds - car.contact.seconds) < 0.35
 	)
 		cue.push(car.contact.kind);

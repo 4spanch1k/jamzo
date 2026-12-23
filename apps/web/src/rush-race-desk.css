@@ -117,9 +117,7 @@
 .rush-timing .rush-leaderboard li,
 .rush-room .rush-timing .rush-leaderboard li {
 	grid-template-columns: 2.1em 0.24em minmax(0, 1fr) auto auto;
-	position: absolute;
-	top: 0;
-	left: 0;
+	position: relative;
 	width: 100%;
 	box-sizing: border-box;
 	height: var(--row);
@@ -130,9 +128,8 @@
 	border-bottom: 1px solid #e6ebd817;
 	border-radius: 0;
 	font-size: 1em;
-	transition:
-		transform 240ms cubic-bezier(0.2, 0.7, 0.3, 1),
-		background-color 160ms;
+	/* Swap rows atomically: the signs show movement without names crossing. */
+	transition: background-color 160ms;
 }
 .rush-timing .rush-leaderboard li[aria-current] {
 	background: #344041;
@@ -167,9 +164,15 @@
 }
 .rush-nitro-stamp {
 	color: #071216;
-	background: #81e9fb;
+	background: var(--driver, #81e9fb);
 	padding: 0.1em 0.22em;
 }
+.rush-moved {
+	margin-inline-start: .24em;
+	font: 800 .67em / 1 var(--ar-mono);
+	color: #a3edbe;
+}
+.rush-timing li[data-rank-delta^="-"] .rush-moved { color: #ffaf98; }
 .rush-timing .rush-leaderboard b {
 	color: #d9dbd3;
 	font: 650 0.91em / 1 var(--ar-mono);

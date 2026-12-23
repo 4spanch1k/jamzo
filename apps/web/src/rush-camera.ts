@@ -1,3 +1,4 @@
+import { bodyNudge, type SurfaceContact } from "./rush-contact-feel";
 import {
 	MathUtils,
 	Matrix4,
@@ -71,7 +72,8 @@ export function createRaceCamera(place: Place) {
 		yawSpring = new CameraSpring(),
 		pitchSpring = new CameraSpring(),
 		packSpring = new CameraSpring();
-	let framingOffset = 0,
+	let thrustArm = 0,
+		framingOffset = 0,
 		lens = 0,
 		packArm = 0,
 		bumperArm = 0;
@@ -84,6 +86,7 @@ export function createRaceCamera(place: Place) {
 		boosting = focus === 0 && race.turbo > 0,
 		reducedMotion = false,
 		impact = focus === 0 ? race.impact : 0,
+		contact?: SurfaceContact,
 	) => {
 		const subject = race.rivals[focus - 1] ?? race;
 		const dt = (now - lastTime) / 1000;
@@ -124,6 +127,8 @@ export function createRaceCamera(place: Place) {
 			) + packSpring.follow(bias, dt, 10, snap);
 		const lane = laneSpring.follow(lateral, dt, 15, snap);
 		const speedFov = 3.2 * MathUtils.smoothstep(subject.velocity, 20, 41);
+		const armGoal = boosting && !reducedMotion ? .48 : 0;
+		thrustArm = snap ? armGoal : MathUtils.damp(thrustArm, armGoal, boosting ? 4.9 : 3.6, dt);
 		const goal = reducedMotion ? 0 : speedFov + (boosting ? 6.5 : 0);
 		lens = snap ? goal : MathUtils.damp(lens, goal, boosting ? 5 : 3.4, dt);
 		lastTime = now;
@@ -136,7 +141,7 @@ export function createRaceCamera(place: Place) {
 		}
 		let settling =
 			!reducedMotion &&
-			(Math.abs(goal - lens) > 0.015 ||
+			(Math.abs(goal - lens) > 0.015 || Math.abs(thrustArm - armGoal) > .012 ||
 				Math.abs(rail - anchor) > 0.015 ||
 				Math.abs(lane - lateral) > 0.003);
 		let pullback = 0;
@@ -186,7 +191,7 @@ export function createRaceCamera(place: Place) {
 		forward.set(-Math.sin(boom), 0, -Math.cos(boom));
 		camera.position
 			.copy(foot.position)
-			.addScaledVector(forward, -(13.7 + packArm));
+			.addScaledVector(forward, -(13.7 + packArm + thrustArm));
 		camera.position.y += 5.2 + packArm * 0.25;
 		look.copy(foot.position).addScaledVector(forward, 15);
 		look.y += 2.35 + next.position.y - line.position.y;
@@ -252,8 +257,11 @@ export function createRaceCamera(place: Place) {
 			reducedMotion || age >= 1
 				? 0
 				: Math.sin(age * Math.PI * 2) * (1 - age) ** 2 * 0.12;
+		// Impact and contact can coincide; one bounded translation, never two shakes.
+		const bump = reducedMotion ? 0 : .078 * bodyNudge(contact, race.seconds);
+		const reaction = Math.abs(recoil) >= bump ? recoil : bump;
 		if (pullback === 0 && !present && bumperArm < 0.001) {
-			if (recoil) camera.translateY(recoil);
+			if (reaction) camera.translateY(reaction);
 			return settling;
 		}
 
@@ -290,7 +298,7 @@ export function createRaceCamera(place: Place) {
 				? retreat
 				: Math.max(retreat, MathUtils.damp(bumperArm, retreat, 5, dt));
 		camera.translateZ(bumperArm);
-		if (recoil) camera.translateY(recoil);
+		if (reaction) camera.translateY(reaction);
 		return settling || bumperArm - retreat > 0.015;
 	};
 }

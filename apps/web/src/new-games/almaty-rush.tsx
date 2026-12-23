@@ -116,7 +116,7 @@ export default function AlmatyRushRoomScene({ room, language }: GameSceneProps) 
           hits={heard.hits} impact={heard.impact} charges={heard.charges} turbo={heard.turbo} subject={focusSlot} enabled={active&&!countdown}/></div>}
         <div className="rush-grid-leaders">
           <RushMark />
-          <TimingTower cars={timing} focus={focusSlot} language={language} venue />
+          <TimingTower cars={timing} focus={focusSlot} language={language} venue seconds={snapshot.elapsedMs/1000} active={active && !countdown && !snapshot.complete} />
         </div>
         <RushMinimap layout="venue" language={language} cars={slots.flatMap((car, i) => {
           const pose = i === 0 ? visual : visual.rivals[i-1];

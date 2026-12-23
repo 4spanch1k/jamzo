@@ -10,7 +10,7 @@ import {
 	lapLength,
 	type Race,
 	speed,
-	startRace,
+	newRacer,
 	status,
 	steer,
 	tickFleet,
@@ -95,8 +95,7 @@ function command(input: unknown): AlmatyRoomInput | null {
 }
 
 function makeCar(team: AlmatyTeam, slot: number, driftEnabled: boolean): Car {
-	const race = startRace(driftEnabled);
-	race.rivals = [];
+	const race = newRacer(driftEnabled);
 	race.contactSlot = slot;
 	// All four teams leave on the same server tick. The second row is behind
 	// the start line and must cross it before it starts counting completed laps.

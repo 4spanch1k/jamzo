@@ -1,4 +1,6 @@
 import * as T from "three";
+import { plumeGeometry } from "./rush-nitro";
+import { exhaustTints } from "./rush-neon";
 import { rushDiagnosticEnabled } from "./rush-diagnostics";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
@@ -18,7 +20,6 @@ type RacerVisual = {
 };
 
 const palette = [0x1457d3, 0xcf182e, 0xf3aa11, 0x22903d];
-const plumeColors = [0x2294ff, 0xff3b5c, 0xffaf20, 0x30e96c];
 const rotate = new T.Matrix4().makeRotationY(Math.PI);
 
 type CoupeBatch = {
@@ -271,48 +272,6 @@ export function coupeBatches(
 	return batches;
 }
 
-function plumeGeometry() {
-	const positions: number[] = [];
-	const uv: number[] = [];
-	const intensity: number[] = [];
-	const indices: number[] = [];
-	for (const x of [-0.38, 0.38]) {
-		// Two intersecting fins per jet remain visible near the road or in chase cam.
-		for (const [dx, dy, height, start, end, width, brightness] of [
-			[0.37, 0, 0.338, 2.18, 6.24, 0.49, 1],
-			[0, 0.24, 0.338, 2.18, 6.24, 0.49, 1],
-			// A wider dim streak on the asphalt, in the same draw as the two jets.
-			[1.1, 0, 0.025, 2.1, 6.52, 0.83, 0.22],
-		]) {
-			const base = positions.length / 3;
-			positions.push(
-				x - dx * width,
-				height - dy * width,
-				start,
-				x + dx * width,
-				height + dy * width,
-				start,
-				x - dx,
-				height * 0.88 - dy,
-				end,
-				x + dx,
-				height * 0.88 + dy,
-				end,
-			);
-			for (let i = 0; i < 4; i++)
-				intensity.push(brightness, brightness, brightness);
-			uv.push(0, 0, 1, 0, 0, 1, 1, 1);
-			indices.push(base, base + 1, base + 2, base + 1, base + 3, base + 2);
-		}
-	}
-	const geometry = new T.BufferGeometry();
-	geometry.setAttribute("position", new T.Float32BufferAttribute(positions, 3));
-	geometry.setAttribute("color", new T.Float32BufferAttribute(intensity, 3));
-	geometry.setAttribute("uv", new T.Float32BufferAttribute(uv, 2));
-	geometry.setIndex(indices);
-	return geometry;
-}
-
 // A shallow, curved insert follows the bumper round both rear quarters. The
 // two light guides, inner lens details and plate share one small color atlas.
 function rearFasciaGeometry() {
@@ -499,9 +458,8 @@ export function installRushCarModels(
 					buildLevel(spec.near, false);
 					buildLevel(spec.far, true);
 					const nitro = new T.MeshBasicMaterial({
-						color: plumeColors[i % plumeColors.length],
+						color: exhaustTints[i],
 						map: jetMap,
-						vertexColors: true,
 						forceSinglePass: true,
 						side: T.DoubleSide,
 						transparent: true,
