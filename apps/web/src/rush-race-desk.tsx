@@ -158,7 +158,6 @@ export function TimingTower({
 						aria-current={car.id === focus ? "true" : undefined}
 						style={
 							{
-								transform: `translateY(${i * 100}%)`,
 								"--driver": paint[car.id],
 							} as CSSProperties
 						}
@@ -166,7 +165,7 @@ export function TimingTower({
 						<span className="rush-place">{String(i + 1).padStart(2, "0")}</span>
 						<span className="rush-driver-dot" aria-hidden="true" />
 						<span className="rush-driver-name">{t.teams[car.id]}{change(car.id)!==0 && (
-							<small className="rush-moved" aria-label={`${t.order}: ${change(car.id)>0?"+":""}${change(car.id)}`}>
+							<small className="rush-moved" role="img" aria-label={`${t.order}: ${change(car.id)>0?"+":""}${change(car.id)}`}>
 								{change(car.id)>0 ? "▴" : "▾"}{Math.abs(change(car.id))}
 							</small>
 						)}</span>
