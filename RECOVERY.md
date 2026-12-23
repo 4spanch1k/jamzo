@@ -188,3 +188,9 @@ Matched 12-frame side proof for the separately verified candidate 8ae86d7 is in 
 ### Final V5 acceptance and package — 22 Dec
 
 The integrated calibrated runtime is `e34cc49903c78cd14286c00a770d84f29d462176`. Root independently passed 219 tests/53 files and both normal builds; all four QR browser controllers passed the authoritative three-lap retest against the identical hull-bearing runtime `8ae86d7` (103.333 s, 3162 m each, same-ID resume). Paired contact footage, raw benchmark and room proof are durable. Final ZIP SHA256 2d473c26c80853c9857897ef993917acc7453b7a4e1808e6dadc85af2d2da82a checked after fresh extraction on Node 22/24. The full lap and original three contact clips are from f0b36b2, with a distinct matched hull comparison for 8ae86d7. [Final report and remaining hardware/broad E2E limitations](art/reports/almaty-v5/README.md). Do not alter main/develop or deploy without a separate approval.
+
+### Almaty Rush V6 — 23 Dec 2026 (integration started)
+
+Remote base: `9d4c1fda93e56b5be5baa275ed9c25f8eb0e4c33` (final integrated V5). Main remains `b7fcac0c9b7c8e3b39ddc7b9b94ae925d6b5e6c9`; develop remains `8223ba574e3bc2dd247d85a3345225ee957c0486`. The V6 target is `feature/almaty-v6` only. Six independent implementation/QA streams: `feature/almaty-v6-contact`, `feature/almaty-v6-control`, `feature/almaty-v6-bots`, `feature/almaty-v6-nitro`, `feature/almaty-v6-feedback`, `feature/almaty-v6-qa`.
+
+Requirements: low restitution, angular and frictional contact impulses, physical control recovery, fair AI opponents and individual turbo, contact/VFX/audio/HUD, diagnostics and at least 1000 deterministic contact scenarios, matched browser clips/benchmarks, production build. No completion, new runtime tests or hardware FPS claimed yet; checkpoint only. Publish each independently checked stage, then integrate and re-test. No other games, main/develop or deployment changes.
