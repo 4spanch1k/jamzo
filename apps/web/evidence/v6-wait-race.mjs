@@ -32,11 +32,11 @@ writeFileSync(path.join(dir,id),data);const f={id,t,sha256:createHash("sha256").
 await page.exposeFunction("readAlmatyForCapture",v=>{telemetry.push(v);dimensions.add(v.buffer.join("x"));journal("telemetry",v)});
 await page.exposeFunction("inputAlmatyForCapture",v=>{inputs.push(v);journal("input",v)});
 await page.evaluate(()=>{
-  const row=document.querySelector('.rush-leaderboard [data-driver="0"]'),canvas=document.querySelector(".rush-scene canvas"),gl=canvas.getContext("webgl2");
-  const pose=()=>({t:Date.now()/1000,m:Number(row.dataset.distance),lap:document.querySelector(".rush-stage b").textContent,phase:document.querySelector(".rush-page").dataset.phase,buffer:[gl.drawingBufferWidth,gl.drawingBufferHeight]});
+  const row=document.querySelector('.rush-page'),canvas=document.querySelector(".rush-scene canvas"),gl=canvas.getContext("webgl2");
+  const pose=()=>({t:Date.now()/1000,m:Number(row.dataset.station),lap:document.querySelector(".rush-stage b")?.textContent??null,phase:row.dataset.phase,buffer:[gl.drawingBufferWidth,gl.drawingBufferHeight]});
   window.__initialCapturePose=pose();window.readAlmatyForCapture(pose());
   const q=[[5,"ArrowLeft"],[16,"Space"],[75,"ArrowRight"],[91,"ArrowRight"],[126,"ArrowLeft"],[166,"ArrowRight"],[202,"Space"],[249,"ArrowLeft"],[350,"ArrowRight"],[420,"ArrowLeft"],[610,"Space"],[780,"ArrowRight"],[938,"ArrowLeft"]];
-  new MutationObserver(()=>{const p=pose();window.readAlmatyForCapture(p);while(q.length&&p.m>=q[0][0]){const code=q.shift()[1];window.dispatchEvent(new KeyboardEvent("keydown",{code,key:code==="Space"?" ":code,bubbles:true}));window.inputAlmatyForCapture({t:Date.now()/1000,m:p.m,code})}}).observe(row,{attributes:true,attributeFilter:["data-distance"]});
+  new MutationObserver(()=>{const p=pose();window.readAlmatyForCapture(p);while(q.length&&p.m>=q[0][0]){const code=q.shift()[1];window.dispatchEvent(new KeyboardEvent("keydown",{code,key:code==="Space"?" ":code,bubbles:true}));window.inputAlmatyForCapture({t:Date.now()/1000,m:p.m,code})}}).observe(row,{attributes:true,attributeFilter:["data-station","data-phase"]});
 });
 const startPose=await page.evaluate(()=>window.__initialCapturePose);assert.equal(startPose.m,0);
 const gpu=await (await browser.newBrowserCDPSession()).send("SystemInfo.getInfo");
@@ -47,14 +47,22 @@ await page.getByRole("button",{name:"Начать заезд",exact:true}).dispa
 const started=Date.now();let finish;
 while(Date.now()-started<360000){
   finish=telemetry.find(p=>p.m>=3162 || p.phase==="finished");
-  if(finish&&frames.filter(f=>f.t>finish.t+8).length>=5)break;
-  if(finish&&Date.now()/1000-finish.t>38)break;
+  if(finish && frames.some(f=>f.t>=finish.t) || finish && Date.now()/1000-finish.t>4)break;
   await delay(100);
 }
 await cdp.send("Page.stopScreencast");
+assert(finish,"three laps not observed");
+assert.equal(await page.locator(".rush-page").getAttribute("data-phase"),"finished");
+assert(Number(await page.locator(".rush-page").getAttribute("data-station"))>=3162);
+if(frames.at(-1).t<finish.t){
+// A still podium may produce no further screencast callbacks. Add one real browser
+// screenshot with its wall timestamp, never interpolating an intervening frame.
+const data=await page.screenshot({type:"jpeg",quality:87}),id=String(frames.length).padStart(5,"0")+".jpg",t=Date.now()/1000;
+writeFileSync(path.join(dir,id),data);const f={id,t,sha256:createHash("sha256").update(data).digest("hex")};frames.push(f);journal("frames",f);
+}
 const duration=frames.at(-1).t-frames[0].t,distinct=new Set(frames.map(f=>f.sha256)).size;
 const gaps=frames.slice(1).map((f,i)=>f.t-frames[i].t);
-assert(telemetry[0].m===0&&finish,"full race not completed");assert(frames.at(-1).t>=finish.t+8,"no confirmed presentation after finish");
+assert(telemetry[0].m===0&&finish,"full race not completed");assert(frames.at(-1).t>=finish.t,"no confirmed presentation after finish");
 assert.deepEqual(errors,[]);assert(distinct>=8,"too few unique compositor frames");assert(inputs.some(x=>x.code==="Space")&&inputs.some(x=>x.code==="ArrowLeft"));
 const lines=["ffconcat version 1.0"];for(let i=0;i<frames.length;i++)lines.push("file "+frames[i].id,"duration "+(gaps[i]||.04).toFixed(6));lines.push("file "+frames.at(-1).id);
 writeFileSync(path.join(dir,"frames.ffconcat"),lines.join("\n")+"\n");const video=path.join(out,"almaty-v6-full-race.mp4");

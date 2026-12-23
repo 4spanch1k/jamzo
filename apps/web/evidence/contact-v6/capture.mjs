@@ -16,7 +16,7 @@ for(const kind of modes.length?modes:["rear","corner","rub","jets"]){
  await p.addInitScript(()=>{window.contactDraws=0;const orig=WebGL2RenderingContext.prototype.drawElements;WebGL2RenderingContext.prototype.drawElements=function(...a){window.contactDraws++;return orig.apply(this,a)}});
  await p.goto(server.resolvedUrls.local[0]+"evidence/contact-v6/index.html?kind="+kind,{waitUntil:"networkidle"});await p.waitForFunction(()=>window.setContactTick&&window.contactDraws>20);
  const meta=await p.evaluate(()=>{const c=document.querySelector("canvas"),g=c.getContext("webgl2"),e=g.getExtension("WEBGL_debug_renderer_info");return {renderer:g.getParameter(e?e.UNMASKED_RENDERER_WEBGL:g.RENDERER),buffer:[c.width,c.height]}});
- const rows=[],step=kind==="rub"?5:3,count=kind==="rub"?36:29;
+ const rows=[],step=kind==="rub"?5:3,count=kind==="rub"?42:29;
  for(let i=0;i<count;i++){const tick=i*step,draw=await p.evaluate(()=>window.contactDraws),pose=await p.evaluate(t=>window.setContactTick(t),tick);
   await p.waitForFunction(t=>document.querySelector("main").dataset.tick===String(t),tick);
   if(i>0)await p.waitForFunction(n=>window.contactDraws>n,draw);
