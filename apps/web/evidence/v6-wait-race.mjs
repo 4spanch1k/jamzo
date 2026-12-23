@@ -64,11 +64,14 @@ const duration=frames.at(-1).t-frames[0].t,distinct=new Set(frames.map(f=>f.sha2
 const gaps=frames.slice(1).map((f,i)=>f.t-frames[i].t);
 assert(telemetry[0].m===0&&finish,"full race not completed");assert(frames.at(-1).t>=finish.t,"no confirmed presentation after finish");
 assert.deepEqual(errors,[]);assert(distinct>=8,"too few unique compositor frames");assert(inputs.some(x=>x.code==="Space")&&inputs.some(x=>x.code==="ArrowLeft"));
-const lines=["ffconcat version 1.0"];for(let i=0;i<frames.length;i++)lines.push("file "+frames[i].id,"duration "+(gaps[i]||.04).toFixed(6));lines.push("file "+frames.at(-1).id);
+const lines=["ffconcat version 1.0"];for(let i=0;i<frames.length;i++){
+ assert.equal(frames[i].id,String(i).padStart(5,"0")+".jpg"); // only recorder-owned local names
+ lines.push("file "+frames[i].id,"option framerate 1000","duration "+(gaps[i]||.015).toFixed(6));}
 writeFileSync(path.join(dir,"frames.ffconcat"),lines.join("\n")+"\n");const video=path.join(out,"almaty-v6-full-race.mp4");
-execFileSync("ffmpeg",["-v","error","-y","-f","concat","-safe","1","-i",path.join(dir,"frames.ffconcat"),"-fps_mode","vfr","-c:v","libx264","-threads","2","-crf","18","-pix_fmt","yuv420p","-movflags","+faststart",video]);
+execFileSync("ffmpeg",["-v","error","-y","-f","concat","-safe","0","-i",path.join(dir,"frames.ffconcat"),"-fps_mode","vfr","-enc_time_base","1:1000","-video_track_timescale","1000","-bf","0","-c:v","libx264","-threads","2","-crf","18","-pix_fmt","yuv420p","-movflags","+faststart",video]);
 const encoded=JSON.parse(execFileSync("ffprobe",["-v","error","-show_entries","stream=codec_name,width,height,duration,nb_frames","-of","json",video],{encoding:"utf8"})).streams[0];
-assert(Math.abs(Number(encoded.duration)-duration)<.23,"encoded wall duration off");
-execFileSync("ffmpeg",["-v","error","-i",video,"-f","null","-"]);
+assert(Math.abs(Number(encoded.duration)-duration)<.025,"encoded wall duration off");assert.equal(Number(encoded.nb_frames),frames.length,"mux dropped a compositor frame");
+const packets=JSON.parse(execFileSync("ffprobe",["-v","error","-select_streams","v:0","-show_entries","packet=pts_time","-of","json",video],{encoding:"utf8"})).packets;assert(packets.every((p,i)=>Math.abs(Number(p.pts_time)-(frames[i].t-frames[0].t))<.0016),"wall PTS mismatch");
+execFileSync("ffmpeg",["-v","error","-xerror","-i",video,"-fps_mode","passthrough","-enc_time_base","1:1000","-f","null","-"]);
 const summary={revision:sha,mode:"Unmodified Vite production solo /rush; native Chromium compositor (Page.startScreencast) with original wall-clock timestamps. No simulated clock, cuts, interpolation or repeated frames to imply higher FPS. Browser clock and HUD distances logged separately; not an FPS benchmark. Silent screen recording.",renderer,browser:browser.version(),gpu:gpu.gpu.devices,viewport,deviceScaleFactor:dpr,drawingBuffers:[...dimensions],firstReady:startPose,firstCompleteRace:finish,start:0,end:telemetry.at(-1).m,elapsed:duration,unique:distinct,maxSampleGapSeconds:Math.max(...gaps),encoded,errors,inputs,frames,telemetry,mp4SHA256:createHash("sha256").update(readFileSync(video)).digest("hex")};writeFileSync(path.join(out,"full-race.json"),JSON.stringify(summary,null,2));console.log(JSON.stringify({out,start:0,end:summary.end,elapsed:duration,distinct,encoded,buffers:[...dimensions],maxGap:summary.maxSampleGapSeconds}));
 }finally{await browser.close();await server.close()}

@@ -5,7 +5,7 @@ import {startRace} from "../../../../games/almaty-rush/src/race";
 import {poses,type Scenario} from "./scenarios";
 import "../../src/rush.css";
 const params=new URLSearchParams(location.search), kind=params.get("kind") as Scenario;
-if(!["rear","corner","rub","jets"].includes(kind))throw Error("unknown case");
+if(!["rear","corner","rub","jets","cornerSkid"].includes(kind))throw Error("unknown case");
 const modelDrivers=startRace(false).rivals;
 const tape=poses(kind);
 const global=window as unknown as {setContactTick:(t:number)=>unknown};

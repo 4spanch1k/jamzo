@@ -1,0 +1,38 @@
+[
+  {
+    "name": "Almaty-Rush-V6-full-race-realtime.mp4",
+    "bytes": 5724632,
+    "sha256": "ce6893a1aa865971df0a0c2fdecd430e8b8e2914d71dee915d2edddcdcc358d3",
+    "capture": "browser wall-clock (true VFR)"
+  },
+  {
+    "name": "Almaty-V6-contact-before-after.jpg",
+    "bytes": 200296,
+    "sha256": "4baf9aee7d99fa1d2eced4ab9a3f0d31d0cb9b39e9081b6e9a51a3162a913c3d",
+    "capture": "matched native screenshots at physical ticks"
+  },
+  {
+    "name": "Almaty-V6-corner-V5-vs-V6.mp4",
+    "bytes": 1766845,
+    "sha256": "d9c3f8fbd28705624ec4ad329ff464a675b4bd3857c1f601eb652719c7faf299",
+    "capture": "native Three.js game, paced contact replay (quarter simulation speed)"
+  },
+  {
+    "name": "Almaty-V6-rear-V5-vs-V6.mp4",
+    "bytes": 1806745,
+    "sha256": "f6d5d6d0b52b1885272bb2ca9e28996eaa5aca7e605082ce98e7568f8f50dff1",
+    "capture": "native Three.js game, paced contact replay (quarter simulation speed)"
+  },
+  {
+    "name": "Almaty-V6-rear-corner-skid.mp4",
+    "bytes": 878241,
+    "sha256": "e256e6798e1def1c7d4eef92bf89f9ddab941ef6f4c28f803b194f6b8ac3c571",
+    "capture": "native Three.js game, paced contact replay (quarter simulation speed)"
+  },
+  {
+    "name": "Almaty-V6-rub-V5-vs-V6.mp4",
+    "bytes": 4464557,
+    "sha256": "54eb48624eab517656410e3d61d69caf46b3e98af71a75606dac0ade850f515d",
+    "capture": "native Three.js game, paced contact replay (quarter simulation speed)"
+  }
+]

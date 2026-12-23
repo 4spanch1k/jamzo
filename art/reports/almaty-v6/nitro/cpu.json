@@ -1,0 +1,11 @@
+{
+  "scope": "4 simultaneously active cars. Node CPU wake-mesh updates, 1000 warmup/15000 samples. No browser/GPU/texture cost or FPS implied.",
+  "samples": 15000,
+  "p50us": 16.94499999996424,
+  "p95us": 32.098000000019056,
+  "p99us": 78.50700000005872,
+  "submittedWakeTrianglesPeak": 128,
+  "maxWakeDraws": 1,
+  "plumeIndexedTrianglesPerActiveCar": 388,
+  "extraPerCarJetDrawsVsV5": 0
+}

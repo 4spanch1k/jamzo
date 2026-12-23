@@ -1,0 +1,51 @@
+{
+  "runtime": "ede463c7a18462628b018cec9e3021a7639f1e6c",
+  "publishedEquivalent": "0dbbc004ce7d7e5b149923c6cb1d26415409ea8b",
+  "scope": "Production server + venue + four independent native Chromium touch contexts, decoded QR, real socket, green reconnect; two complete test runs passed. This JSON is the second run. Ephemeral room code omitted. Not physical phones.",
+  "snapshots": 1061,
+  "controllerNativePackets": 1061,
+  "roundElapsedMs": 103333,
+  "scores": {
+    "blue": 3162,
+    "red": 3162,
+    "yellow": 3162,
+    "green": 3162
+  },
+  "rejoinedSamePlayer": true,
+  "decodedProjectorQR": true,
+  "mapVenueMarkers": 4,
+  "mapOwnMarkerVerifiedOnAllPhones": true,
+  "mapWorstAnchorErrorSvgPx": 1.7739658042088977,
+  "mapMatchingAuthoritativeMs": 3283,
+  "reconnectVerifiedOn": "returned-controller",
+  "touchSteeringAndNitro": true,
+  "boostObservedFromAllFourPhones": true,
+  "fourProjectedTeamMarkers": true,
+  "fourProjectedAfterStartMs": 1930.1000000000931,
+  "cars": [
+    {
+      "team": "blue",
+      "distance": 3162,
+      "lap": 3,
+      "status": "finished"
+    },
+    {
+      "team": "red",
+      "distance": 3162,
+      "lap": 3,
+      "status": "finished"
+    },
+    {
+      "team": "yellow",
+      "distance": 3162,
+      "lap": 3,
+      "status": "finished"
+    },
+    {
+      "team": "green",
+      "distance": 3162,
+      "lap": 3,
+      "status": "finished"
+    }
+  ]
+}

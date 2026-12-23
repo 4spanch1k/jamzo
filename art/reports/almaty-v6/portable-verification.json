@@ -1,0 +1,30 @@
+{
+  "commit": "0dbbc004ce7d7e5b149923c6cb1d26415409ea8b",
+  "zip": "JAMZO-Almaty-Rush-V6-0dbbc00.zip",
+  "size": 7987433,
+  "sha256": "5d8baee4e6ed11790f5d21b15e9ef66295a1e03fc7eb994eb92e5eb19796ca8a",
+  "manifestFiles": 986,
+  "node": "v24.24.0",
+  "runtimeDependencies": 82,
+  "matchedDependencyEdges": 153,
+  "health": {
+    "status": "ok"
+  },
+  "routes": [
+    "/",
+    "/rush",
+    "/join/<code>",
+    "built JS",
+    "fleet GLB",
+    "4 podium WebPs"
+  ],
+  "network": "Engine.IO v4 negotiation, Socket.IO connect, host created room, game selected, independent controller joined via loopback",
+  "normalProduction": true,
+  "symlinks": 0,
+  "nativeAddons": 0,
+  "host": "Linux cloud; not tested on physical Mac/iPhone",
+  "satLicenseVerified": true,
+  "clientDistFiles": 71,
+  "runtimeBinaryMatches": true,
+  "transport": "Two independent Socket.IO connections; room creation and join over real Engine.IO HTTP long-polling; WebSocket advertised but not upgraded by this smoke test."
+}

@@ -1,0 +1,53 @@
+{
+  "url": "/rush?lang=en",
+  "viewport": [
+    960,
+    640
+  ],
+  "description": "Production solo, simulated browser clock for a repeatable snapshot; native rendered frame, not FPS. Three AI cars chose their boosts/rewards; fourth boost pressed through normal player control. Four HUD stamps read from actual state.",
+  "rows": [
+    {
+      "id": 1,
+      "d": 175.1763888888891,
+      "active": true
+    },
+    {
+      "id": 2,
+      "d": 164.79851080246925,
+      "active": true
+    },
+    {
+      "id": 3,
+      "d": 137.09027777777774,
+      "active": true
+    },
+    {
+      "id": 0,
+      "d": 120.52777777777774,
+      "active": true
+    }
+  ],
+  "prior": [
+    {
+      "id": 1,
+      "d": 170.315277777778,
+      "active": true
+    },
+    {
+      "id": 2,
+      "d": 160.9410416666668,
+      "active": true
+    },
+    {
+      "id": 3,
+      "d": 132.66666666666663,
+      "active": true
+    },
+    {
+      "id": 0,
+      "d": 116.8333333333333,
+      "active": false
+    }
+  ],
+  "errors": []
+}
