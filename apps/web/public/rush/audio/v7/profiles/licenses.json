@@ -18,8 +18,8 @@
     ],
     "license": "CC-BY-3.0",
     "license_url": "https://creativecommons.org/licenses/by/3.0/",
-    "changes": "Downmix, resample, high-pass at 25 Hz, trim, correlated wrap crossfade and gain-match.",
-    "sha256": "2828eace6bd2728fbe3f6ed6c8b78bad28af7695c4c6e304e572623aa032a462"
+    "changes": "Downmix, resample, high-pass at 25 Hz, trim, correlated wrap crossfade, near-zero rotation and gain-match.",
+    "sha256": "1f3446b297c97133b120e3cb672ef48982be64c64f9608019ad4bea37b7213ee"
   },
   {
     "file": "red-mid.wav",
@@ -40,8 +40,8 @@
     ],
     "license": "CC-BY-3.0",
     "license_url": "https://creativecommons.org/licenses/by/3.0/",
-    "changes": "Downmix, resample, high-pass at 25 Hz, trim, correlated wrap crossfade and gain-match.",
-    "sha256": "044ecd9c509b215c4b18a763db4c49a565133f7dba502d36b66542571625a37b"
+    "changes": "Downmix, resample, high-pass at 25 Hz, trim, correlated wrap crossfade, near-zero rotation and gain-match.",
+    "sha256": "db1c60b098f6f2692b9de77e3e09b88e3ddd094327000c44886cb5e693f2cc3e"
   },
   {
     "file": "red-high.wav",
@@ -62,8 +62,8 @@
     ],
     "license": "CC-BY-3.0",
     "license_url": "https://creativecommons.org/licenses/by/3.0/",
-    "changes": "Downmix, resample, high-pass at 25 Hz, trim, correlated wrap crossfade and gain-match.",
-    "sha256": "542422515e51c9d28edfa81d24f8e0c5cf575d95feb247f0f2deabd61f9b87cc"
+    "changes": "Downmix, resample, high-pass at 25 Hz, trim, correlated wrap crossfade, near-zero rotation and gain-match.",
+    "sha256": "ddf6a0fcd41797e21eebd1b4b7bd430c7efb5b9dacb056ad5aae25fa68185c07"
   },
   {
     "file": "yellow-low.wav",
@@ -84,8 +84,8 @@
     ],
     "license": "CC-BY-3.0",
     "license_url": "https://creativecommons.org/licenses/by/3.0/",
-    "changes": "Downmix, resample, high-pass at 25 Hz, trim, correlated wrap crossfade and gain-match.",
-    "sha256": "3106e2104be01cd3375b80f451284d181c7ce70689d2d876a561f6d0fd37bb9c"
+    "changes": "Downmix, resample, high-pass at 25 Hz, trim, correlated wrap crossfade, near-zero rotation and gain-match.",
+    "sha256": "f8e9ff1b41f9cdd13040d3e0a5ae2377e7513895eb451da69e19a6cc4f662ca2"
   },
   {
     "file": "yellow-mid.wav",
@@ -106,8 +106,8 @@
     ],
     "license": "CC-BY-3.0",
     "license_url": "https://creativecommons.org/licenses/by/3.0/",
-    "changes": "Downmix, resample, high-pass at 25 Hz, trim, correlated wrap crossfade and gain-match.",
-    "sha256": "e47aeafae36d97636451642575c1e45e07391fdcf5f08a60f3c7802e496c8640"
+    "changes": "Downmix, resample, high-pass at 25 Hz, trim, correlated wrap crossfade, near-zero rotation and gain-match.",
+    "sha256": "079a4cade36776bb0a3ff92ab268eef192cb833fb99d99aa47cdd77d0534122c"
   },
   {
     "file": "yellow-high.wav",
@@ -128,7 +128,7 @@
     ],
     "license": "CC-BY-3.0",
     "license_url": "https://creativecommons.org/licenses/by/3.0/",
-    "changes": "Downmix, resample, high-pass at 25 Hz, trim, correlated wrap crossfade and gain-match.",
-    "sha256": "e8565eda3d0b13f31c7f24fc304a538103f6e2592cf8b356324b7e16c9a2966a"
+    "changes": "Downmix, resample, high-pass at 25 Hz, trim, correlated wrap crossfade, near-zero rotation and gain-match.",
+    "sha256": "d6c615eb4d6382b0303b7637983dc3394e8249aac2d0237f3eb89bd7b4c80998"
   }
 ]
