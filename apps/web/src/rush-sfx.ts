@@ -37,6 +37,7 @@ export type SfxBuses = Record<
 >;
 export type SfxCar = Sounds & {
 	focus?: boolean;
+	won?: boolean;
 	lap?: number;
 	lastPad?: number;
 	barrierEntrySpeed?: number;
@@ -52,7 +53,7 @@ export function loadRushSfx(ctx: BaseAudioContext): Promise<SfxBank> {
 	if (!pending) {
 		pending = Promise.all(
 			sampleNames.map(async (name) => {
-				const response = await fetch(url + name + ".mp3");
+				const response = await fetch(`${url}${name}.mp3`);
 				if (!response.ok)
 					throw Error(`Race sound ${name}: HTTP ${response.status}`);
 				return [
@@ -118,7 +119,7 @@ export function rushSfxEvents(prev: SfxCar | null, car: SfxCar): Hit[] {
 			);
 			if (v > 0.48)
 				add("rattle", "collisions", 0.16 + 0.13 * v, 1.07 - 0.12 * v, 0.045);
-			if (v > 0.76) add(barrier[n % 3], "collisions", 0.28 * v, 0.88, 0.016);
+			if (v > 0.76) add(barrier[n % 3], "collisions", 0.2 * v, 0.88, 0.018);
 		} else if (cue === "rear" || cue === "side" || cue === "rail") {
 			const s = clamp(car.contact?.strength ?? 0);
 			const n = Math.abs(
@@ -140,7 +141,7 @@ export function rushSfxEvents(prev: SfxCar | null, car: SfxCar): Hit[] {
 			if (cue === "pickup") add("pickup", "interface", 0.32);
 			if (cue === "finish") {
 				add("finish", "interface", 0.38);
-				add("crowd", "environment", 0.19);
+				if (car.won) add("crowd", "environment", 0.19);
 			}
 		}
 	}
@@ -167,13 +168,19 @@ export function rushSfxEvents(prev: SfxCar | null, car: SfxCar): Hit[] {
 }
 
 type Voice = { node: AudioBufferSourceNode; gain: GainNode };
-const shotCount = new WeakMap<BaseAudioContext, { active: number }>();
+const shotCount = new WeakMap<
+	BaseAudioContext,
+	{ active: number; impacts: Map<string, number> }
+>();
 export function createRushSfx(
 	ctx: BaseAudioContext,
 	buses: SfxBuses,
 	samples: SfxBank,
 ) {
-	const count = shotCount.get(ctx) ?? { active: 0 };
+	const count = shotCount.get(ctx) ?? {
+		active: 0,
+		impacts: new Map<string, number>(),
+	};
 	shotCount.set(ctx, count);
 	const shots = new Set<Voice>();
 	const loops = new Map<Sample, Voice>();
@@ -246,9 +253,23 @@ export function createRushSfx(
 					car.seconds < prev.seconds)
 			)
 				quiet();
+			let skipGroup = false;
 			for (const e of rushSfxEvents(prev, car)) {
 				const impact = e.bus === "collisions" && e.delay === 0;
-				if (impact && ctx.currentTime - lastContact < 0.1) continue;
+				if (impact) {
+					const plastic = e.sample === "plastic-a" || e.sample === "plastic-b";
+					const id = plastic
+						? `barrier:${car.team}:${car.subject}:${car.lastBarrier ?? car.hits}`
+						: car.contact?.id;
+					const now = ctx.currentTime;
+					for (const [key, time] of count.impacts)
+						if (now - time > 0.65) count.impacts.delete(key);
+					skipGroup =
+						(!!id && count.impacts.has(id)) ||
+						(!plastic && now - lastContact < 0.075);
+					if (!skipGroup && id) count.impacts.set(id, now);
+				}
+				if (e.bus === "collisions" && skipGroup) continue;
 				const reserved = e.bus === "interface" ? 16 : 12;
 				if (count.active >= reserved) continue;
 				if (impact) lastContact = ctx.currentTime;
