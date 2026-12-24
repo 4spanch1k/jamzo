@@ -282,7 +282,15 @@ export function RushPage() {
 								<b>{standings.length}</b> {t.cars}
 							</span>
 						</div>
-						<RushAudio {...{contact, pickupCount:frame.collected.length, countdown:countdown??0, finished:phase==="finished", team:"blue" as const}} language={lang} distance={frame.distance} scrub={tyreScrub(frame)} speed={frame.velocity} turbo={frame.turbo} hits={frame.hits} seconds={frame.seconds} racing={phase === "racing"} />
+						<RushAudio language={lang} frame={{mode:"solo",cars:[frame,...frame.rivals].map((car,i)=>({
+                            team:almatyTeams[i], x:car.x, distance:car.distance, speed:car.velocity,
+                            longAccel:car.longAccel, turbo:car.turbo, scrub:tyreScrub(car), hits:car.hits,
+                            lastBarrier:car.lastBarrier, barrierEntrySpeed:"barrierEntrySpeed" in car?Number(car.barrierEntrySpeed):0,
+              lastPad:"lastPad" in car?Number(car.lastPad):-1,barrierHitAt:"barrierHitAt" in car?Number(car.barrierHitAt):-1,
+                            pickupCount:car.collected.length, contact:car.lastContact, lap:lap(car),
+                            seconds:frame.seconds, countdown:countdown??0, focus:i===0, subject:i,
+                            finished:phase==="finished"||car.distance>=finish, racing:phase==="racing"&&car.distance<finish,
+                        }))}} />
 						<a className="rush-back" href="/" aria-label={t.back}>
 							<span aria-hidden="true">←</span> {t.back}
 						</a>

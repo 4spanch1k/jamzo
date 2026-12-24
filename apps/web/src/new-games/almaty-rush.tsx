@@ -98,7 +98,6 @@ export default function AlmatyRushRoomScene({ room, language }: GameSceneProps) 
   const slots = teamIds.map((team) => snapshot.cars.find((car) => car.team === team));
   const focusSlot = chaseSlot(slots, snapshot.complete);
   const heard = slots[focusSlot];
-  const heardPose = focusSlot === 0 ? visual : visual.rivals[focusSlot - 1];
   const timing=standings.map(car=>({id:teamIds.indexOf(car.team),distance:car.distance,finishTime:car.finishTime,turbo:car.turbo}));
   const contact=heard?.lastContact;
   const countdown=snapshot.countdown;
@@ -126,8 +125,15 @@ export default function AlmatyRushRoomScene({ room, language }: GameSceneProps) 
         <div className="rush-badges">
           <div className="rush-stage"><span>{t.lap}</span><b>{leadingLap}<small>/{snapshot.lapCount}</small></b></div>
           <div className="rush-field"><span>{t.crew}: <b>{standings.reduce((n,car)=>n+car.crew,0)}</b></span></div>
-          <RushAudio {...{contact, pickupCount:heard?.collected.length??0, countdown, finished:snapshot.complete, team:heard?.team??"blue"}} distance={heard?.distance ?? 0} scrub={heardPose ? tyreScrub(heardPose) : 0} subject={focusSlot} language={language} speed={heard?.speed ?? 0} turbo={heard?.turbo ?? 0}
-            hits={heard?.hits ?? 0} seconds={snapshot.elapsedMs / 1000} racing={active && !snapshot.complete} />
+          <RushAudio language={language} frame={{mode:"event",cars:slots.flatMap((car,i)=>{
+            if(!car||!car.crew)return [];
+            return [{team:car.team, x:car.x, distance:car.distance, speed:car.speed, longAccel:car.longAccel,
+              turbo:car.turbo, scrub:tyreScrub({...car,velocity:car.speed}), hits:car.hits, lastBarrier:car.lastBarrier,
+              barrierEntrySpeed:"barrierEntrySpeed" in car?Number(car.barrierEntrySpeed):0,
+              lastPad:"lastPad" in car?Number(car.lastPad):-1,barrierHitAt:"barrierHitAt" in car?Number(car.barrierHitAt):-1,
+              pickupCount:car.collected.length, contact:car.lastContact, lap:car.lap, seconds:snapshot.elapsedMs/1000,
+              countdown, finished:snapshot.complete||car.status==="finished", racing:active&&!snapshot.complete&&!countdown&&car.status==="racing", subject:i, focus:i===focusSlot}];
+          })}} />
         </div>
       </div>
     </div>
