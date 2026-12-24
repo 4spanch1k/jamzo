@@ -1,0 +1,74 @@
+{
+  "sampleRate": 24000,
+  "duration": 8,
+  "decoder": "Chromium WebAudio",
+  "sharedContact": {
+    "singlePeak": 0.2854631245136261,
+    "twoCarsMaxDelta": 0
+  },
+  "cacheShared": true,
+  "decoded": 25,
+  "audioBufferBytes": 2536380,
+  "events": [
+    [
+      0.7,
+      "plastic-a"
+    ],
+    [
+      1.7,
+      "plastic-b"
+    ],
+    [
+      1.7,
+      "rattle"
+    ],
+    [
+      1.7,
+      "barrier-a"
+    ],
+    [
+      2.7,
+      "nitro"
+    ],
+    [
+      3.6,
+      "nitro-tail"
+    ],
+    [
+      5.4,
+      "pickup"
+    ],
+    [
+      6.3,
+      "finish"
+    ],
+    [
+      6.3,
+      "crowd"
+    ]
+  ],
+  "all": {
+    "peak": 0.55016,
+    "rms": 0.04088
+  },
+  "weak": {
+    "peak": 0.21447,
+    "rms": 0.0475
+  },
+  "hard": {
+    "peak": 0.55016,
+    "rms": 0.1218
+  },
+  "nitro": {
+    "peak": 0.23313,
+    "rms": 0.05797
+  },
+  "tyres": {
+    "peak": 0.06202,
+    "rms": 0.01611
+  },
+  "crowd": {
+    "peak": 0.1352,
+    "rms": 0.03383
+  }
+}

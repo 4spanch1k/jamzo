@@ -1,0 +1,28 @@
+{
+  "zip": "JAMZO-Almaty-Rush-V7-8df6500.zip",
+  "bytes": 9115508,
+  "sha256": "283b4f5b811fe394de41716c5c32a4c020257d2eb700275ef8cc5a906e022e9f",
+  "packages": 86,
+  "resolvedEdges": 156,
+  "manifestFiles": 1045,
+  "webFiles": 119,
+  "nativeAddons": 0,
+  "symlinks": 0,
+  "commit": "8df65008ed2d3a1a7906a544e542c2ccef73c84d",
+  "node": "24.24.0",
+  "freshExtraction": true,
+  "manifestVerifiedFiles": 1045,
+  "health": {
+    "status": "ok"
+  },
+  "routes": [
+    "/rush",
+    "/rush/audio/v7/engine/blue-idle.wav",
+    "/assets/almaty-v7/sfx/plastic-a.mp3"
+  ],
+  "audioServedByteIdentical": true,
+  "hostCreated": true,
+  "controllerJoined": true,
+  "transport": "Engine.IO polling, two independent connections",
+  "environment": "Linux cloud; physical Mac/iPhone not tested"
+}

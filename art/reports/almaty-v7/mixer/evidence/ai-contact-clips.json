@@ -1,0 +1,80 @@
+[
+  {
+    "file": "Almaty-Rush-V7-green-barrier.mp4",
+    "team": "green",
+    "lastBarrier": 0,
+    "timeRange": [
+      5.3,
+      8.5
+    ],
+    "observedAt": 6.9097000000001865,
+    "entryMps": 30,
+    "observedAfterMps": 23.68055555555554,
+    "gameSecond": 1.9999999999999978,
+    "distinctSourceFrameTimecodes": [
+      5.41,
+      5.989,
+      6.004,
+      6.854,
+      7.406,
+      7.856,
+      8.229
+    ],
+    "method": "Native WebGL canvas capture and simultaneous speaker mix during ordinary solo play, no modified car paths or audio dubbing. Cloud SwiftShader; low frame density, not a hardware FPS or every-tick collision film. Caption outside original pixels.",
+    "sha256": "32d9f1e9e1d9a9ac668164289f86e8aa3d173b530f1cf882c85cb780b8aced4b"
+  },
+  {
+    "file": "Almaty-Rush-V7-red-barrier.mp4",
+    "team": "red",
+    "lastBarrier": 3,
+    "timeRange": [
+      9.4,
+      12.9
+    ],
+    "observedAt": 11.008800000000047,
+    "entryMps": 40.48038713919433,
+    "observedAfterMps": 27.457633750490174,
+    "gameSecond": 6.099999999999984,
+    "distinctSourceFrameTimecodes": [
+      10.073,
+      10.365,
+      10.959,
+      11.276,
+      12.292,
+      12.698
+    ],
+    "method": "Native WebGL canvas capture and simultaneous speaker mix during ordinary solo play, no modified car paths or audio dubbing. Cloud SwiftShader; low frame density, not a hardware FPS or every-tick collision film. Caption outside original pixels.",
+    "sha256": "80dd408ecdc31125e80581432603b750d258360d991e49a81ce9b4c155bf5872"
+  },
+  {
+    "file": "Almaty-Rush-V7-yellow-barrier.mp4",
+    "team": "yellow",
+    "lastBarrier": 5,
+    "timeRange": [
+      13.7,
+      17.2
+    ],
+    "observedAt": 15.35290000000014,
+    "entryMps": 43,
+    "observedAfterMps": 28.044907407407408,
+    "gameSecond": 10.450000000000099,
+    "distinctSourceFrameTimecodes": [
+      14.139,
+      14.525,
+      14.569,
+      15.303,
+      15.474,
+      15.646,
+      15.807,
+      15.923,
+      16.12,
+      16.319,
+      16.472,
+      16.701,
+      16.938,
+      17.174
+    ],
+    "method": "Native WebGL canvas capture and simultaneous speaker mix during ordinary solo play, no modified car paths or audio dubbing. Cloud SwiftShader; low frame density, not a hardware FPS or every-tick collision film. Caption outside original pixels.",
+    "sha256": "efcfc266bfcfa3dd13fb7e30fd446155c4a9c965e4c319c1708c540a41650aa1"
+  }
+]

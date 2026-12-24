@@ -1,0 +1,13 @@
+// Four real independent mobile browser sessions; native host speaker tap, no injected server packets.
+import assert from 'node:assert/strict';import{writeFile,mkdir} from 'node:fs/promises';import {resolve,dirname} from 'node:path';import {chromium} from '@playwright/test';
+const base=new URL(process.env.HOST_URL||'http://127.0.0.1:3001');if(!['localhost','127.0.0.1','[::1]'].includes(base.hostname))throw Error('Local QA server required');
+const b=await chromium.launch({executablePath:process.env.CHROMIUM||undefined,args:process.env.SOFTWARE==='1'?['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']:[]});
+try{const host=await b.newPage({viewport:{width:740,height:580}}),phones=[];for(let i=0;i<4;i++)phones.push(await b.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true}));
+for(const p of [host,...phones])await p.addInitScript(()=>{window.qc=0;window.qPeak=()=>0;
+const native=window.AudioContext;window.AudioContext=class extends native{constructor(o){super(o);window.qc++}};const fn=AudioNode.prototype.connect;AudioNode.prototype.connect=function(dest,...r){if(dest===this.context.destination){const a=this.context.createAnalyser();fn.call(this,a);window.qPeak=()=>{const v=new Float32Array(2048);a.getFloatTimeDomainData(v);return Math.max(...v.map(Math.abs))}}return fn.call(this,dest,...r)}});
+await host.goto(base.href);await host.getByLabel('Language').selectOption('en');await host.getByRole('button',{name:'Create room'}).click();await host.waitForURL(/\/host\/[A-Z2-9]{6}$/);await host.getByLabel('Room game').selectOption('almaty-rush');const url=host.url().replace('/host/','/join/');
+for(const [i,p] of phones.entries()){await p.goto(url);await p.getByLabel('Language').selectOption('en');await p.getByLabel('Your name').fill('Crew '+i);await p.getByRole('button',{name:'Join',exact:true}).tap();await p.locator('.catalog-controller').waitFor()}
+await host.getByRole('button',{name:'Start round'}).click();const tap=host.getByRole('button',{name:'Race audio',exact:true});await tap.waitFor({timeout:60000});await tap.click();
+await host.waitForFunction(()=>window.qPeak()>.005,{},{timeout:45000});const peak=await host.evaluate(()=>window.qPeak());const counts=[];for(const p of phones){await p.getByRole('button',{name:'Nitro',exact:true}).tap();counts.push(await p.evaluate(()=>window.qc))}
+assert.equal(await host.evaluate(()=>window.qc),1);assert.deepEqual(counts,[0,0,0,0]);const o={projectorContexts:1,observedSpeakerPeak:peak,mobileContextCounts:counts,fullUI:true,physicalPhones:false};const out=resolve(process.env.OUT||'test-results/v7-room-speaker.json');await mkdir(dirname(out),{recursive:true});await writeFile(out,JSON.stringify(o,null,2));console.log(o);
+}finally{await b.close()}

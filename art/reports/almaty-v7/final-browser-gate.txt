@@ -1,0 +1,11 @@
+Running 5 tests using 1 worker
+
+(node:1094) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 apps/web/e2e/almaty-audio.e2e.ts:9:1 › race audio starts only on request, outputs real samples during the race, and closes when muted (12.3s)
+  ✓  2 apps/web/e2e/almaty-barriers.e2e.ts:4:1 › the projector and four real phone clients observe the same authoritative barrier hits (26.8s)
+  ✓  3 apps/web/e2e/almaty-room.e2e.ts:8:1 › four touch crews race, rejoin with the same identity and receive the server scores (1.8m)
+  ✓  4 apps/web/e2e/rush.e2e.ts:3:1 › Almaty Rush opens from the lobby and responds to the keyboard (27.3s)
+  ✓  5 apps/web/e2e/rush.e2e.ts:30:3 › Almaty Rush on a phone › touch steering, recoverable hits and a full replay work without the room server (5.3s)
+
+  5 passed (3.1m)

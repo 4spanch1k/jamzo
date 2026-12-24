@@ -1,0 +1,50 @@
+{
+  "source": "Live production /rush with normal keyboard input. Compositor capture + simultaneous tap of final WebAudio speaker mix; no overdub.",
+  "hardware": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+  "viewport": [
+    640,
+    360
+  ],
+  "deviceScaleFactor": 0.65,
+  "drawingBuffer": [
+    278,
+    156
+  ],
+  "phase": "finished",
+  "station": "3162",
+  "wallSeconds": 108.12700009346008,
+  "audioLeadTrim": 0.057569026947021484,
+  "frames": 437,
+  "telemetrySamples": 432,
+  "initialGap": 0.057569026947021484,
+  "tailGap": 2.5903170108795166,
+  "maxFrameGap": 3.799849033355713,
+  "errors": [],
+  "acceptance": "Complete real solo race. The vehicle pipeline was the final engine/profile/SFX/fair/bots pass. The later room presentation-clock fix does not run in solo.",
+  "files": [
+    {
+      "file": "Almaty-Rush-V6-before.mp4",
+      "sha256": "215f5ee54832622548e4ff3bc6195377e4fb499de7ed7c157ae6e5b1ad73df91",
+      "stereoPeakDbfs": -15.03,
+      "rmsDbfs": -29.07,
+      "samplesAtOrAboveFullScale": 0,
+      "nonSilentSeconds": 15
+    },
+    {
+      "file": "Almaty-Rush-V7-after.mp4",
+      "sha256": "bba9acdb36c64aa093d4c848ec0faa751d19be3e4a3f1cc95787a50fe130a27d",
+      "stereoPeakDbfs": -12.48,
+      "rmsDbfs": -28.41,
+      "samplesAtOrAboveFullScale": 0,
+      "nonSilentSeconds": 15
+    },
+    {
+      "file": "Almaty-Rush-V7-complete-race.mp4",
+      "sha256": "dd6ec8c0d0ea4ee1c0119f36d3aa7621c2e03075b53f9fe5ff0a54e230fe8c2d",
+      "stereoPeakDbfs": -7.66,
+      "rmsDbfs": -28.0,
+      "samplesAtOrAboveFullScale": 0,
+      "nonSilentSeconds": 107
+    }
+  ]
+}

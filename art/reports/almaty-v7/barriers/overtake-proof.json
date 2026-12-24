@@ -1,0 +1,49 @@
+{
+  "rival": "red",
+  "gate": 3,
+  "entrySpeed": 40.48038713919433,
+  "exitSpeed": 26.3123,
+  "before": {
+    "seconds": 6.416666666666649,
+    "wall": 11.3265,
+    "playerDistance": 206.68493853668593,
+    "rivalDistance": 207.1067727234117
+  },
+  "after": {
+    "seconds": 6.799999999999981,
+    "wall": 11.693600000000092,
+    "playerDistance": 221.66582426887908,
+    "rivalDistance": 217.9298784244163
+  },
+  "contactClockIntervalSim": [
+    5.499999999999986,
+    6.099999999999984
+  ],
+  "contactClockIntervalWall": [
+    10.445700000000187,
+    11.008800000000047
+  ],
+  "sourceFramesNearEvent": [
+    10.073,
+    10.365,
+    10.959,
+    11.276,
+    12.292
+  ],
+  "largestInternalSourceGap": 1.016,
+  "clipSource": "Unmodified combined /rush production scene, ordinary keyboard events, native canvas capture and final speaker graph; no overlays, interpolation or time changes. Desktop HUD is not included in a canvas capture.",
+  "sourceFileSha256": "f5c0535a13f2873a0582961b5092eeebebdf7c42963277a26eaf7a50ef275290",
+  "clipStart": 10.045700000000187,
+  "clipStop": 14.045700000000187,
+  "sourceFrameTimestampsInClip": [
+    10.073,
+    10.365,
+    10.959,
+    11.276,
+    12.292,
+    12.698,
+    13.286,
+    13.637
+  ],
+  "frameCountFull": 39
+}
