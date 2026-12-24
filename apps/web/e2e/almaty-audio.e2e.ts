@@ -1,7 +1,9 @@
 import { expect, test } from "@playwright/test";
 
 declare global {
-	interface Window { __rushAudioProbe(): { state: string; peak: number }; }
+	interface Window {
+		__rushAudioProbe(): { state: string; peak: number };
+	}
 }
 
 test("race audio starts only on request, outputs real samples during the race, and closes when muted", async ({
@@ -13,18 +15,26 @@ test("race audio starts only on request, outputs real samples during the race, a
 		const Native = window.AudioContext;
 		let meter: AnalyserNode | undefined;
 		let current: AudioContext | undefined;
-        const nativeConnect=AudioNode.prototype.connect;
-        AudioNode.prototype.connect=function(this:AudioNode,...args:unknown[]){
-            if(args[0]===this.context.destination){
-                current=this.context as AudioContext;
-                meter=current.createAnalyser();
-                Reflect.apply(nativeConnect,this,[meter]);
-            }
-            return Reflect.apply(nativeConnect,this,args);
-        } as typeof nativeConnect;
-        Object.defineProperty(window,"AudioContext",{value:class extends Native{
-            constructor(options?:AudioContextOptions){super(options);current=this}
-        }});
+		const nativeConnect = AudioNode.prototype.connect;
+		AudioNode.prototype.connect = function (
+			this: AudioNode,
+			...args: unknown[]
+		) {
+			if (args[0] === this.context.destination) {
+				current = this.context as AudioContext;
+				meter = current.createAnalyser();
+				Reflect.apply(nativeConnect, this, [meter]);
+			}
+			return Reflect.apply(nativeConnect, this, args);
+		} as typeof nativeConnect;
+		Object.defineProperty(window, "AudioContext", {
+			value: class extends Native {
+				constructor(options?: AudioContextOptions) {
+					super(options);
+					current = this;
+				}
+			},
+		});
 		Object.defineProperty(window, "__rushAudioProbe", {
 			value: () => {
 				const data = new Float32Array(2048);
@@ -50,17 +60,26 @@ test("race audio starts only on request, outputs real samples during the race, a
 		body: JSON.stringify(await meter()),
 		contentType: "application/json",
 	});
-	await page.getByRole("button",{name:"Audio mix"}).click();
-    await page.getByRole("checkbox",{name:"Mute: Master",exact:true}).check();
-    await expect.poll(async()=>(await meter()).peak).toBeLessThan(.001);
-    await page.getByRole("checkbox",{name:"Mute: Master",exact:true}).uncheck();
-    await expect.poll(async()=>(await meter()).peak).toBeGreaterThan(.01);
-    await page.getByRole("slider",{name:"Environment",exact:true}).fill("27");
-    await page.getByRole("button",{name:"Audio mix"}).click();
-    await sound.click();
-    await expect(sound).toHaveAttribute("aria-pressed", "false");
+	await page.getByRole("button", { name: "Audio mix" }).click();
+	await page
+		.getByRole("checkbox", { name: "Mute: Master", exact: true })
+		.check();
+	await expect.poll(async () => (await meter()).peak).toBeLessThan(0.001);
+	await page
+		.getByRole("checkbox", { name: "Mute: Master", exact: true })
+		.uncheck();
+	await expect.poll(async () => (await meter()).peak).toBeGreaterThan(0.01);
+	await page
+		.getByRole("slider", { name: "Environment", exact: true })
+		.fill("27");
+	await page.getByRole("button", { name: "Audio mix" }).click();
+	await sound.click();
+	await expect(sound).toHaveAttribute("aria-pressed", "false");
 	await expect.poll(async () => (await meter()).state).toBe("closed");
-    await page.reload();await page.getByRole("button",{name:"Audio mix"}).click();
-    await expect(page.getByRole("slider",{name:"Environment",exact:true})).toHaveValue("27");
-    expect((await meter()).state).toBe("none");
+	await page.reload();
+	await page.getByRole("button", { name: "Audio mix" }).click();
+	await expect(
+		page.getByRole("slider", { name: "Environment", exact: true }),
+	).toHaveValue("27");
+	expect((await meter()).state).toBe("none");
 });
