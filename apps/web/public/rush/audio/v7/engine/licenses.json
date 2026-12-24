@@ -1,0 +1,230 @@
+[
+  {
+    "file": "blue-idle.wav",
+    "title": "Car Engine Contact Recording-Mini Cooper S 2019.wav",
+    "author": "TheLittleCrow",
+    "page": "https://freesound.org/people/TheLittleCrow/sounds/669618/",
+    "preview": "https://cdn.freesound.org/previews/669/669618_5672786-hq.mp3",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "input": "mini.mp3",
+    "inputSHA256": "5f487dd82d5c4a75e44e651dcaa9c48617d36c0e475cb167987ebc57dba9f07d",
+    "sourceRangeSeconds": [
+      1.52,
+      2.74
+    ],
+    "loop": true,
+    "changes": "Downmix; 24kHz; 32Hz highpass; phase-aligned circular splice; level matched; PCM16.",
+    "samples": 27249,
+    "outputSHA256": "dacafecf5022f51807b45877dd64a38064953579243fbc8303495af7ec898bb5"
+  },
+  {
+    "file": "blue-low.wav",
+    "title": "Car Engine Contact Recording-Mini Cooper S 2019.wav",
+    "author": "TheLittleCrow",
+    "page": "https://freesound.org/people/TheLittleCrow/sounds/669618/",
+    "preview": "https://cdn.freesound.org/previews/669/669618_5672786-hq.mp3",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "input": "mini.mp3",
+    "inputSHA256": "5f487dd82d5c4a75e44e651dcaa9c48617d36c0e475cb167987ebc57dba9f07d",
+    "sourceRangeSeconds": [
+      8.1,
+      9.39
+    ],
+    "loop": true,
+    "changes": "Downmix; 24kHz; 32Hz highpass; phase-aligned circular splice; level matched; PCM16.",
+    "samples": 29260,
+    "outputSHA256": "02886ef0a2e4edd0efefc32611cb83d6583d50fcbe1d063c69ad114ea9be9e1c"
+  },
+  {
+    "file": "blue-mid.wav",
+    "title": "Car Engine Contact Recording-Mini Cooper S 2019.wav",
+    "author": "TheLittleCrow",
+    "page": "https://freesound.org/people/TheLittleCrow/sounds/669618/",
+    "preview": "https://cdn.freesound.org/previews/669/669618_5672786-hq.mp3",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "input": "mini.mp3",
+    "inputSHA256": "5f487dd82d5c4a75e44e651dcaa9c48617d36c0e475cb167987ebc57dba9f07d",
+    "sourceRangeSeconds": [
+      29.25,
+      30.92
+    ],
+    "loop": true,
+    "changes": "Downmix; 24kHz; 32Hz highpass; phase-aligned circular splice; level matched; PCM16.",
+    "samples": 38263,
+    "outputSHA256": "b08207c48d058d52f46240462c61be2614a6c15b24f570cb1ad2503d8d307d71"
+  },
+  {
+    "file": "blue-high.wav",
+    "title": "Car Engine Contact Recording-Mini Cooper S 2019.wav",
+    "author": "TheLittleCrow",
+    "page": "https://freesound.org/people/TheLittleCrow/sounds/669618/",
+    "preview": "https://cdn.freesound.org/previews/669/669618_5672786-hq.mp3",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "input": "mini.mp3",
+    "inputSHA256": "5f487dd82d5c4a75e44e651dcaa9c48617d36c0e475cb167987ebc57dba9f07d",
+    "sourceRangeSeconds": [
+      67.38,
+      68.62
+    ],
+    "loop": true,
+    "changes": "Downmix; 24kHz; 32Hz highpass; phase-aligned circular splice; level matched; PCM16.",
+    "samples": 27774,
+    "outputSHA256": "bfe62d1b8fae1da397d4dc81d98e4ef078bf1fd063380d06e218cd39caa68564"
+  },
+  {
+    "file": "green-idle.wav",
+    "title": "AUDIO M4 WAV.wav",
+    "author": "Andreabarata",
+    "page": "https://freesound.org/people/Andreabarata/sounds/335345/",
+    "preview": "https://cdn.freesound.org/previews/335/335345_3157579-hq.mp3",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "input": "m4.mp3",
+    "inputSHA256": "9db39568d7b37cdf461bcecc45c48ffd263bb60f4243e0c756c175a1f2a5f22f",
+    "sourceRangeSeconds": [
+      196.7,
+      198.37
+    ],
+    "loop": true,
+    "changes": "Downmix; 24kHz; 32Hz highpass; phase-aligned circular splice; level matched; PCM16.",
+    "samples": 38461,
+    "outputSHA256": "3c5a34502fb1a0a4e1c2cf502590b0259315fed40de17c4fb188ed4ac0bf2a2c"
+  },
+  {
+    "file": "green-low.wav",
+    "title": "AUDIO M4 WAV.wav",
+    "author": "Andreabarata",
+    "page": "https://freesound.org/people/Andreabarata/sounds/335345/",
+    "preview": "https://cdn.freesound.org/previews/335/335345_3157579-hq.mp3",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "input": "m4.mp3",
+    "inputSHA256": "9db39568d7b37cdf461bcecc45c48ffd263bb60f4243e0c756c175a1f2a5f22f",
+    "sourceRangeSeconds": [
+      148.98,
+      150.41
+    ],
+    "loop": true,
+    "changes": "Downmix; 24kHz; 32Hz highpass; phase-aligned circular splice; level matched; PCM16.",
+    "samples": 32373,
+    "outputSHA256": "3c87ef09c22bb8f7f515c5d59246ff4a83c76248518f48eb60db1ea1365ad682"
+  },
+  {
+    "file": "green-mid.wav",
+    "title": "AUDIO M4 WAV.wav",
+    "author": "Andreabarata",
+    "page": "https://freesound.org/people/Andreabarata/sounds/335345/",
+    "preview": "https://cdn.freesound.org/previews/335/335345_3157579-hq.mp3",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "input": "m4.mp3",
+    "inputSHA256": "9db39568d7b37cdf461bcecc45c48ffd263bb60f4243e0c756c175a1f2a5f22f",
+    "sourceRangeSeconds": [
+      159.58,
+      160.71
+    ],
+    "loop": true,
+    "changes": "Downmix; 24kHz; 32Hz highpass; phase-aligned circular splice; level matched; PCM16.",
+    "samples": 24919,
+    "outputSHA256": "ac817affd3787c485bd551bbfa763a2ab97b44f20e8e3b85dca3041b6ce296ee"
+  },
+  {
+    "file": "green-high.wav",
+    "title": "AUDIO M4 WAV.wav",
+    "author": "Andreabarata",
+    "page": "https://freesound.org/people/Andreabarata/sounds/335345/",
+    "preview": "https://cdn.freesound.org/previews/335/335345_3157579-hq.mp3",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "input": "m4.mp3",
+    "inputSHA256": "9db39568d7b37cdf461bcecc45c48ffd263bb60f4243e0c756c175a1f2a5f22f",
+    "sourceRangeSeconds": [
+      183.96,
+      184.63
+    ],
+    "loop": true,
+    "changes": "Downmix; 24kHz; 32Hz highpass; phase-aligned circular splice; level matched; PCM16.",
+    "samples": 14054,
+    "outputSHA256": "75c37ec0a2809761d663d185897d1a12116869745ff4e6888e35ec8e7e0b0b12"
+  },
+  {
+    "file": "shift.wav",
+    "title": "Car Engine Contact Recording-Mini Cooper S 2019_Gear Shift.wav",
+    "author": "TheLittleCrow",
+    "page": "https://freesound.org/people/TheLittleCrow/sounds/669623/",
+    "preview": "https://cdn.freesound.org/previews/669/669623_5672786-hq.mp3",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "input": "shift.mp3",
+    "inputSHA256": "565a783fee236deafb4a480cc41ad3799517ba7688f8fec580120f26056626a4",
+    "sourceRangeSeconds": [
+      9.17,
+      9.53
+    ],
+    "loop": false,
+    "changes": "Downmix; 24kHz; 55Hz highpass; short edge fades; level matched; PCM16.",
+    "samples": 8640,
+    "outputSHA256": "c0b2cbac3e1c3d71fd0b71863132623d1805227455b44cd04af4f243a184c382"
+  },
+  {
+    "file": "overrun.wav",
+    "title": "AUDIO M4 WAV.wav",
+    "author": "Andreabarata",
+    "page": "https://freesound.org/people/Andreabarata/sounds/335345/",
+    "preview": "https://cdn.freesound.org/previews/335/335345_3157579-hq.mp3",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "input": "m4.mp3",
+    "inputSHA256": "9db39568d7b37cdf461bcecc45c48ffd263bb60f4243e0c756c175a1f2a5f22f",
+    "sourceRangeSeconds": [
+      185.5,
+      186.19
+    ],
+    "loop": false,
+    "changes": "Downmix; 24kHz; 66Hz highpass; short edge fades; level matched; PCM16.",
+    "samples": 16560,
+    "outputSHA256": "92ac52416d4a4484ca36b88a28e4b5262fcde600982e196d14bbdf0869e49b17"
+  },
+  {
+    "file": "intake.wav",
+    "title": "Car Engine Contact Recording-Mini Cooper S 2019.wav",
+    "author": "TheLittleCrow",
+    "page": "https://freesound.org/people/TheLittleCrow/sounds/669618/",
+    "preview": "https://cdn.freesound.org/previews/669/669618_5672786-hq.mp3",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "input": "mini.mp3",
+    "inputSHA256": "5f487dd82d5c4a75e44e651dcaa9c48617d36c0e475cb167987ebc57dba9f07d",
+    "sourceRangeSeconds": [
+      66.18,
+      66.91
+    ],
+    "loop": false,
+    "changes": "Downmix; 24kHz; 650Hz highpass; short edge fades; level matched; PCM16.",
+    "samples": 17520,
+    "outputSHA256": "66e5139ae964b2242c4d60a36e923a26084b0e22400fbeca275e0d2a4a618482"
+  },
+  {
+    "file": "turbo.wav",
+    "title": "Turbo Spooling and Blow Off.WAV",
+    "author": "EwanPenman11",
+    "page": "https://freesound.org/people/EwanPenman11/sounds/659544/",
+    "preview": "https://cdn.freesound.org/previews/659/659544_13241413-hq.mp3",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "input": "turbo.mp3",
+    "inputSHA256": "a87bb8d8f60a069e3abeffd2c455594028b386597507597e681cf02c95c71690",
+    "sourceRangeSeconds": [
+      0.5,
+      1.28
+    ],
+    "loop": false,
+    "changes": "Downmix; 24kHz; 950Hz highpass; short edge fades; level matched; PCM16.",
+    "samples": 18720,
+    "outputSHA256": "94b7cff0ffed84880f585a7df50b3febc71880c795cedeac4e42c72c957d9331"
+  }
+]
