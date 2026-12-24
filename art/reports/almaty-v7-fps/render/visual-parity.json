@@ -1,0 +1,157 @@
+{
+  "fixedCanvas": [
+    1280,
+    720
+  ],
+  "baseline": "f4f85cfe6cc56d6fd17345a00f469f4d2cdf0d9d",
+  "renderCommit": "cea0d613b33bb38b7fb962bd8cc0a8b8ab63f6e1",
+  "replayFingerprint": "93bbf85b",
+  "renderer": "Chromium ANGLE Vulkan SwiftShader; not Apple GPU",
+  "method": "WebGL canvas readback immediately after real draw on an untimed, separate 12-pose pass; timed runs do not capture per pose. RGBA bytes, native drawing buffer, no resizing or score threshold. Full-page screenshot compared separately.",
+  "poses": [
+    {
+      "metres": 0.0,
+      "baselineRGBAsha256": "727937ac109309da38c8ebb41d1ba8bcc07dea8942e952b3c10a6887948ca734",
+      "candidateRGBAsha256": "727937ac109309da38c8ebb41d1ba8bcc07dea8942e952b3c10a6887948ca734",
+      "maxChannelChange": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "changedPixels": 0
+    },
+    {
+      "metres": 2.1,
+      "baselineRGBAsha256": "df09efaeea643c3e7834553d1afd132f4f0e5bf6003345f6ff9a6181103fa4ff",
+      "candidateRGBAsha256": "df09efaeea643c3e7834553d1afd132f4f0e5bf6003345f6ff9a6181103fa4ff",
+      "maxChannelChange": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "changedPixels": 0
+    },
+    {
+      "metres": 4.8,
+      "baselineRGBAsha256": "4b791e4653bde0b29a47d3eb4484686a70794706ae255969f46148e65ec168d3",
+      "candidateRGBAsha256": "4b791e4653bde0b29a47d3eb4484686a70794706ae255969f46148e65ec168d3",
+      "maxChannelChange": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "changedPixels": 0
+    },
+    {
+      "metres": 7.6,
+      "baselineRGBAsha256": "ae52c1a2b24b1af644358212ae2d596e0ef9862b77a321f8234212cb4f999cbe",
+      "candidateRGBAsha256": "c9563f74cde4e618557774d672e6390c28c2d576f7b4c1f949e761dfd7ab319a",
+      "maxChannelChange": [
+        0,
+        1,
+        0,
+        0
+      ],
+      "changedPixels": 2
+    },
+    {
+      "metres": 11.2,
+      "baselineRGBAsha256": "cb5c3b47f9070c9e9b1616dbeaedf8213ba28378f80c497b6c9c0995934022de",
+      "candidateRGBAsha256": "cb5c3b47f9070c9e9b1616dbeaedf8213ba28378f80c497b6c9c0995934022de",
+      "maxChannelChange": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "changedPixels": 0
+    },
+    {
+      "metres": 181.2,
+      "baselineRGBAsha256": "2861173336c7ae87a6a06380fd232a0ae43a8c6bef5c05ec30955c03bc773456",
+      "candidateRGBAsha256": "2861173336c7ae87a6a06380fd232a0ae43a8c6bef5c05ec30955c03bc773456",
+      "maxChannelChange": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "changedPixels": 0
+    },
+    {
+      "metres": 334.3,
+      "baselineRGBAsha256": "99ab1dc7b9886fd39b061896fbc41205efcb27b590c36a407fd1611b050979e1",
+      "candidateRGBAsha256": "99ab1dc7b9886fd39b061896fbc41205efcb27b590c36a407fd1611b050979e1",
+      "maxChannelChange": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "changedPixels": 0
+    },
+    {
+      "metres": 476.4,
+      "baselineRGBAsha256": "8555bc83785c71bf5693798f7d264cc62027b388606d815186ce40238516103d",
+      "candidateRGBAsha256": "8555bc83785c71bf5693798f7d264cc62027b388606d815186ce40238516103d",
+      "maxChannelChange": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "changedPixels": 0
+    },
+    {
+      "metres": 617.9,
+      "baselineRGBAsha256": "0957e797827147c026d2f2f2a2748f2ad605537edfb450e0bd266e55e5eb37e4",
+      "candidateRGBAsha256": "0957e797827147c026d2f2f2a2748f2ad605537edfb450e0bd266e55e5eb37e4",
+      "maxChannelChange": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "changedPixels": 0
+    },
+    {
+      "metres": 780.8,
+      "baselineRGBAsha256": "7171b017f1d87b2565e1fcf2ec424d3876197902803d81984fb38bb28239c4b2",
+      "candidateRGBAsha256": "7171b017f1d87b2565e1fcf2ec424d3876197902803d81984fb38bb28239c4b2",
+      "maxChannelChange": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "changedPixels": 0
+    },
+    {
+      "metres": 913.0,
+      "baselineRGBAsha256": "32b713fbaa5f8b04f107b04977de9620a2b435a69b134d629b677f04b7dac61e",
+      "candidateRGBAsha256": "32b713fbaa5f8b04f107b04977de9620a2b435a69b134d629b677f04b7dac61e",
+      "maxChannelChange": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "changedPixels": 0
+    },
+    {
+      "metres": 1054.5,
+      "baselineRGBAsha256": "d27b1714069e6a31e6e5539fbd8613b57cfecc5ec2bb8f4c10d92a8854a28f14",
+      "candidateRGBAsha256": "d27b1714069e6a31e6e5539fbd8613b57cfecc5ec2bb8f4c10d92a8854a28f14",
+      "maxChannelChange": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "changedPixels": 0
+    }
+  ]
+}
