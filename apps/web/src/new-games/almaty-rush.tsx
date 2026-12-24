@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { GameSceneProps } from "../game-catalog";
 import { TimingTower, DashTelemetry, RaceNotices, RushPodium } from "../rush-race-desk";
 import { RaceCourse, RushMark } from "../rush-broadcast";
@@ -56,8 +56,8 @@ export default function AlmatyRushRoomScene({ room, language }: GameSceneProps) 
   const snapshot = raw && typeof raw === "object" && "kind" in raw && raw.kind === "almaty-rush"
     ? raw as AlmatyRoomState : null;
   const stream = useRef<{ target: Race; initial: Race; start: number } | null>(null);
-  const current = useRef<Race>(startRace());
-  const [visual, setVisual] = useState(current.current);
+  const [visual, setVisual] = useState(() => startRace());
+  const current = useRef<Race>(visual);
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
@@ -88,27 +88,27 @@ export default function AlmatyRushRoomScene({ room, language }: GameSceneProps) 
     frame = requestAnimationFrame(render);
     return () => cancelAnimationFrame(frame);
   }, [active]);
-  if (!snapshot) return <p>{t.wait}</p>;
-
-  const standings = snapshot.cars.filter((car) => car.crew > 0)
-    .sort((a, b) => (a.place ?? 99) - (b.place ?? 99) || b.distance - a.distance);
-  // Retired cars can stop inside the same barrier. Draw a single body there.
-  const visibleCars = snapshot.complete ? finishGrid(standings, snapshot.lapLength)
-    : standings.filter(car => car.status === "racing");
-  const leadingLap = Math.max(1, ...standings.map((car) => car.lap));
-  const slots = teamIds.map((team) => snapshot.cars.find((car) => car.team === team));
-  const focusSlot = chaseSlot(slots, snapshot.complete);
-  const heard = slots[focusSlot];
-  const timing=standings.map(car=>({id:teamIds.indexOf(car.team),distance:car.distance,finishTime:car.finishTime,turbo:car.turbo}));
-  const contact=heard?.lastContact;
-  const countdown=snapshot.countdown;
-  return <section className="rush-room" data-finished={snapshot.complete||undefined} aria-label={t.round}>
-    <div style={{ position: "relative", aspectRatio: "16 / 9", overflow: "hidden", borderRadius: 12 }}>
-      <Circuit race={visual} failed={failed} onFailed={setFailed} unavailable={t.no3d} label={t.track}
-        focusSlot={focusSlot} focusPickups={slots[focusSlot]?.collected}
-        present={slots.map((car) => !!car && visibleCars.includes(car))}
-        boosting={slots.map((car) => !!car && car.turbo > 0)} />
-      <div className="rush-overlay">
+  // The venue interpolates the map, sound and camera every display frame.
+  // Standings, badges and timing instruments only change on a server packet.
+  const packet = useMemo(() => {
+    if (!snapshot) return null;
+    const standings = snapshot.cars.filter((car) => car.crew > 0)
+      .sort((a, b) => (a.place ?? 99) - (b.place ?? 99) || b.distance - a.distance);
+    // Retired cars can stop inside the same barrier. Draw a single body there.
+    const visibleCars = snapshot.complete ? finishGrid(standings, snapshot.lapLength)
+      : standings.filter(car => car.status === "racing");
+    const leadingLap = Math.max(1, ...standings.map((car) => car.lap));
+    const slots = teamIds.map((team) => snapshot.cars.find((car) => car.team === team));
+    const focusSlot = chaseSlot(slots, snapshot.complete);
+    const heard = slots[focusSlot];
+    const timing=standings.map(car=>({id:teamIds.indexOf(car.team),distance:car.distance,finishTime:car.finishTime,turbo:car.turbo}));
+    const contact=heard?.lastContact;
+    const countdown=snapshot.countdown;
+    return {
+      slots, focusSlot, countdown,
+      present: slots.map(car => !!car && visibleCars.includes(car)),
+      boosting: slots.map(car => !!car && car.turbo > 0),
+      hud: <>
         {snapshot.complete?<RushPodium cars={timing} language={language}/>:<RaceNotices language={language} seconds={snapshot.elapsedMs/1000} lap={leadingLap} laps={snapshot.lapCount}
           position={timing.findIndex(c=>c.id===focusSlot)+1} subject={focusSlot} contact={contact} countdown={countdown} active={active&&!countdown}/>}
         {heard&&!snapshot.complete&&<div className="rush-venue-instruments"><DashTelemetry language={language} seconds={snapshot.elapsedMs/1000} velocity={heard.speed}
@@ -117,14 +117,31 @@ export default function AlmatyRushRoomScene({ room, language }: GameSceneProps) 
           <RushMark />
           <TimingTower cars={timing} focus={focusSlot} language={language} venue seconds={snapshot.elapsedMs/1000} active={active && !countdown && !snapshot.complete} />
         </div>
+      </>,
+      progress: <RaceCourse distance={Math.max(0,...standings.map((car)=>car.distance))} label={t.progress} />,
+      badges: <>
+          <div className="rush-stage"><span>{t.lap}</span><b>{leadingLap}<small>/{snapshot.lapCount}</small></b></div>
+          <div className="rush-field"><span>{t.crew}: <b>{standings.reduce((n,car)=>n+car.crew,0)}</b></span></div>
+      </>,
+    };
+  }, [snapshot, language, active, t]);
+  if (!snapshot || !packet) return <p>{t.wait}</p>;
+  const { slots, focusSlot, countdown } = packet;
+  return <section className="rush-room" data-finished={snapshot.complete||undefined} aria-label={t.round}>
+    <div style={{ position: "relative", aspectRatio: "16 / 9", overflow: "hidden", borderRadius: 12 }}>
+      <Circuit race={visual} failed={failed} onFailed={setFailed} unavailable={t.no3d} label={t.track}
+        focusSlot={focusSlot} focusPickups={slots[focusSlot]?.collected}
+        present={packet.present}
+        boosting={packet.boosting} />
+      <div className="rush-overlay">
+        {packet.hud}
         <RushMinimap layout="venue" language={language} cars={slots.flatMap((car, i) => {
           const pose = i === 0 ? visual : visual.rivals[i-1];
           return car && car.crew > 0 ? [{ team: car.team, distance: pose.distance, x: pose.x }] : [];
         })} />
-        <RaceCourse distance={Math.max(0,...standings.map((car)=>car.distance))} label={t.progress} />
+        {packet.progress}
         <div className="rush-badges">
-          <div className="rush-stage"><span>{t.lap}</span><b>{leadingLap}<small>/{snapshot.lapCount}</small></b></div>
-          <div className="rush-field"><span>{t.crew}: <b>{standings.reduce((n,car)=>n+car.crew,0)}</b></span></div>
+          {packet.badges}
           <RushAudio language={language} frame={{mode:"event",cars:slots.flatMap((car,i)=>{
             if(!car||!car.crew)return [];
             const pose=i===0?visual:visual.rivals[i-1];
