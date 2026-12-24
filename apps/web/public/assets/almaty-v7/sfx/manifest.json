@@ -1,0 +1,177 @@
+[
+  {
+    "file": "body-a.mp3",
+    "source": "stunt/data/sounds/crash/02.wav",
+    "source_sha256": "02a9ee84d115cf063a1a1ad7ccad4c263c45571dd22be7255574d776f97f9d95",
+    "exported_sha256": "7ff6a379da63fefcff3c9cd0fe5248435a130df834f0360fbda000c26c747887",
+    "bytes": 3701
+  },
+  {
+    "file": "body-b.mp3",
+    "source": "stunt/data/sounds/crash/03.wav",
+    "source_sha256": "8572fccd38a6e85d9496bea6b3801ffdc2dcd1200130510224ab3d7a6f920bb1",
+    "exported_sha256": "f9577d49a51cc001b834394ce6805fa7b83dac1262460cf36c08de18e38179dc",
+    "bytes": 4224
+  },
+  {
+    "file": "body-c.mp3",
+    "source": "stunt/data/sounds/crash/04.wav",
+    "source_sha256": "b402a2ec8754e0e4388b41266228c5fd4ca2547c00ec936d95528869c8b0bd3a",
+    "exported_sha256": "6aa3f12ef482ac1a80fa5d75a2065dc4fc6982e588eefa5fa07727de373321bc",
+    "bytes": 3440
+  },
+  {
+    "file": "barrier-a.mp3",
+    "source": "stk-raw/crash.ogg",
+    "source_sha256": "15922f1ca0ce85d566c76f55b940ad7f918d53f2e4f29a54f5da5c89e393ee7f",
+    "exported_sha256": "00945a4e3bfef9f4bda5e64887b4ceb503b983755174daf3a8aea43514ebb236",
+    "bytes": 4224
+  },
+  {
+    "file": "barrier-b.mp3",
+    "source": "stk-raw/crash2.ogg",
+    "source_sha256": "170efb2ceec729bdfe113d47bb4a5d3b2a01c736de2ea8d966b44d96f2407b54",
+    "exported_sha256": "b2bda0cd064ea271a4d847b6b3d2e9283074253b4334fd9a3d302124ad5e96ec",
+    "bytes": 3179
+  },
+  {
+    "file": "barrier-c.mp3",
+    "source": "stk-raw/crash3.ogg",
+    "source_sha256": "545448b5c5daff8475bb265123665c79fed7b7cf76363ed35638fcd162cde36a",
+    "exported_sha256": "9f83d349bca95caf59d1ba8fbfaf203bd6d1425ffeffa0ce21ef341b41f0c14d",
+    "bytes": 3179
+  },
+  {
+    "file": "plastic-a.mp3",
+    "source": "plastic-tube.wav",
+    "source_sha256": "6840932e0c009d87bc9a1596f20d81b7474a3d89983d64e280ff9f91bcdd7a1e",
+    "exported_sha256": "2a2b716b6ab159fceb4890be364601ccd858709971b0fcbd65ff62d94ca1cbf2",
+    "bytes": 4224
+  },
+  {
+    "file": "plastic-b.mp3",
+    "source": "plastic-tube.wav",
+    "source_sha256": "6840932e0c009d87bc9a1596f20d81b7474a3d89983d64e280ff9f91bcdd7a1e",
+    "exported_sha256": "5bb908a519021763cee8de4eab6d4961a1176f8c7d417417a1f0b6bc26844e15",
+    "bytes": 3179
+  },
+  {
+    "file": "rattle.mp3",
+    "source": "plastic-tube.wav",
+    "source_sha256": "6840932e0c009d87bc9a1596f20d81b7474a3d89983d64e280ff9f91bcdd7a1e",
+    "exported_sha256": "f30e07bbfe6ee7f366a0a913cdf3d7f7d9d4506b8ed898ac1ec83eb98adf42af",
+    "bytes": 8664
+  },
+  {
+    "file": "rail-hit.mp3",
+    "source": "stk-raw/metal_clang.ogg",
+    "source_sha256": "8be97b91f9a4bfa035232553769a613cc53cf73da907d98224a232bb9c8d5f05",
+    "exported_sha256": "96ddd4d534767c01c347444ffee24eaa037df73f073cd9adc1c996de8edbe0c4",
+    "bytes": 2918
+  },
+  {
+    "file": "nitro-bed.mp3",
+    "source": "stk-raw/nitro.ogg",
+    "source_sha256": "96f7f6679ce0abf28aac27357f49189df4d525e73021a6836d53c8b3760ea59f",
+    "exported_sha256": "6e2cb3ecf2c7468d1c390fb35656c097523964341c3beb6812d3f2808ae5d096",
+    "bytes": 26428
+  },
+  {
+    "file": "nitro-tail.mp3",
+    "source": "stk-raw/nitro.ogg",
+    "source_sha256": "96f7f6679ce0abf28aac27357f49189df4d525e73021a6836d53c8b3760ea59f",
+    "exported_sha256": "b905e70b57ee8a8923f5c05ed2f6016343e792ffb10b84a0cb74dc339509c419",
+    "bytes": 6052
+  },
+  {
+    "file": "scrape.mp3",
+    "source": "stunt/data/sounds/crash/scrap.wav",
+    "source_sha256": "f3f370856b26faadc918f9ef0ef30604a8f7cf6ad898ccf1fe67cad413fcf767",
+    "exported_sha256": "8a4a1a63632b792873211cd74fb4f9a6acbd3f6fa40645597efeb0078adae742",
+    "bytes": 17807
+  },
+  {
+    "file": "rail.mp3",
+    "source": "stunt/data/sounds/crash/screech.wav",
+    "source_sha256": "20dcd5cf1ebd82c54df641336f7082ff5199ee26a44b9af4003526ca696d7cf9",
+    "exported_sha256": "457b40c69433a124706add575f13db9ca26955060f57ad35e86998b384018afc",
+    "bytes": 24860
+  },
+  {
+    "file": "tyres.mp3",
+    "source": "stk-raw/skid.ogg",
+    "source_sha256": "d326b1c15e3eac719fe76b36c7dcc6f94babd3ef17d813992711ab7a0dd3e2a2",
+    "exported_sha256": "eb524a1e0ff445fd59c39e71b20b9cd5997e8ff14c3f7939fe4b4aed25a59365",
+    "bytes": 29562
+  },
+  {
+    "file": "air.mp3",
+    "source": "ad/binaries/data/mods/public/audio/ambient/weather/wind_11.ogg",
+    "source_sha256": "1376dd97af6ebd29e3f8928fb643324f55d82472db71a8fb1339eb9fb6cbb06f",
+    "exported_sha256": "4c70462a502ed0878de6294897622198fe00015a00e826ba23bbd6236de1f84a",
+    "bytes": 61432
+  },
+  {
+    "file": "nitro.mp3",
+    "source": "stk-raw/nitro.ogg",
+    "source_sha256": "96f7f6679ce0abf28aac27357f49189df4d525e73021a6836d53c8b3760ea59f",
+    "exported_sha256": "a98fa1eabb488705a9270ac47fe23e63cbfb5f3117c3ea0aae1ebc64a04e39bc",
+    "bytes": 9187
+  },
+  {
+    "file": "pad.mp3",
+    "source": "stk-raw/nitro.ogg",
+    "source_sha256": "96f7f6679ce0abf28aac27357f49189df4d525e73021a6836d53c8b3760ea59f",
+    "exported_sha256": "108fdf75f37f6874de8cfa826538422927a8db69d066fdb7263f175d89aaa454",
+    "bytes": 5269
+  },
+  {
+    "file": "pickup.mp3",
+    "source": "stk-raw/plopp.ogg",
+    "source_sha256": "245c008996df16afe0956606317223c73eab03f250136c658478b2c439a97e35",
+    "exported_sha256": "2bd4a21189e2d0e09f9010ecb94aa999b4d2c86e361574581b629ac7d6e80a4b",
+    "bytes": 3179
+  },
+  {
+    "file": "tick.mp3",
+    "source": "stk-raw/pre_start_race.ogg",
+    "source_sha256": "e5a935a5a10cad87a876f412c369ea6cea921d5bb84faa6303cfdc695c96991a",
+    "exported_sha256": "cabdad4f45dccb3ca81fbac00266ca139b2fe90048eb4625c5dd7d061cfd10e4",
+    "bytes": 2656
+  },
+  {
+    "file": "go.mp3",
+    "source": "stk-raw/start_race.ogg",
+    "source_sha256": "4f98db6da6f4b327cb06c0c4cd387b253737fc424ca1360b4cac449c1358079c",
+    "exported_sha256": "27dded647f3d6af80992308dff78aa404514628fb47cfddfd3f8de3f1e3929c0",
+    "bytes": 6052
+  },
+  {
+    "file": "checkpoint.mp3",
+    "source": "stk-raw/metal_clang.ogg",
+    "source_sha256": "8be97b91f9a4bfa035232553769a613cc53cf73da907d98224a232bb9c8d5f05",
+    "exported_sha256": "75e8840801b4fafc2048ade30eeba8f8c495f6b608d3798a5e6a78104b5570ea",
+    "bytes": 4224
+  },
+  {
+    "file": "final-lap.mp3",
+    "source": "stk-raw/metal_clang.ogg",
+    "source_sha256": "8be97b91f9a4bfa035232553769a613cc53cf73da907d98224a232bb9c8d5f05",
+    "exported_sha256": "187b3fed3e84a809544c341b818d9e95eeda4aa52ee8feaf2abf1868173384bd",
+    "bytes": 7097
+  },
+  {
+    "file": "finish.mp3",
+    "source": "stk-raw/start_race.ogg",
+    "source_sha256": "4f98db6da6f4b327cb06c0c4cd387b253737fc424ca1360b4cac449c1358079c",
+    "exported_sha256": "75db2d222e68bef1a90fd840e86f4ff29da83b12e7eb278b88d8458f5f6fd974",
+    "bytes": 9448
+  },
+  {
+    "file": "crowd.mp3",
+    "source": "stk-raw/gp_end.ogg",
+    "source_sha256": "8ec7dbb502fefc28ba9cab787bf350671378fe83010ab2aa0e0d4527e7031149",
+    "exported_sha256": "f77dfac467b7c435356d75b897e1ec935fc5251bb372b4775bface74438b58d2",
+    "bytes": 32697
+  }
+]
