@@ -26,6 +26,16 @@ test("macOS primary native resolution is not the HiDPI UI mode or second display
 			},
 		],
 	};
+	const retina = {
+		spdisplays_main: "spdisplays_yes",
+		_spdisplays_pixels: "2940 x 1912",
+		_spdisplays_resolution: "1470 x 956 @ 60.00Hz",
+		spdisplays_pixelresolution: "spdisplays_2560x1664Retina",
+	};
+	const profile = { SPDisplaysDataType: [{ spdisplays_ndrvs: [retina] }] };
+	assert.deepEqual([displaySize(profile).width, displaySize(profile).height], [2560, 1664]);
+	delete retina.spdisplays_pixelresolution;
+	assert.throws(() => displaySize(profile), /native pixel/);
 	assert.equal(displaySize(displays).width, 2560);
 	assert.equal(displaySize(displays).height, 1664);
 	delete displays.SPDisplaysDataType[0].spdisplays_ndrvs[1].spdisplays_main;

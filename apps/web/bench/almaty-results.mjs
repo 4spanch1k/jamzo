@@ -24,9 +24,13 @@ export function displaySize(systemProfiler) {
 	const main =
 		screens.find((display) => display.spdisplays_main === "spdisplays_yes") ??
 		(screens.length === 1 ? screens[0] : null);
-	// This is the panel's reported pixel resolution, not the "UI Looks like" scaled mode.
-	const field = main?._spdisplays_resolution ?? main?.spdisplays_resolution;
-	const match = /([\d]+)\s*[x×]\s*([\d]+)/i.exec(field ?? "");
+	// Newer macOS reports three different sizes: panel, compositor backing and scaled UI.
+	// A desktop mode containing a refresh rate or paired backing size isn't proof of native pixels.
+	const legacy = main?._spdisplays_resolution ?? main?.spdisplays_resolution;
+	const panel = main?.spdisplays_pixelresolution ?? main?._spdisplays_pixelresolution;
+	const ambiguousLegacy = /@|looks like/i.test(legacy ?? "") || (main?._spdisplays_pixels && !/retina/i.test(legacy ?? ""));
+	const field = panel ?? (ambiguousLegacy ? undefined : legacy);
+	const match = typeof field === "string" && /([0-9]+)[ ]*[x×][ ]*([0-9]+)/i.exec(field);
 	if (!match)
 		throw Error(
 			"Cannot identify the main panel’s native pixel dimensions from system_profiler SPDisplaysDataType. Choose --modes=720p,1080p instead.",
