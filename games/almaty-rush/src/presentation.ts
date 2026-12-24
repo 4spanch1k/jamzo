@@ -11,9 +11,21 @@ type Driver = Pick<
 	| "steerAngle"
 	| "slipAngle"
 	| "longAccel"
-	| "hits" | "impact" | "lastBarrier" | "impactSide" | "barrierEntrySpeed" | "barrierHitAt"
+	| "hits"
+	| "impact"
+	| "lastBarrier"
+	| "impactSide"
+	| "barrierEntrySpeed"
+	| "barrierHitAt"
 >;
-function blendDriver<T extends Driver>(a: Driver, b: T, fraction: number, seconds: number, start: number, end: number): T {
+function blendDriver<T extends Driver>(
+	a: Driver,
+	b: T,
+	fraction: number,
+	seconds: number,
+	start: number,
+	end: number,
+): T {
 	const mix = (v: number, w: number) => v + (w - v) * fraction;
 	// New authoritative packets can arrive before their displayed positions.
 	// Do not fire FX or slow down a rival until the visible simulation clock
@@ -23,16 +35,34 @@ function blendDriver<T extends Driver>(a: Driver, b: T, fraction: number, second
 	let velocity = mix(a.velocity, b.velocity);
 	if (changed) {
 		if (seconds < b.barrierHitAt && b.barrierHitAt > start) {
-			velocity = a.velocity + (b.barrierEntrySpeed - a.velocity) * (seconds - start) / (b.barrierHitAt - start);
+			velocity =
+				a.velocity +
+				((b.barrierEntrySpeed - a.velocity) * (seconds - start)) /
+					(b.barrierHitAt - start);
 		} else if (end > b.barrierHitAt) {
 			const exit = b.barrierEntrySpeed * 0.65;
-			velocity = exit + (b.velocity - exit) * (seconds - b.barrierHitAt) / (end - b.barrierHitAt);
+			velocity =
+				exit +
+				((b.velocity - exit) * (seconds - b.barrierHitAt)) /
+					(end - b.barrierHitAt);
 		} else velocity = b.velocity;
 	}
 	return {
-		...b, hits: mark.hits, lastBarrier: mark.lastBarrier, impactSide: mark.impactSide,
-		barrierEntrySpeed: mark.barrierEntrySpeed, barrierHitAt: mark.barrierHitAt,
-		impact: mark.hits ? Math.max(0, Math.min(impactSeconds, impactSeconds - (seconds - mark.barrierHitAt))) : 0,
+		...b,
+		hits: mark.hits,
+		lastBarrier: mark.lastBarrier,
+		impactSide: mark.impactSide,
+		barrierEntrySpeed: mark.barrierEntrySpeed,
+		barrierHitAt: mark.barrierHitAt,
+		impact: mark.hits
+			? Math.max(
+					0,
+					Math.min(
+						impactSeconds,
+						impactSeconds - (seconds - mark.barrierHitAt),
+					),
+				)
+			: 0,
 		x: mix(a.x, b.x),
 		distance: mix(a.distance, b.distance),
 		velocity,
@@ -53,7 +83,14 @@ export function interpolateRace(a: Race, b: Race, fraction: number): Race {
 		...blendDriver(a, b, fraction, seconds, a.seconds, b.seconds),
 		seconds,
 		rivals: b.rivals.map((bot, i) =>
-			blendDriver(a.rivals[i] ?? bot, bot, fraction, seconds, a.seconds, b.seconds),
+			blendDriver(
+				a.rivals[i] ?? bot,
+				bot,
+				fraction,
+				seconds,
+				a.seconds,
+				b.seconds,
+			),
 		),
 	};
 }

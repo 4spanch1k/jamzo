@@ -1,0 +1,41 @@
+{
+  "subscriberCount": 5,
+  "observed": [
+    {
+      "team": "blue",
+      "hits": 1,
+      "lastBarrier": 1,
+      "barrierHitAt": 2.9833333333333276,
+      "barrierEntrySpeed": 43
+    },
+    {
+      "team": "red",
+      "hits": 1,
+      "lastBarrier": 2,
+      "barrierHitAt": 4.649999999999989,
+      "barrierEntrySpeed": 35.41666666666665
+    },
+    {
+      "team": "yellow",
+      "hits": 1,
+      "lastBarrier": 1,
+      "barrierHitAt": 3.2333333333333267,
+      "barrierEntrySpeed": 43
+    },
+    {
+      "team": "green",
+      "hits": 1,
+      "lastBarrier": 2,
+      "barrierHitAt": 4.899999999999988,
+      "barrierEntrySpeed": 35.41666666666665
+    }
+  ],
+  "reconnected": {
+    "team": "green",
+    "hits": 3,
+    "lastBarrier": 7,
+    "barrierHitAt": 17.483333333333622,
+    "barrierEntrySpeed": 43
+  },
+  "elapsedWallMs": 29506
+}
