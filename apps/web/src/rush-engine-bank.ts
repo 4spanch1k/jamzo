@@ -1,3 +1,4 @@
+import { audioTarget } from "./rush-audio-target";
 import type { MotorTeam } from "./rush-sound-design";
 
 type Band = { anchor: number; url: string };
@@ -57,6 +58,9 @@ export function createEngineVoice(ctx: BaseAudioContext, destination: AudioNode,
 	intakeFilter.Q.value = 0.62;
 	intakeFilter.connect(bus);
 
+	const setCutoff = audioTarget(intakeFilter.frequency, .038);
+	const setLevel = audioTarget(bus.gain, .032);
+
 	const layers = bank.loops[team].map(({ anchor, buffer }, index) => {
 		const source = ctx.createBufferSource(), gain = ctx.createGain();
 		source.buffer = buffer;
@@ -64,7 +68,7 @@ export function createEngineVoice(ctx: BaseAudioContext, destination: AudioNode,
 		gain.gain.value = 0;
 		source.connect(gain).connect(intakeFilter);
 		source.start(ctx.currentTime, (index * 0.071) % buffer.duration);
-		return { anchor, source, gain };
+		return { anchor, source, gain, setGain: audioTarget(gain.gain, .027) };
 	});
 	const oneShots = new Map<AudioBufferSourceNode, GainNode>();
 	let previous: EngineFrame | undefined;
@@ -83,7 +87,7 @@ export function createEngineVoice(ctx: BaseAudioContext, destination: AudioNode,
 
 	function quiet() {
 		if (disposed) return;
-		bus.gain.setTargetAtTime(0, ctx.currentTime, 0.016);
+		setLevel(0, ctx.currentTime, .016);
 		previous = undefined;
 		valveArmed = false;
 		for (const hit of oneShots.keys()) hit.stop();
@@ -109,18 +113,18 @@ export function createEngineVoice(ctx: BaseAudioContext, destination: AudioNode,
 			}
 			if (boost > .35) valveArmed = true;
 			const cutoff = 1450 + 1750*rpm + 3200*load + 1000*boost;
-			intakeFilter.frequency.setTargetAtTime(cutoff, at, .038);
+			setCutoff(cutoff, at);
 			// Idle should sit behind a moving car, even if both occupy the same stereo position.
 			const busLevel = .27 + .16*Math.sqrt(rpm) + .18*load + .06*boost;
-			bus.gain.setTargetAtTime(busLevel, at, previous ? .032 : .018);
+			setLevel(busLevel, at, previous ? .032 : .018);
 			const shiftCut = .23 * Math.max(0, 1 - (at-shiftAt)/.105);
 			for (let i = 0; i < layers.length; i++) {
-				const { source, gain, anchor } = layers[i];
+				const { anchor, setGain, source } = layers[i];
 				const neighbor = rpm < anchor ? layers[i - 1] : layers[i + 1];
 				// Only two neighboring field recordings are audible. Equal-power blending
 				// and modest rate changes retain the recorded timbre through the rev range.
 				const weight = neighbor ? unit(1 - Math.abs(rpm-anchor)/Math.abs(neighbor.anchor-anchor)) : 1;
-				gain.gain.setTargetAtTime(Math.sin(weight*Math.PI/2) * (1-shiftCut), at, .027);
+				setGain(Math.sin(weight*Math.PI/2) * (1-shiftCut), at);
 				source.playbackRate.setTargetAtTime(pitch * 2 ** ((rpm-anchor)*.82), at, .034);
 			}
 			previous = frame;
