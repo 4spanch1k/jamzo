@@ -208,3 +208,12 @@ Final contact implementation `ef6a8b19b1ac84ea388ed38f73f2effbabc7adc6`; control
 ### V6 final acceptance — 23 Dec
 
 Verified runtime and ZIP `0dbbc004ce7d7e5b149923c6cb1d26415409ea8b`. Six specialists' remote evidence branches merged; final independent QA `3869b813db7bf124f81cd627a509fea553924686` is reproducible. 251 tests/59 files, 1280 actual contact cases and separate 1000-case solver energy audit, two QR room E2E passes, 4 clients/3 laps/103.333 s/reconnect, 24/24 latency-injected touch commands, full browser solo recording and four controlled contact clips delivered. Render benchmark SwiftShader 720p median 1.18→1.18 FPS, 1080p 0.69→0.65; not Mac hardware FPS. Package SHA-256 `5d8baee4e6ed11790f5d21b15e9ef66295a1e03fc7eb994eb92e5eb19796ca8a`; fresh extraction and server launch checked. [Integrated report](art/reports/almaty-v6/README.md). Main/develop unchanged; full broad E2E and physical Mac/phone validation remain separate limitations. Owner received ZIP, true wall-clock race and labelled diagnostic clips.
+
+## Almaty Rush V7 — Professional audio & fair racing (2026-12-24)
+
+- Baseline `feature/almaty-v6` = `1b1f2acaff2dbbebbb7f269f54d62dba06848689`. V6 runtime and all evidence preserved; V7 integration branch created from this exact tip.
+- Protected branches at start: `main` `b7fcac0c9b7c8e3b39ddc7b9b94ae925d6b5e6c9`, `develop` `8223ba574e3bc2dd247d85a3345225ee957c0486`. No deployment. Other games and handling/camera/track unchanged.
+- Baseline `pnpm check` passed 251 tests across 59 files, production builds and typecheck; pre-existing 5 warnings/13 infos.
+- Specialist branches: `feature/almaty-v7-engine`, `feature/almaty-v7-profiles`, `feature/almaty-v7-sfx`, `feature/almaty-v7-fair`, `feature/almaty-v7-bots`, `feature/almaty-v7-mixer`. Six Astra 6.2 Ultra agents active. Integrate only validated changes.
+- Initial audit: same speed penalty already applied server-side, but historical solo render selected barrier response only for blue; gate crossing was center-only at end-of-tick lateral coordinate and barrier VFX lacked per-car authority. Fairness work addresses actual contact and synchronized presentation. Bots review perceived pending lane commands and visibility range. Audio replacement will use verified commercial-use nonmusical recordings.
+- Pending: all specialist commits, merge, licenses, 1000+ barrier cases, browser/audio/network acceptance, paired benchmark, actual recorded media and portable production archive.
