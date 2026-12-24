@@ -145,19 +145,24 @@ describe("Almaty opponent controller", () => {
 		other.lane = 0; // Same physical motion; a private tap is not yet visible.
 		expect(press(car, brain("aggressive"), [car, other], road)).toEqual(before);
 	});
-	it("does not see a barrier through a lead car but remembers one already seen", () => {
+	it("remembers a previously seen station after both cars move and a lead car hides it again", () => {
 		const car = carAt(100),
-			lead = carAt(120, 0),
+			lead = carAt(120),
 			mind = brain("balanced");
-		const blocked = { ...road, gates: [{ lane: 0, distance: 132 }] };
+		const station = 132.24999999999997;
+		const blocked = { ...road, gates: [{ lane: 0, distance: station }] };
 		press(car, mind, [car, lead], blocked);
 		expect(mind.seenGate?.[1]).toBe(-1);
 		car.seconds++;
+		car.distance = 103.23;
 		press(car, mind, [car], blocked);
-		expect(mind.seenGate?.[1]).toBe(132);
+		expect(mind.seenGate?.[1]).toBe(station);
 		car.seconds++;
-		press(car, mind, [car, lead], blocked);
-		expect(mind.seenGate?.[1]).toBe(132);
+		car.distance = 107.123456789;
+		lead.distance = car.distance + 21;
+		// Same visible scene, different legitimate memory. The lead car alone isn't a reason to swerve.
+		expect(press(car, brain("balanced"), [car, lead], blocked)?.steer).toBe(0);
+		expect(press(car, mind, [car, lead], blocked)?.steer).toBe(-1);
 	});
 	it("a human can pass a real bot because of a barrier, not a catch-up multiplier", () => {
 		// Same cars, velocities and input timing. Only the target barrier changes lane.
