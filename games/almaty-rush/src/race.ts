@@ -1,4 +1,5 @@
 import { opponentInput, type Brain } from "./opponent";
+import { barrierSweep } from "./barrier";
 import { advanceDrift, newDrift, type Drift } from "./drift";
 import { contactStep, type ContactState } from "./contact";
 import { routeLength } from "./route";
@@ -92,10 +93,13 @@ export interface Race extends Driver {
 	turbo: number;
 	impact: number;
 	lastBarrier: number;
+	barrierEntrySpeed: number;
+	barrierHitAt: number;
 	impactSide: -1 | 1;
 	recovery: number;
 	exitSpeed: number;
 	collected: number[];
+	lastPad: number;
 	pickupFlash: number;
 	lapTimes: number[];
 	rivals: Rival[];
@@ -115,10 +119,13 @@ export function newRacer(driftEnabled = true): Race {
 		turbo: 0,
 		impact: 0,
 		lastBarrier: -1,
+		barrierEntrySpeed: 0,
+		barrierHitAt: -1,
 		impactSide: 1,
 		recovery: 0,
 		exitSpeed: 0,
 		collected: [],
+		lastPad: -1,
 		pickupFlash: 0,
 		lapTimes: [],
 		rivals: [],
@@ -231,18 +238,20 @@ function targetSpeed(race: Race) {
 	return cruise + (race.exitSpeed - cruise) * remaining;
 }
 
-function hitBarrier(race: Race, gate: TrackPoint, index: number) {
+function hitBarrier(race: Race, gate: TrackPoint, index: number, contactX: number) {
 	// A per-car absolute crossing ID also survives replays and snapshots.
 	// An adjacent lane or a following crew never inherits this crew's cooldown.
-	if (race.lastBarrier === index) return;
+	if (race.lastBarrier >= index) return;
 	race.lastBarrier = index;
 	race.hits++;
+	race.barrierEntrySpeed = race.velocity;
+	race.barrierHitAt = race.seconds;
 	race.turbo = 0;
 	race.impact = impactSeconds;
 	race.recovery = recoverySeconds;
 	race.velocity *= 0.65;
 	race.exitSpeed = race.velocity;
-	const offset = race.x - gate.lane;
+	const offset = contactX - gate.lane;
 	if (gate.lane !== 0) race.impactSide = gate.lane < 0 ? 1 : -1;
 	else if (Math.abs(offset) > 0.03) race.impactSide = offset < 0 ? -1 : 1;
 	else race.impactSide = index % 2 === 0 ? 1 : -1;
@@ -257,7 +266,7 @@ function hitBarrier(race: Race, gate: TrackPoint, index: number) {
 	);
 }
 
-function advanceRace(race: Race, movement: number, resolvedSpeed: number) {
+function advanceRace(race: Race, movement: number, resolvedSpeed: number, fromX: number, fromYaw: number) {
 	const previous = race.distance;
 	const entrySpeed = race.velocity;
 	const next = previous + movement;
@@ -284,8 +293,11 @@ function advanceRace(race: Race, movement: number, resolvedSpeed: number) {
 		);
 		race.lapTimes.push(completedAt - precedingSplits);
 	}
-	if (pads.some((p) => crossed(p, previous, race.distance, race.x)))
+	const pad = pads.findIndex(p => crossed(p, previous, race.distance, race.x));
+	if (pad >= 0 && pad !== race.lastPad) {
+		race.lastPad = pad;
 		race.turbo = Math.max(race.turbo, 1.4);
+	}
 	for (const [index, item] of pickups.entries()) {
 		if (!crossed(item, previous, race.distance, race.x)) continue;
 		race.collected.push(index);
@@ -293,10 +305,15 @@ function advanceRace(race: Race, movement: number, resolvedSpeed: number) {
 		if (race.charges < chargeLimit) race.charges++;
 		else race.turbo = Math.max(0.55, race.turbo);
 	}
-	const index = gates.findIndex((gate) =>
-		crossed(gate, previous, race.distance, race.x),
-	);
-	if (index >= 0) hitBarrier(race, gates[index], index);
+	for (let i = race.lastBarrier + 1; i < gates.length; i++) {
+		const gate = gates[i];
+		if (gate.distance > race.distance + 3) break;
+		const t = barrierSweep(gate, previous, race.distance, fromX, race.x, fromYaw, race.bodyYaw);
+		if (t !== null) {
+			hitBarrier(race, gate, i, fromX + (race.x - fromX) * t);
+			break;
+		}
+	}
 	race.longAccel = (race.velocity - entrySpeed) / dt;
 	advanceDrift(race, elapsed);
 	return elapsed;
@@ -322,6 +339,8 @@ export function tick(race: Race) {
 export function tickFleet(races: readonly Race[]) {
 	const running = races.filter((race) => status(race) === "racing");
 	if (!running.length) return;
+	const fromX = running.map(car => car.x);
+	const fromYaw = running.map(car => car.bodyYaw);
 	const movement = drive(
 		running,
 		running.map(targetSpeed),
@@ -329,6 +348,6 @@ export function tickFleet(races: readonly Race[]) {
 		running.map((car) => races.indexOf(car)),
 	);
 	running.forEach((race, i) => {
-		advanceRace(race, movement[i].movement, movement[i].speed);
+		advanceRace(race, movement[i].movement, movement[i].speed, fromX[i], fromYaw[i]);
 	});
 }
