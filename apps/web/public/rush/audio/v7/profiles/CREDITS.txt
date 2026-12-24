@@ -1,0 +1,17 @@
+Almaty Rush – V7 vehicle recordings
+
+red-low.wav, red-mid.wav, red-high.wav:
+“ferrari340america2.mp3” by enginemusic. Personal field recording of a 4-litre V12.
+https://freesound.org/people/enginemusic/sounds/43483/
+
+yellow-low.wav, yellow-mid.wav, yellow-high.wav:
+“Hot-Rod-V-8-BigSpchg-RoughIdle-RevUps-IdleDR025-30sec.wav” by Ears68.
+Field recording of a supercharged V8 at Summernats 25, Canberra.
+https://freesound.org/people/Ears68/sounds/144454/
+
+Both originals and these extracts are offered under Creative Commons Attribution
+3.0 Unported: https://creativecommons.org/licenses/by/3.0/
+Changes by JAMZO: mono mixdown, resampling, removal of subsonic rumble,
+short loop selection, phase-matched wrap crossfades and level matching.
+No endorsement by the recordists, manufacturers or event is implied.
+licenses.json identifies each exact source, author, derivative and SHA-256.
