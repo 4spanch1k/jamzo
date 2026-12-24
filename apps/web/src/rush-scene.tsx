@@ -5,6 +5,7 @@ import { addEnergyOptics } from "./rush-energy-optics";
 import { installCityHorizon } from "./rush-city-horizon";
 import { gateWidth, gateDepth } from "../../../games/almaty-rush/src/barrier";
 import { createContactVfx, type ContactState } from "./rush-contact-vfx";
+import { createStaticCuller } from "./rush-static-culler";
 import { facadeProbe } from "./rush-facade-probe";
 import { rushDiagnosticEnabled } from "./rush-diagnostics";
 import { installDistrictLight } from "./rush-district-light";
@@ -230,22 +231,9 @@ function instances(
 	return mesh;
 }
 
-function spatialInstances(
-	scene: T.Scene, geometry: T.BufferGeometry, material: T.Material,
-	transforms: T.Matrix4[], visible = true,
-) {
-	const cells = new Map<string,T.Matrix4[]>();
-	for (const transform of transforms) {
-		const e=transform.elements;
-		const key=Math.floor(e[12]/80)+":"+Math.floor(e[14]/80);
-		let batch=cells.get(key);
-		if(!batch) { batch=[];cells.set(key,batch); }
-		batch.push(transform);
-	}
-	for(const batch of cells.values()) instances(scene,geometry,material,batch,visible).computeBoundingSphere();
-}
-
 function buildScenery(scene: T.Scene, redraw: () => void) {
+	const culler = createStaticCuller();
+	const staticBatch = (...args: Parameters<typeof instances>) => culler.add(instances(...args));
 	addRushWayfinding(scene, place);
 	// Reserve image-based specular lighting for glossy car paint. Rough concrete,
 	// medians and rooftops need only the same sunset key and cool hemisphere.
@@ -322,11 +310,11 @@ function buildScenery(scene: T.Scene, redraw: () => void) {
 		}
 		if (m % 14 === 0) pillars.push(matrix(m, 0, -6.5, 2.5, 12, 3));
 	}
-	spatialInstances(scene, box, concrete, bars);
-	instances(scene, box, white, marks);
+	staticBatch(scene, box, concrete, bars);
+	staticBatch(scene, box, white, marks);
 	addRoadStructure(scene);
-	instances(scene, box, matte(0x5c586e), pillars);
-	instances(scene, box, lantern, reflectors);
+	staticBatch(scene, box, matte(0x5c586e), pillars);
+	staticBatch(scene, box, lantern, reflectors);
 
 	// Detailed baked interior, dark mullions and sunset reflections belong to the
 	// physical facade geometry, not a screen-space picture of the city.
@@ -448,16 +436,17 @@ function buildScenery(scene: T.Scene, redraw: () => void) {
 	}
 	// Keep seeded placements identical across diagnostic variants.
 	const buildings = rushDiagnosticEnabled("buildings");
-	instances(scene, box, new T.MeshBasicMaterial({ map: glazing, color: 0xeae4ed }), towers, buildings);
+	staticBatch(scene, box, new T.MeshBasicMaterial({ map: glazing, color: 0xeae4ed }), towers, buildings);
 	const apartmentBatch = instances(scene, box, facadeProbe(new T.MeshLambertMaterial({ map: residences })), offices, buildings);
 	const tint = new T.Color();
 	for (let i = 0; i < offices.length; i++) {
 		tint.setHex([0xe2c0b8, 0xbdb6cf, 0xe2cdd1, 0xd3bac7][i % 4]);
 		apartmentBatch.setColorAt(i, tint);
 	}
-	instances(scene, box, facadeProbe(matte(0x5f5068)), roofs, buildings);
-	instances(scene, box, facadeProbe(matte(0x55465b)), plinths, buildings);
-	instances(scene, box, facadeProbe(matte(0x796779)), balconies, buildings);
+	culler.add(apartmentBatch);
+	staticBatch(scene, box, facadeProbe(matte(0x5f5068)), roofs, buildings);
+	staticBatch(scene, box, facadeProbe(matte(0x55465b)), plinths, buildings);
+	staticBatch(scene, box, facadeProbe(matte(0x796779)), balconies, buildings);
 	const landUse = loader.load("/rush-art/district-courts.webp", redraw);
 	landUse.colorSpace = T.SRGBColorSpace;
 	landUse.anisotropy = 4;
@@ -466,12 +455,15 @@ function buildScenery(scene: T.Scene, redraw: () => void) {
 	const ground = part(
 		scene,
 		new T.PlaneGeometry(680, 640),
-		new T.MeshLambertMaterial({ map: landUse, color: 0xb6adbb }),
+		facadeProbe(new T.MeshLambertMaterial({ map: landUse, color: 0xb6adbb })),
 		15,
 		-12.05,
 		-28,
 	);
 	ground.rotation.x = -Math.PI / 2;
+	// The district floor sits behind almost every opaque object. Let their depth
+	// discard the occluded terrain before sampling its map; keep it before the sky.
+	ground.renderOrder = 9900;
 	// Preserve the existing tree layout independently of the retired procedural window painter.
 	seed = 2_102_977_391;
 	for (let m = 0; m < lapLength; m += 3.5)
@@ -527,7 +519,7 @@ function buildScenery(scene: T.Scene, redraw: () => void) {
 		foliage.setAttribute("position", new T.Float32BufferAttribute(vertices, 3));
 		foliage.setAttribute("uv", new T.Float32BufferAttribute(uv, 2));
 		foliage.setIndex(index);
-		spatialInstances(scene, foliage, leaves, treeGroups[i], rushDiagnosticEnabled("vegetation"));
+		staticBatch(scene, foliage, leaves, treeGroups[i], rushDiagnosticEnabled("vegetation"));
 	}
 
 	const poles: T.Matrix4[] = [],
@@ -601,9 +593,9 @@ function buildScenery(scene: T.Scene, redraw: () => void) {
 		return geometry;
 	};
 	const supports = matte(0x635466);
-	instances(scene, clearance(box.clone(), supports, poleAnchors), supports, poles);
-	instances(scene, clearance(housing, shell, headAnchors), shell, heads);
-	instances(scene, clearance(box.clone(), diffuser, lensAnchors), diffuser, lenses);
+	staticBatch(scene, clearance(box.clone(), supports, poleAnchors), supports, poles);
+	staticBatch(scene, clearance(housing, shell, headAnchors), shell, heads);
+	staticBatch(scene, clearance(box.clone(), diffuser, lensAnchors), diffuser, lenses);
 	// Light projected onto the road without a per-lamp shadow or point-light pass.
 	const lightPatch = new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
 	const lightMap = canvasMap(48, 48, (ctx) => {
@@ -771,7 +763,7 @@ function buildScenery(scene: T.Scene, redraw: () => void) {
 		scene.add(holder);
 		return { holder, ornament, distance: p.distance };
 	});
-	return { items, boostPads, sampleTyres, flexGates, energy: addEnergyOptics(scene, place, districtRoad instanceof T.MeshStandardMaterial ? districtRoad.normalMap : null) };
+	return { items, boostPads, sampleTyres, flexGates, culler, energy: addEnergyOptics(scene, place, districtRoad instanceof T.MeshStandardMaterial ? districtRoad.normalMap : null) };
 }
 
 export function Circuit({
@@ -871,7 +863,7 @@ export function Circuit({
 				needsDraw = true;
 			}
 		});
-		const { items, boostPads, sampleTyres, flexGates, energy } = buildScenery(scene, () => {
+		const { items, boostPads, sampleTyres, flexGates, culler, energy } = buildScenery(scene, () => {
 			if (!disposed) needsDraw = true;
 		});
 		const cars = [0x167eff, 0xd62a45, 0xf3b839, 0x12a973].map(sportsCar);
@@ -1106,6 +1098,7 @@ export function Circuit({
 				cityWalkers.update(camera, r.seconds);
 				updateRouteDistricts(camera);
 				heroCity.update(camera, gl.domElement.height, gl.shadowMap.enabled && gl.shadowMap.needsUpdate);
+				culler.update(camera);
 				gl.render(scene, camera);
 				for (let i = 0; i < cars.length; i++) {
 					const mark = markers[i],
