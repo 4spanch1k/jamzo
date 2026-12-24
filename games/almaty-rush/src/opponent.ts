@@ -66,7 +66,7 @@ function sample(brain: Brain) {
 	brain.seed = (Math.imul(brain.seed, 1664525) + 1013904223) >>> 0;
 	return brain.seed / 0x100000000;
 }
-function nearest(
+function nearestStation(
 	points: readonly Point[],
 	lane: number,
 	d: number,
@@ -75,7 +75,7 @@ function nearest(
 	for (const p of points) {
 		const ahead = p.distance - d;
 		if (ahead > horizon) break;
-		if (ahead > 0 && p.lane === lane) return ahead;
+		if (ahead > 0 && p.lane === lane) return p.distance;
 	}
 	return Infinity;
 }
@@ -112,9 +112,12 @@ export function opponentInput(
 		if (Math.abs(lane - car.lane) > 1) continue; // One real button press per decision.
 		const changing = lane !== car.lane;
 		let cost = Math.abs(car.x - lane) * 3 + (changing ? 2.5 : 0);
-		const gate = nearest(course.gates, lane, car.distance, sight);
-		const pad = nearest(course.pads, lane, car.distance, sight);
-		const cube = nearest(course.pickups, lane, car.distance, sight);
+		const station = nearestStation(course.gates, lane, car.distance, sight);
+		const gate = station - car.distance;
+		const pad =
+			nearestStation(course.pads, lane, car.distance, sight) - car.distance;
+		const cube =
+			nearestStation(course.pickups, lane, car.distance, sight) - car.distance;
 		const near = (d: number) => Math.max(0, 1 - d / sight);
 		// Don't turn at the last moment for an already unreachable item.
 		const reach = Math.abs(car.x - lane) * car.velocity * 0.31;
@@ -174,7 +177,6 @@ export function opponentInput(
 				cost -= brain.profile === "defensive" ? 4.5 : 1;
 			}
 		}
-		const station = car.distance + gate;
 		if (Number.isFinite(gate) && (!occluded || seen[lane + 1] === station)) {
 			seen[lane + 1] = station;
 			cost += 6 + 49 * near(gate);
@@ -190,7 +192,7 @@ export function opponentInput(
 	const committed = !direction && Math.abs(car.x - best) < 0.35;
 	const lastStraight = course.finish - car.distance < 84;
 	const refillSoon = Number.isFinite(
-		nearest(course.pickups, best, car.distance, sight),
+		nearestStation(course.pickups, best, car.distance, sight),
 	);
 	const canSpend =
 		car.charges > t.reserve || usefulPass || lastStraight || refillSoon;
