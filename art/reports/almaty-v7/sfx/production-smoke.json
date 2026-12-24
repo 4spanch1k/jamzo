@@ -1,0 +1,225 @@
+{
+  "url": "/rush",
+  "transport": "Real production race, real-time browser audio calls (not a frame-rate benchmark).",
+  "chromium": "158.0.8127.0",
+  "decodedAssetsRequested": 25,
+  "realStarts": 67,
+  "assetNames": [
+    "tick.mp3",
+    "go.mp3",
+    "air.mp3",
+    "tyres.mp3",
+    "nitro-bed.mp3",
+    "nitro.mp3",
+    "nitro-tail.mp3",
+    "pad.mp3",
+    "checkpoint.mp3",
+    "pickup.mp3",
+    "plastic-a.mp3",
+    "rattle.mp3"
+  ],
+  "events": [
+    {
+      "sample": "tick.mp3",
+      "t": 0.212,
+      "loop": false
+    },
+    {
+      "sample": "tick.mp3",
+      "t": 1.222,
+      "loop": false
+    },
+    {
+      "sample": "tick.mp3",
+      "t": 2.241,
+      "loop": false
+    },
+    {
+      "sample": "go.mp3",
+      "t": 3.201,
+      "loop": false
+    },
+    {
+      "sample": "air.mp3",
+      "t": 3.201,
+      "loop": true
+    },
+    {
+      "sample": "tyres.mp3",
+      "t": 5.05,
+      "loop": true
+    },
+    {
+      "sample": "nitro-bed.mp3",
+      "t": 5.05,
+      "loop": true
+    },
+    {
+      "sample": "nitro-bed.mp3",
+      "t": 5.05,
+      "loop": true
+    },
+    {
+      "sample": "tyres.mp3",
+      "t": 9.271,
+      "loop": true
+    },
+    {
+      "sample": "nitro-bed.mp3",
+      "t": 10.133,
+      "loop": true
+    },
+    {
+      "sample": "nitro.mp3",
+      "t": 10.15,
+      "loop": false
+    },
+    {
+      "sample": "nitro-bed.mp3",
+      "t": 10.15,
+      "loop": true
+    },
+    {
+      "sample": "nitro-tail.mp3",
+      "t": 10.15,
+      "loop": false
+    },
+    {
+      "sample": "tyres.mp3",
+      "t": 10.15,
+      "loop": true
+    },
+    {
+      "sample": "nitro-tail.mp3",
+      "t": 10.321,
+      "loop": false
+    },
+    {
+      "sample": "nitro-tail.mp3",
+      "t": 10.742,
+      "loop": false
+    },
+    {
+      "sample": "pad.mp3",
+      "t": 10.742,
+      "loop": false
+    },
+    {
+      "sample": "nitro-bed.mp3",
+      "t": 10.742,
+      "loop": true
+    },
+    {
+      "sample": "nitro.mp3",
+      "t": 11.122,
+      "loop": false
+    },
+    {
+      "sample": "nitro-bed.mp3",
+      "t": 11.122,
+      "loop": true
+    },
+    {
+      "sample": "nitro-tail.mp3",
+      "t": 11.81,
+      "loop": false
+    },
+    {
+      "sample": "nitro-bed.mp3",
+      "t": 12.759,
+      "loop": true
+    },
+    {
+      "sample": "tyres.mp3",
+      "t": 12.762,
+      "loop": true
+    },
+    {
+      "sample": "nitro-bed.mp3",
+      "t": 12.762,
+      "loop": true
+    },
+    {
+      "sample": "nitro.mp3",
+      "t": 13.18,
+      "loop": false
+    },
+    {
+      "sample": "nitro-bed.mp3",
+      "t": 13.18,
+      "loop": true
+    },
+    {
+      "sample": "pad.mp3",
+      "t": 13.18,
+      "loop": false
+    },
+    {
+      "sample": "nitro-tail.mp3",
+      "t": 13.81,
+      "loop": false
+    },
+    {
+      "sample": "nitro-bed.mp3",
+      "t": 16.19,
+      "loop": true
+    },
+    {
+      "sample": "nitro-bed.mp3",
+      "t": 16.19,
+      "loop": true
+    },
+    {
+      "sample": "nitro-tail.mp3",
+      "t": 19.232,
+      "loop": false
+    },
+    {
+      "sample": "nitro-tail.mp3",
+      "t": 20.042,
+      "loop": false
+    },
+    {
+      "sample": "tyres.mp3",
+      "t": 20.042,
+      "loop": true
+    },
+    {
+      "sample": "tyres.mp3",
+      "t": 20.373,
+      "loop": true
+    },
+    {
+      "sample": "checkpoint.mp3",
+      "t": 20.663,
+      "loop": false
+    },
+    {
+      "sample": "pad.mp3",
+      "t": 20.663,
+      "loop": false
+    },
+    {
+      "sample": "nitro-bed.mp3",
+      "t": 20.663,
+      "loop": true
+    },
+    {
+      "sample": "tyres.mp3",
+      "t": 21.011,
+      "loop": true
+    },
+    {
+      "sample": "tyres.mp3",
+      "t": 22.7,
+      "loop": true
+    },
+    {
+      "sample": "nitro-bed.mp3",
+      "t": 22.7,
+      "loop": true
+    }
+  ],
+  "muted": true,
+  "pageErrors": []
+}
