@@ -45,22 +45,22 @@
     "file": "plastic-a.mp3",
     "source": "plastic-tube.wav",
     "source_sha256": "6840932e0c009d87bc9a1596f20d81b7474a3d89983d64e280ff9f91bcdd7a1e",
-    "exported_sha256": "2a2b716b6ab159fceb4890be364601ccd858709971b0fcbd65ff62d94ca1cbf2",
-    "bytes": 4224
+    "exported_sha256": "11b56b0267297b336bdcadad11ef4061f3e2d7702bd4dc2c45657ad289ba2786",
+    "bytes": 3701
   },
   {
     "file": "plastic-b.mp3",
     "source": "plastic-tube.wav",
     "source_sha256": "6840932e0c009d87bc9a1596f20d81b7474a3d89983d64e280ff9f91bcdd7a1e",
-    "exported_sha256": "5bb908a519021763cee8de4eab6d4961a1176f8c7d417417a1f0b6bc26844e15",
-    "bytes": 3179
+    "exported_sha256": "14b99e9461cd8e068a31b00fefe6bb87aa45627dfd975134d78b61b9e61faa86",
+    "bytes": 3701
   },
   {
     "file": "rattle.mp3",
     "source": "plastic-tube.wav",
     "source_sha256": "6840932e0c009d87bc9a1596f20d81b7474a3d89983d64e280ff9f91bcdd7a1e",
-    "exported_sha256": "f30e07bbfe6ee7f366a0a913cdf3d7f7d9d4506b8ed898ac1ec83eb98adf42af",
-    "bytes": 8664
+    "exported_sha256": "3199fd6791f4235a08c30034ae10ef7e514a9e10cf5f0770ed252fe033b696d5",
+    "bytes": 2918
   },
   {
     "file": "rail-hit.mp3",

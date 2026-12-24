@@ -217,3 +217,9 @@ Verified runtime and ZIP `0dbbc004ce7d7e5b149923c6cb1d26415409ea8b`. Six special
 - Specialist branches: `feature/almaty-v7-engine`, `feature/almaty-v7-profiles`, `feature/almaty-v7-sfx`, `feature/almaty-v7-fair`, `feature/almaty-v7-bots`, `feature/almaty-v7-mixer`. Six Astra 6.2 Ultra agents active. Integrate only validated changes.
 - Initial audit: same speed penalty already applied server-side, but historical solo render selected barrier response only for blue; gate crossing was center-only at end-of-tick lateral coordinate and barrier VFX lacked per-car authority. Fairness work addresses actual contact and synchronized presentation. Bots review perceived pending lane commands and visibility range. Audio replacement will use verified commercial-use nonmusical recordings.
 - Pending: all specialist commits, merge, licenses, 1000+ barrier cases, browser/audio/network acceptance, paired benchmark, actual recorded media and portable production archive.
+
+V7 integrated specialist code, 2026-12-24:
+- Opponents: `77b1a1d3f4a24a6f52e24e4d45b3324700e44945`; fair barrier runtime/test/evidence `3007f023676b01b9c02531853afd63e243fea01c`; tuned spatial/profile recordings `82d80d33b959c5d444acbd328bfb7369d5a43600`.
+- Recorded engine bank `6086cdef404907786ed0207b5abedcf9232d870a`; mixer and projector-time alignment `4144ecbf4cdee930371e3f659074df3d4bf9145f`; final SFX runtime `deffaeb3b04affab0bbaa3b21822d8792e704434`.
+- Per-file `AUDIO_ASSETS.md` and original source manifests verified against all 43 runtime file hashes. No remote audio runtime, no paid dependencies. Retain CC BY/SA attribution and same licenses for adapted individual audio clips.
+- Preliminary integrated Chromium tests: full `pnpm check` 267 tests and production builds; five browser cases pass (audio, all-team barriers, QR four touch clients/reconnect/full race, two solo). Final exact runtime QA and portable archive pending; do not conflate previous capture with hardware FPS.
