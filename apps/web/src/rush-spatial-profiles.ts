@@ -25,7 +25,7 @@ export const vehicleVoicing = {
 	blue:   { name: "Turbo coupe",      bankId: "base",   pitchScale: 1.00, presence: 0.97 },
 	red:    { name: "High-rev exotic",  bankId: "red",    pitchScale: 1.08, presence: 1.10 },
 	yellow: { name: "Deep V8",          bankId: "yellow", pitchScale: 0.92, presence: 0.82 },
-	green:  { name: "Japanese turbo",   bankId: "base",   pitchScale: 1.08, presence: 1.20 },
+	green:  { name: "Japanese turbo",   bankId: "green",  pitchScale: 1.08, presence: 1.20 },
 } as const;
 
 const limit = (x: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, x));
@@ -58,7 +58,10 @@ export function spatialMix(ear: AcousticCar, car: AcousticCar, mode: ListeningMo
 	const dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z;
 	const separation = Math.hypot(dx, dy, dz);
 	const right = (-at.z * dx + at.x * dz) / Math.max(.001, Math.hypot(at.x, at.z));
-	const pan = limit(1.25 * right / Math.hypot(separation, 4.75), -.82, .82);
+	// Across a near-side grid row hard-panning made the far ear 7x quieter.
+	// Narrow event listening further for venues whose seats favour one speaker.
+	const width = mode === "solo" ? .73 : .64;
+	const pan = limit(1.12 * right / Math.hypot(separation, 5.25), -width, width);
 	const front = (at.x * dx + at.y * dy + at.z * dz) / Math.max(1, separation);
 	const radial = ((bt.x * car.speed - at.x * ear.speed) * dx +
 		(bt.y * car.speed - at.y * ear.speed) * dy +

@@ -48,6 +48,13 @@ def main(source, out):
             t = .5-.5*np.cos(np.linspace(0,np.pi,n))
             clip[-n:] = (1-t)*clip[-n:] + t*clip[:n]
             clip = clip[n:]
+            # Rotating the closed ring does not create a new splice: its initial
+            # frame now sits at a quiet continuous crossing. This protects one-
+            # shot starts, short WebAudio reprimes and loop edit previews too.
+            interior = np.arange(1, min(len(clip)//2, int(.11*rate)))
+            diffs = np.abs(clip[interior]-clip[interior-1])
+            offset = interior[np.argmin(np.abs(clip[interior]) + 2*diffs)]
+            clip = np.roll(clip, -offset)
             clip *= min(.145/max(np.sqrt(np.mean(clip**2)),1e-8), .83/max(np.max(np.abs(clip)),1e-8))
             path=out / f"{team}-{band}.wav"
             wavfile.write(path, rate, np.rint(clip*32767).astype("<i2"))
@@ -55,7 +62,7 @@ def main(source, out):
                 sample_rate=rate, channels=1, source_title=title, author=author, source_page=page,
                 source_preview=preview, source_sha256=digest, source_interval_s=[start,end],
                 license="CC-BY-3.0", license_url="https://creativecommons.org/licenses/by/3.0/",
-                changes="Downmix, resample, high-pass at 25 Hz, trim, correlated wrap crossfade and gain-match.",
+                changes="Downmix, resample, high-pass at 25 Hz, trim, correlated wrap crossfade, near-zero rotation and gain-match.",
                 sha256=sha(path.read_bytes())))
     (out/"licenses.json").write_text(json.dumps(rows, indent=2)+"\n")
 if __name__ == "__main__":
