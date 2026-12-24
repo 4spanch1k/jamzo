@@ -25,6 +25,7 @@ export type SoundCar = Sounds & {
 	barrierHitAt?: number;
 	lastPad?: number;
 	focus: boolean;
+ won?: boolean;
 };
 export type SoundFrame = { mode: "solo" | "event"; cars: SoundCar[] };
 export async function loadRaceMix(ctx: BaseAudioContext) {

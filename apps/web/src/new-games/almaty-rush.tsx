@@ -132,7 +132,7 @@ export default function AlmatyRushRoomScene({ room, language }: GameSceneProps) 
               barrierEntrySpeed:"barrierEntrySpeed" in car?Number(car.barrierEntrySpeed):0,
               lastPad:"lastPad" in car?Number(car.lastPad):-1,barrierHitAt:"barrierHitAt" in car?Number(car.barrierHitAt):-1,
               pickupCount:car.collected.length, contact:car.lastContact, lap:car.lap, seconds:snapshot.elapsedMs/1000,
-              countdown, finished:snapshot.complete||car.status==="finished", racing:active&&!snapshot.complete&&!countdown&&car.status==="racing", subject:i, focus:i===focusSlot}];
+              countdown, finished:snapshot.complete||car.status==="finished", racing:active&&!snapshot.complete&&!countdown&&car.status==="racing", subject:i, won:car.place===1&&car.finishTime!==null, focus:i===focusSlot}];
           })}} />
         </div>
       </div>

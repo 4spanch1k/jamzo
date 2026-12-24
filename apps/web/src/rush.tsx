@@ -288,7 +288,7 @@ export function RushPage() {
                             lastBarrier:car.lastBarrier, barrierEntrySpeed:"barrierEntrySpeed" in car?Number(car.barrierEntrySpeed):0,
               lastPad:"lastPad" in car?Number(car.lastPad):-1,barrierHitAt:"barrierHitAt" in car?Number(car.barrierHitAt):-1,
                             pickupCount:car.collected.length, contact:car.lastContact, lap:lap(car),
-                            seconds:frame.seconds, countdown:countdown??0, focus:i===0, subject:i,
+                            seconds:frame.seconds, countdown:countdown??0, focus:i===0, subject:i, won:phase==="finished"&&standings[0]?.id===i,
                             finished:phase==="finished"||car.distance>=finish, racing:phase==="racing"&&car.distance<finish,
                         }))}} />
 						<a className="rush-back" href="/" aria-label={t.back}>
