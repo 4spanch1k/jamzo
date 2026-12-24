@@ -1,0 +1,52 @@
+{
+  "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.8127.0 Safari/537.36",
+  "tapeFrames": 720,
+  "sampleRate": 48000,
+  "sourceStarts": 243,
+  "startsIdentical": true,
+  "peakAbsoluteDifference": 0.000011414289474487305,
+  "deltaRms": 2.432019897843177e-7,
+  "referenceRms": 0.05010868755382146,
+  "runs": [
+    {
+      "name": "baseline",
+      "calls": {
+        "cancelScheduledValues": 40548,
+        "setTargetAtTime": 72536
+      },
+      "meanMs": 0.10105303030171799,
+      "p50Ms": 0.07499999995343387,
+      "p95Ms": 0.19999999995343387
+    },
+    {
+      "name": "candidate",
+      "calls": {
+        "cancelScheduledValues": 3108,
+        "setTargetAtTime": 48956
+      },
+      "meanMs": 0.10165151514917273,
+      "p50Ms": 0.060000000055879354,
+      "p95Ms": 0.18500000005587935
+    },
+    {
+      "name": "candidate",
+      "calls": {
+        "cancelScheduledValues": 3108,
+        "setTargetAtTime": 48956
+      },
+      "meanMs": 0.07218939394259713,
+      "p50Ms": 0.060000000055879354,
+      "p95Ms": 0.14500000001862645
+    },
+    {
+      "name": "baseline",
+      "calls": {
+        "cancelScheduledValues": 40548,
+        "setTargetAtTime": 72536
+      },
+      "meanMs": 0.08420454544706665,
+      "p50Ms": 0.07499999995343387,
+      "p95Ms": 0.1650000000372529
+    }
+  ]
+}

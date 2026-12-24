@@ -1,4 +1,5 @@
 // Playback/presentation only: the simulation never reads from the mixer.
+import { audioTarget } from "./rush-audio-target";
 import { gearbox, tunnelMix } from "./rush-driving-feedback";
 import { createEngineVoice, loadEngineBank } from "./rush-engine-bank";
 import {
@@ -83,11 +84,11 @@ export function createRaceMix(
 					pan = ctx.createStereoPanner();
 				gain.connect(pan);
 				pan.connect(buss[k]);
-				return [k, { gain, pan }];
+				return [k, { gain, pan, setGain: audioTarget(gain.gain, 0.04), setPan: audioTarget(pan.pan, 0.04) }];
 			}),
 		) as Record<
 			(typeof effectNames)[number],
-			{ gain: GainNode; pan: StereoPannerNode }
+			{ gain: GainNode; pan: StereoPannerNode; setGain: ReturnType<typeof audioTarget>; setPan: ReturnType<typeof audioTarget> }
 		>;
 		const sfx = createRushSfx(
 			ctx,
@@ -119,11 +120,8 @@ export function createRaceMix(
 				space.apply(spaceState);
 				const at = ctx.currentTime;
 				for (const k of effectNames) {
-					const { gain, pan } = routed[k];
-					gain.gain.cancelScheduledValues(at);
-					pan.pan.cancelScheduledValues(at);
-					gain.gain.setTargetAtTime(spaceState.gain, at, 0.04);
-					pan.pan.setTargetAtTime(spaceState.pan, at, 0.04);
+					routed[k].setGain(spaceState.gain, at);
+					routed[k].setPan(spaceState.pan, at);
 				}
 				if (car.racing || car.countdown) {
 					const box = gearbox(car.racing ? car.speed : 0, gear);

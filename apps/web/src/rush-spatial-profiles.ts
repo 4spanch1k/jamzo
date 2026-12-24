@@ -1,3 +1,4 @@
+import { audioTarget } from "./rush-audio-target";
 import { Vector3 } from "three";
 import {
 	routeLength,
@@ -192,30 +193,22 @@ export function createVehicleSpace(
 	input.connect(pan).connect(level).connect(dry);
 	level.connect(city).connect(reflections.city);
 	level.connect(tunnel).connect(reflections.tunnel);
-	const slews = [
-		level.gain,
-		pan.pan,
-		input.frequency,
-		city.gain,
-		tunnel.gain,
-	] as const;
+	const setGain = audioTarget(level.gain, 0.032);
+	const setPan = audioTarget(pan.pan, 0.045);
+	const setCutoff = audioTarget(input.frequency, 0.032);
+	const setCity = audioTarget(city.gain, 0.032);
+	const setTunnel = audioTarget(tunnel.gain, 0.032);
 	let disposed = false;
 	return {
 		input,
 		apply(frame: CarSpatialFrame) {
 			if (disposed) return;
 			const t = ctx.currentTime;
-			const values = [
-				frame.gain,
-				frame.pan,
-				Math.min(frame.cutoff, ctx.sampleRate * 0.45),
-				frame.city,
-				frame.tunnel,
-			];
-			for (let i = 0; i < slews.length; i++) {
-				slews[i].cancelScheduledValues(t);
-				slews[i].setTargetAtTime(values[i], t, i === 1 ? 0.045 : 0.032);
-			}
+			setGain(frame.gain, t);
+			setPan(frame.pan, t);
+			setCutoff(Math.min(frame.cutoff, ctx.sampleRate * 0.45), t);
+			setCity(frame.city, t);
+			setTunnel(frame.tunnel, t);
 		},
 		dispose() {
 			disposed = true;
