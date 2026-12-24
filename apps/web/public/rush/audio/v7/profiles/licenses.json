@@ -1,0 +1,134 @@
+[
+  {
+    "file": "red-low.wav",
+    "team": "red",
+    "band": "low",
+    "normalized_anchor": 0.14,
+    "samples": 26480,
+    "sample_rate": 24000,
+    "channels": 1,
+    "source_title": "ferrari340america2.mp3",
+    "author": "enginemusic",
+    "source_page": "https://freesound.org/people/enginemusic/sounds/43483/",
+    "source_preview": "https://cdn.freesound.org/previews/43/43483_462458-hq.mp3",
+    "source_sha256": "99613b1bcd85cae1b84e661adcf7807797ef18604ad096d6a6644e008d36589a",
+    "source_interval_s": [
+      8.28,
+      9.45
+    ],
+    "license": "CC-BY-3.0",
+    "license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "changes": "Downmix, resample, high-pass at 25 Hz, trim, correlated wrap crossfade and gain-match.",
+    "sha256": "2828eace6bd2728fbe3f6ed6c8b78bad28af7695c4c6e304e572623aa032a462"
+  },
+  {
+    "file": "red-mid.wav",
+    "team": "red",
+    "band": "mid",
+    "normalized_anchor": 0.53,
+    "samples": 19316,
+    "sample_rate": 24000,
+    "channels": 1,
+    "source_title": "ferrari340america2.mp3",
+    "author": "enginemusic",
+    "source_page": "https://freesound.org/people/enginemusic/sounds/43483/",
+    "source_preview": "https://cdn.freesound.org/previews/43/43483_462458-hq.mp3",
+    "source_sha256": "99613b1bcd85cae1b84e661adcf7807797ef18604ad096d6a6644e008d36589a",
+    "source_interval_s": [
+      3.17,
+      4.04
+    ],
+    "license": "CC-BY-3.0",
+    "license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "changes": "Downmix, resample, high-pass at 25 Hz, trim, correlated wrap crossfade and gain-match.",
+    "sha256": "044ecd9c509b215c4b18a763db4c49a565133f7dba502d36b66542571625a37b"
+  },
+  {
+    "file": "red-high.wav",
+    "team": "red",
+    "band": "high",
+    "normalized_anchor": 0.88,
+    "samples": 10592,
+    "sample_rate": 24000,
+    "channels": 1,
+    "source_title": "ferrari340america2.mp3",
+    "author": "enginemusic",
+    "source_page": "https://freesound.org/people/enginemusic/sounds/43483/",
+    "source_preview": "https://cdn.freesound.org/previews/43/43483_462458-hq.mp3",
+    "source_sha256": "99613b1bcd85cae1b84e661adcf7807797ef18604ad096d6a6644e008d36589a",
+    "source_interval_s": [
+      1.4,
+      1.91
+    ],
+    "license": "CC-BY-3.0",
+    "license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "changes": "Downmix, resample, high-pass at 25 Hz, trim, correlated wrap crossfade and gain-match.",
+    "sha256": "542422515e51c9d28edfa81d24f8e0c5cf575d95feb247f0f2deabd61f9b87cc"
+  },
+  {
+    "file": "yellow-low.wav",
+    "team": "yellow",
+    "band": "low",
+    "normalized_anchor": 0.14,
+    "samples": 30180,
+    "sample_rate": 24000,
+    "channels": 1,
+    "source_title": "Hot-Rod-V-8-BigSpchg-RoughIdle-RevUps-IdleDR025-30sec.wav",
+    "author": "Ears68",
+    "source_page": "https://freesound.org/people/Ears68/sounds/144454/",
+    "source_preview": "https://cdn.freesound.org/previews/144/144454_2214631-hq.mp3",
+    "source_sha256": "99fa7f74960e3ab18c87d218565794e70e425dfb40a1879ce20fe8d4c77dd136",
+    "source_interval_s": [
+      6.92,
+      8.23
+    ],
+    "license": "CC-BY-3.0",
+    "license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "changes": "Downmix, resample, high-pass at 25 Hz, trim, correlated wrap crossfade and gain-match.",
+    "sha256": "3106e2104be01cd3375b80f451284d181c7ce70689d2d876a561f6d0fd37bb9c"
+  },
+  {
+    "file": "yellow-mid.wav",
+    "team": "yellow",
+    "band": "mid",
+    "normalized_anchor": 0.53,
+    "samples": 25528,
+    "sample_rate": 24000,
+    "channels": 1,
+    "source_title": "Hot-Rod-V-8-BigSpchg-RoughIdle-RevUps-IdleDR025-30sec.wav",
+    "author": "Ears68",
+    "source_page": "https://freesound.org/people/Ears68/sounds/144454/",
+    "source_preview": "https://cdn.freesound.org/previews/144/144454_2214631-hq.mp3",
+    "source_sha256": "99fa7f74960e3ab18c87d218565794e70e425dfb40a1879ce20fe8d4c77dd136",
+    "source_interval_s": [
+      20.71,
+      21.84
+    ],
+    "license": "CC-BY-3.0",
+    "license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "changes": "Downmix, resample, high-pass at 25 Hz, trim, correlated wrap crossfade and gain-match.",
+    "sha256": "e47aeafae36d97636451642575c1e45e07391fdcf5f08a60f3c7802e496c8640"
+  },
+  {
+    "file": "yellow-high.wav",
+    "team": "yellow",
+    "band": "high",
+    "normalized_anchor": 0.88,
+    "samples": 20716,
+    "sample_rate": 24000,
+    "channels": 1,
+    "source_title": "Hot-Rod-V-8-BigSpchg-RoughIdle-RevUps-IdleDR025-30sec.wav",
+    "author": "Ears68",
+    "source_page": "https://freesound.org/people/Ears68/sounds/144454/",
+    "source_preview": "https://cdn.freesound.org/previews/144/144454_2214631-hq.mp3",
+    "source_sha256": "99fa7f74960e3ab18c87d218565794e70e425dfb40a1879ce20fe8d4c77dd136",
+    "source_interval_s": [
+      14.64,
+      15.57
+    ],
+    "license": "CC-BY-3.0",
+    "license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "changes": "Downmix, resample, high-pass at 25 Hz, trim, correlated wrap crossfade and gain-match.",
+    "sha256": "e8565eda3d0b13f31c7f24fc304a538103f6e2592cf8b356324b7e16c9a2966a"
+  }
+]
