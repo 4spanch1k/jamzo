@@ -4,7 +4,7 @@ import { TimingTower, DashTelemetry, RaceNotices, RushPodium } from "../rush-rac
 import { RaceCourse, RushMark } from "../rush-broadcast";
 import { chaseSlot, finishGrid } from "../rush-spectator";
 import { RushMinimap } from "../rush-minimap";
-import { tyreScrub } from "../rush-driving-feedback";
+import { heardPose } from "../rush-room-audio";
 import { RushAudio } from "../rush-audio";
 import { Circuit } from "../rush-scene";
 import { interpolateRace } from "../../../../games/almaty-rush/src/presentation";
@@ -99,7 +99,6 @@ export default function AlmatyRushRoomScene({ room, language }: GameSceneProps) 
   const slots = teamIds.map((team) => snapshot.cars.find((car) => car.team === team));
   const focusSlot = chaseSlot(slots, snapshot.complete);
   const heard = slots[focusSlot];
-  const heardPose = focusSlot === 0 ? visual : visual.rivals[focusSlot - 1];
   const timing=standings.map(car=>({id:teamIds.indexOf(car.team),distance:car.distance,finishTime:car.finishTime,turbo:car.turbo}));
   const contact=heard?.lastContact;
   const countdown=snapshot.countdown;
@@ -126,8 +125,13 @@ export default function AlmatyRushRoomScene({ room, language }: GameSceneProps) 
         <div className="rush-badges">
           <div className="rush-stage"><span>{t.lap}</span><b>{leadingLap}<small>/{snapshot.lapCount}</small></b></div>
           <div className="rush-field"><span>{t.crew}: <b>{standings.reduce((n,car)=>n+car.crew,0)}</b></span></div>
-          <RushAudio {...{contact, pickupCount:heard?.collected.length??0, countdown, finished:snapshot.complete, team:heard?.team??"blue"}} distance={heard?.distance ?? 0} scrub={heardPose ? tyreScrub(heardPose) : 0} subject={focusSlot} language={language} speed={heard?.speed ?? 0} turbo={heard?.turbo ?? 0}
-            hits={heard?.hits ?? 0} seconds={snapshot.elapsedMs / 1000} racing={active && !snapshot.complete} />
+          <RushAudio language={language} frame={{mode:"event",cars:slots.flatMap((car,i)=>{
+            if(!car||!car.crew)return [];
+            const pose=i===0?visual:visual.rivals[i-1];
+            if(!pose)return [];
+            return [{team:car.team, ...heardPose(pose,visual.seconds), lap:car.lap,
+              countdown, finished:snapshot.complete||car.status==="finished", racing:active&&!snapshot.complete&&!countdown&&car.status==="racing", subject:i, won:car.place===1&&car.finishTime!==null, focus:i===focusSlot}];
+          })}} />
         </div>
       </div>
     </div>

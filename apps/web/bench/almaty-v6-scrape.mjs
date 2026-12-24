@@ -1,11 +1,12 @@
 // Isolate contact audio with matched engine/input/noise. Synthetic telemetry is
 // intentional here; native room + controller evidence is collected separately.
+import { execFileSync } from "node:child_process";
 import { chromium } from "@playwright/test";
 import { build } from "esbuild";
 import assert from "node:assert/strict";
 import { writeFile, mkdir } from "node:fs/promises";
 const out=process.env.OUT??"art/reports/almaty-v6/feedback";await mkdir(out,{recursive:true});
-const source=await build({stdin:{contents:'export {createRushMixer} from "./apps/web/src/rush-audio.tsx"',resolveDir:process.cwd()},bundle:true,format:"iife",globalName:"probe",write:false,define:{"process.env.NODE_ENV":'"production"'}});
+const source=await build({stdin:{contents:execFileSync("git",["show","1b1f2ac:apps/web/src/rush-audio.tsx"],{encoding:"utf8"}),loader:"tsx",resolveDir:process.cwd()+"/apps/web/src"},bundle:true,format:"iife",globalName:"probe",write:false,define:{"process.env.NODE_ENV":'"production"'}});
 const br=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM||undefined});
 try{
 	const p=await br.newPage();await p.addScriptTag({content:source.outputFiles[0].text});
