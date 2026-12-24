@@ -2,8 +2,15 @@
 // same one-step steering and charge-consuming boost buttons as a human.
 export type Profile = "aggressive" | "balanced" | "defensive";
 type Point = { lane: number; distance: number };
-type Traffic = { distance: number; x: number; lane: number; velocity: number };
+type Traffic = {
+	distance: number;
+	x: number;
+	sideSpeed: number;
+	velocity: number;
+};
+type Input = { steer: -1 | 0 | 1; boost: boolean };
 type Driver = Traffic & {
+	lane: number;
 	charges: number;
 	turbo: number;
 	impact: number;
@@ -46,6 +53,8 @@ export interface Brain {
 	profile: Profile;
 	seed: number;
 	nextDecision: number;
+	pending?: Input & { at: number };
+	seenGate?: number[];
 }
 const lanes = [-1, 0, 1] as const;
 const bound = (n: number, lo: number, hi: number) =>
@@ -75,17 +84,26 @@ export function opponentInput(
 	brain: Brain,
 	drivers: readonly Traffic[],
 	course: OpponentCourse,
-): { steer: -1 | 0 | 1; boost: boolean } | null {
-	if (car.seconds < brain.nextDecision || car.distance >= course.finish)
-		return null;
+): Input | null {
+	if (car.distance >= course.finish) return null;
+	if (brain.pending) {
+		if (car.seconds < brain.pending.at) return null;
+		const { steer, boost } = brain.pending;
+		brain.pending = undefined;
+		return { steer, boost };
+	}
+	if (car.seconds < brain.nextDecision) return null;
 	const t = traits[brain.profile];
 	const jitter = sample(brain);
 	brain.nextDecision = car.seconds + t.reaction * (0.85 + 0.3 * jitter);
-	if (sample(brain) < t.miss) {
+	const crossingLanes = Math.abs(car.x - car.lane) > 0.18;
+	if (sample(brain) < t.miss * (crossingLanes ? 2 : 1)) {
 		brain.nextDecision += t.reaction * 0.55;
 		return null;
 	}
-	const sight = bound(car.velocity * 1.47, 32, 62);
+	const sight = bound(car.velocity * 1.25, 30, 52);
+	brain.seenGate ??= [-1, -1, -1];
+	const seen = brain.seenGate;
 	let best = car.lane,
 		bestCost = Infinity,
 		boostGap = 0;
@@ -100,17 +118,23 @@ export function opponentInput(
 		const near = (d: number) => Math.max(0, 1 - d / sight);
 		// Don't turn at the last moment for an already unreachable item.
 		const reach = Math.abs(car.x - lane) * car.velocity * 0.31;
-		if (gate !== Infinity) cost += 6 + 49 * near(gate);
+
 		if (pad > reach) cost -= (car.turbo > 0.7 ? 3 : 17) * near(pad);
 		if (cube > reach) cost -= (car.charges < 3 ? 21 : 7) * near(cube);
 
-		let clear = gate;
+		let clear = Infinity;
+		let occluded = false;
 		for (const other of drivers) {
 			if (other === car || other.distance >= course.finish) continue;
 			const delta = other.distance - car.distance;
 			const gap =
 				delta - Math.round(delta / course.lapLength) * course.lapLength;
-			if (Math.abs(gap) > 75) continue;
+			if (gap < -24 || gap > sight) continue;
+			// A car can hide a barrier before we see it, not erase one already seen.
+			if (Number.isFinite(gate) && gap > 1 && gap < gate - 3) {
+				const rayX = car.x + (lane - car.x) * (gap / gate);
+				if (Math.abs(other.x - rayX) < 0.48) occluded = true;
+			}
 			const closing = car.velocity - other.velocity;
 			const predicted = gap - 0.7 * closing;
 			if (
@@ -129,7 +153,9 @@ export function opponentInput(
 			)
 				cost -= 5; // Hold a contested shoulder on the same line; contact is resolved by the solver, never injected.
 			const inPath = Math.abs(other.x - lane) < 0.63;
-			const entering = other.lane === lane && Math.abs(other.x - lane) < 1.05;
+			// Extrapolate visible lateral motion, not the driver's private target lane.
+			const projectedX = other.x + bound(0.28 * other.sideSpeed, -0.65, 0.65);
+			const entering = Math.abs(projectedX - lane) < 0.63;
 			if (!inPath && !entering) continue;
 			if (
 				changing &&
@@ -148,6 +174,12 @@ export function opponentInput(
 				cost -= brain.profile === "defensive" ? 4.5 : 1;
 			}
 		}
+		const station = car.distance + gate;
+		if (Number.isFinite(gate) && (!occluded || seen[lane + 1] === station)) {
+			seen[lane + 1] = station;
+			cost += 6 + 49 * near(gate);
+			clear = Math.min(clear, gate);
+		}
 		if (cost < bestCost) {
 			best = lane;
 			bestCost = cost;
@@ -157,11 +189,14 @@ export function opponentInput(
 	const direction = Math.sign(best - car.lane) as -1 | 0 | 1;
 	const committed = !direction && Math.abs(car.x - best) < 0.35;
 	const lastStraight = course.finish - car.distance < 84;
-	const refillSoon = nearest(course.pickups, best, car.distance, 65) < 65;
+	const refillSoon = Number.isFinite(
+		nearest(course.pickups, best, car.distance, sight),
+	);
 	const canSpend =
 		car.charges > t.reserve || usefulPass || lastStraight || refillSoon;
-	// Wait for the pass to open: never gain boost by a velocity write.
-	return {
+	// The physical scene may change between seeing a gap and pressing the button.
+	brain.pending = {
+		at: car.seconds + t.reaction * (0.55 + 0.2 * jitter),
 		steer: direction,
 		boost:
 			car.charges > 0 &&
@@ -171,4 +206,5 @@ export function opponentInput(
 			canSpend &&
 			boostGap > 32 / t.pass,
 	};
+	return null;
 }
