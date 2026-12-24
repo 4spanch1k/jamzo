@@ -1,0 +1,196 @@
+{
+  "browser": "158.0.8127.0",
+  "sampleRate": 24000,
+  "duration": 4.5,
+  "transport": "local HTTP into OfflineAudioContext",
+  "records": {
+    "blue": {
+      "idle": {
+        "rms": 0.06225,
+        "peak": 0.29715,
+        "maxStep": 0.0718
+      },
+      "accel": {
+        "rms": 0.07296,
+        "peak": 0.25131,
+        "maxStep": 0.08686
+      },
+      "shift": {
+        "rms": 0.08193,
+        "peak": 0.30188,
+        "maxStep": 0.10658
+      },
+      "boost": {
+        "rms": 0.08553,
+        "peak": 0.2853,
+        "maxStep": 0.09121
+      },
+      "lift": {
+        "rms": 0.07128,
+        "peak": 0.26278,
+        "maxStep": 0.16889
+      },
+      "quiet": {
+        "rms": 0,
+        "peak": 0,
+        "maxStep": 0
+      },
+      "restart": {
+        "rms": 0.0659,
+        "peak": 0.2635,
+        "maxStep": 0.06485
+      },
+      "disposed": {
+        "rms": 0,
+        "peak": 0,
+        "maxStep": 0
+      },
+      "whole": {
+        "rms": 0.06435,
+        "peak": 0.32551,
+        "maxStep": 0.31786
+      }
+    },
+    "green": {
+      "idle": {
+        "rms": 0.05551,
+        "peak": 0.25693,
+        "maxStep": 0.03505
+      },
+      "accel": {
+        "rms": 0.07373,
+        "peak": 0.29544,
+        "maxStep": 0.0415
+      },
+      "shift": {
+        "rms": 0.08297,
+        "peak": 0.2556,
+        "maxStep": 0.06419
+      },
+      "boost": {
+        "rms": 0.08254,
+        "peak": 0.29463,
+        "maxStep": 0.09817
+      },
+      "lift": {
+        "rms": 0.07239,
+        "peak": 0.23394,
+        "maxStep": 0.1543
+      },
+      "quiet": {
+        "rms": 0,
+        "peak": 0,
+        "maxStep": 0
+      },
+      "restart": {
+        "rms": 0.0579,
+        "peak": 0.24739,
+        "maxStep": 0.03435
+      },
+      "disposed": {
+        "rms": 0,
+        "peak": 0,
+        "maxStep": 0
+      },
+      "whole": {
+        "rms": 0.06427,
+        "peak": 0.31047,
+        "maxStep": 0.27518
+      }
+    },
+    "red": {
+      "idle": {
+        "rms": 0.06205,
+        "peak": 0.18764,
+        "maxStep": 0.03557
+      },
+      "accel": {
+        "rms": 0.08584,
+        "peak": 0.31543,
+        "maxStep": 0.10952
+      },
+      "shift": {
+        "rms": 0.0926,
+        "peak": 0.35739,
+        "maxStep": 0.13176
+      },
+      "boost": {
+        "rms": 0.09382,
+        "peak": 0.42871,
+        "maxStep": 0.23993
+      },
+      "lift": {
+        "rms": 0.07868,
+        "peak": 0.28921,
+        "maxStep": 0.15397
+      },
+      "quiet": {
+        "rms": 0,
+        "peak": 0,
+        "maxStep": 0
+      },
+      "restart": {
+        "rms": 0.06495,
+        "peak": 0.20335,
+        "maxStep": 0.05029
+      },
+      "disposed": {
+        "rms": 0,
+        "peak": 0,
+        "maxStep": 0
+      },
+      "whole": {
+        "rms": 0.0721,
+        "peak": 0.42871,
+        "maxStep": 0.28339
+      }
+    },
+    "yellow": {
+      "idle": {
+        "rms": 0.0608,
+        "peak": 0.1865,
+        "maxStep": 0.01464
+      },
+      "accel": {
+        "rms": 0.08114,
+        "peak": 0.28616,
+        "maxStep": 0.04834
+      },
+      "shift": {
+        "rms": 0.09303,
+        "peak": 0.35324,
+        "maxStep": 0.0651
+      },
+      "boost": {
+        "rms": 0.09267,
+        "peak": 0.33047,
+        "maxStep": 0.06064
+      },
+      "lift": {
+        "rms": 0.07795,
+        "peak": 0.29366,
+        "maxStep": 0.15383
+      },
+      "quiet": {
+        "rms": 0,
+        "peak": 0,
+        "maxStep": 0
+      },
+      "restart": {
+        "rms": 0.04885,
+        "peak": 0.17364,
+        "maxStep": 0.01262
+      },
+      "disposed": {
+        "rms": 0,
+        "peak": 0,
+        "maxStep": 0
+      },
+      "whole": {
+        "rms": 0.07257,
+        "peak": 0.36863,
+        "maxStep": 0.28377
+      }
+    }
+  }
+}
