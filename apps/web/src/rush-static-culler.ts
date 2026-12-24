@@ -1,10 +1,10 @@
 import {
 	Box3,
-	Camera,
+	type Camera,
 	DynamicDrawUsage,
 	Frustum,
 	InstancedBufferAttribute,
-	InstancedMesh,
+	type InstancedMesh,
 	Matrix4,
 } from "three";
 
