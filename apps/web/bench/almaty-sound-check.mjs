@@ -1,6 +1,6 @@
 // Native browser/real production playback modules. Synthetic telemetry deliberately
 // isolates gain, peaks and lifecycle; this is not an in-game recording or FPS benchmark.
-import {chromium} from '@playwright/test';import {build} from 'esbuild';
+import {chromium,webkit} from '@playwright/test';import {build} from 'esbuild';
 import {createServer} from 'node:http';import {readFile,writeFile,mkdir} from 'node:fs/promises';
 import {resolve,dirname,sep} from 'node:path';import assert from 'node:assert/strict';
 const root=resolve('apps/web/public'), bundle=await build({stdin:{contents:'export * from "./apps/web/src/rush-live-mix"; export * from "./apps/web/src/rush-mix-levels"',resolveDir:process.cwd()},bundle:true,write:false,globalName:'rushProbe',format:'iife'});
@@ -9,7 +9,7 @@ const server=createServer(async(req,res)=>{const path=new URL(req.url,"http://lo
  const file=resolve(root,'.'+path);if(!file.startsWith(root+sep)){res.writeHead(400);return res.end()}
  try{res.end(await readFile(file))}catch{res.writeHead(404);res.end()}});
 await new Promise(ok=>server.listen(0,'127.0.0.1',ok));
-try{const b=await chromium.launch({executablePath:process.env.CHROMIUM||undefined});try{
+try{const b=process.env.BROWSER==="webkit"?await webkit.launch({executablePath:process.env.WEBKIT||undefined}):await chromium.launch({executablePath:process.env.CHROMIUM||undefined});try{
  const p=await b.newPage();await p.goto('http://127.0.0.1:'+server.address().port);await p.addScriptTag({url:'/probe.js'});
  await p.evaluate(()=>{document.querySelector('button').onclick=async()=>{try{
   const ctx=new AudioContext();await ctx.resume();

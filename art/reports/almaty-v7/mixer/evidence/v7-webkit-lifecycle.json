@@ -1,0 +1,19 @@
+{
+  "sink": 1,
+  "uniqueAssets": 43,
+  "maxFetchPerAsset": 1,
+  "idleSources": 0,
+  "pre": 0,
+  "runPeak": 0.1506834179162979,
+  "boostImpactPeak": 0.3838438093662262,
+  "mutedPeak": 0,
+  "restoredPeak": 0.16674262285232544,
+  "afterFinish": 0,
+  "finishedPeak": 0,
+  "restartPeak": 0.15309731662273407,
+  "afterDispose": 0,
+  "disposePeak": 0,
+  "created": 62,
+  "maxLive": 39,
+  "repeatsCreated": 0
+}

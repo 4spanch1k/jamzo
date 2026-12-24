@@ -4,7 +4,7 @@ import { TimingTower, DashTelemetry, RaceNotices, RushPodium } from "../rush-rac
 import { RaceCourse, RushMark } from "../rush-broadcast";
 import { chaseSlot, finishGrid } from "../rush-spectator";
 import { RushMinimap } from "../rush-minimap";
-import { tyreScrub } from "../rush-driving-feedback";
+import { heardPose } from "../rush-room-audio";
 import { RushAudio } from "../rush-audio";
 import { Circuit } from "../rush-scene";
 import { interpolateRace } from "../../../../games/almaty-rush/src/presentation";
@@ -127,11 +127,9 @@ export default function AlmatyRushRoomScene({ room, language }: GameSceneProps) 
           <div className="rush-field"><span>{t.crew}: <b>{standings.reduce((n,car)=>n+car.crew,0)}</b></span></div>
           <RushAudio language={language} frame={{mode:"event",cars:slots.flatMap((car,i)=>{
             if(!car||!car.crew)return [];
-            return [{team:car.team, x:car.x, distance:car.distance, speed:car.speed, longAccel:car.longAccel,
-              turbo:car.turbo, scrub:tyreScrub({...car,velocity:car.speed}), hits:car.hits, lastBarrier:car.lastBarrier,
-              barrierEntrySpeed:"barrierEntrySpeed" in car?Number(car.barrierEntrySpeed):0,
-              lastPad:"lastPad" in car?Number(car.lastPad):-1,barrierHitAt:"barrierHitAt" in car?Number(car.barrierHitAt):-1,
-              pickupCount:car.collected.length, contact:car.lastContact, lap:car.lap, seconds:snapshot.elapsedMs/1000,
+            const pose=i===0?visual:visual.rivals[i-1];
+            if(!pose)return [];
+            return [{team:car.team, ...heardPose(pose,visual.seconds), lap:car.lap,
               countdown, finished:snapshot.complete||car.status==="finished", racing:active&&!snapshot.complete&&!countdown&&car.status==="racing", subject:i, won:car.place===1&&car.finishTime!==null, focus:i===focusSlot}];
           })}} />
         </div>

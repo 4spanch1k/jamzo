@@ -61,7 +61,7 @@ function store(key: string, value: string) {
 		/* private browsing/quota */
 	}
 }
-const enabledKey = settingsKey + ".on";
+const enabledKey = `${settingsKey}.on`;
 export function RushAudio({
 	frame,
 	language,
@@ -237,7 +237,7 @@ export function RushAudio({
 							</label>
 							<input
 								type="checkbox"
-								aria-label={text[9] + ": " + text[2 + i]}
+								aria-label={`${text[9]}: ${text[2 + i]}`}
 								title={text[9]}
 								checked={levels[k].muted}
 								onChange={(e) =>

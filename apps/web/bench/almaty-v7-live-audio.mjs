@@ -9,11 +9,11 @@ if(!['localhost','127.0.0.1','[::1]'].includes(origin.hostname)) throw Error('Us
 const out=resolve(process.env.OUT||'test-results/v7-audio'); await mkdir(join(out,'frames'),{recursive:true});
 const b=await chromium.launch({executablePath:process.env.CHROMIUM||undefined,args:process.env.SOFTWARE==='1'?['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']:[]});
 try{
- const p=await b.newPage({viewport:{width:640,height:360},deviceScaleFactor:1});const errors=[];p.on('pageerror',e=>errors.push(e.message));
+ const dpr=Number(process.env.DPR||1);const p=await b.newPage({viewport:{width:640,height:360},deviceScaleFactor:dpr});const errors=[];p.on('pageerror',e=>errors.push(e.message));
  await p.addInitScript(()=>{
   let node, start, recorder, meter;const chunks=[],telemetry=[];let last=-1;
   window.addEventListener('jamzo-audio-frame',({detail})=>{const c=detail.cars[0];if(!c||Math.abs(last-c.seconds)<.02&&!c.finished)return;last=c.seconds;
-   telemetry.push({wall:Date.now()/1000,seconds:c.seconds,cars:detail.cars.map(({team,distance,speed,hits,lastBarrier,barrierEntrySpeed,turbo})=>({team,distance,speed,hits,lastBarrier,barrierEntrySpeed,turbo}))})});const connect=AudioNode.prototype.connect;
+   telemetry.push({wall:Date.now()/1000,seconds:c.seconds,cars:detail.cars.map(({team,distance,speed,hits,lastBarrier,barrierEntrySpeed,barrierHitAt,turbo})=>({team,distance,speed,hits,lastBarrier,barrierEntrySpeed,barrierHitAt,turbo}))})});const connect=AudioNode.prototype.connect;
   AudioNode.prototype.connect=function(target,...args){if(target===this.context.destination){
    node??=this.context.createMediaStreamDestination(); meter??=this.context.createAnalyser();
    connect.call(this,node);connect.call(this,meter);
@@ -46,7 +46,7 @@ try{
  await writeFile(join(out,'frames','record.ffconcat'),lines.join('\n')+'\n');
  const lead=Math.max(0,source[0].metadata.timestamp-start);
  execFileSync('ffmpeg',['-hide_banner','-loglevel','error','-y','-f','concat','-safe','0','-i',join(out,'frames','record.ffconcat'),'-ss',String(lead),'-i',join(out,'mix.webm'),'-map','0:v','-map','1:a','-fps_mode','vfr','-c:v','libx264','-preset','fast','-pix_fmt','yuv420p','-c:a','aac','-b:a','144k','-movflags','+faststart',join(out,'race.mp4')]);
- const report={source:'Live production /rush with normal keyboard input. Compositor capture + simultaneous tap of final WebAudio speaker mix; no overdub.',hardware:await p.evaluate(()=>{const gl=document.querySelector('canvas')?.getContext('webgl2');const e=gl?.getExtension('WEBGL_debug_renderer_info');return e?gl.getParameter(e.UNMASKED_RENDERER_WEBGL):null}),viewport:[640,360],phase:await p.locator('.rush-page').getAttribute('data-phase'),station:await p.locator('.rush-page').getAttribute('data-station'),wallSeconds:end-start,audioLeadTrim:lead,frames:source.length,telemetrySamples:rows.length,initialGap:source[0].metadata.timestamp-start,tailGap:end-source.at(-1).metadata.timestamp,maxFrameGap:Math.max(...source.slice(1).map((f,i)=>f.metadata.timestamp-source[i].metadata.timestamp)),errors};
+ const report={source:'Live production /rush with normal keyboard input. Compositor capture + simultaneous tap of final WebAudio speaker mix; no overdub.',hardware:await p.evaluate(()=>{const gl=document.querySelector('canvas')?.getContext('webgl2');const e=gl?.getExtension('WEBGL_debug_renderer_info');return e?gl.getParameter(e.UNMASKED_RENDERER_WEBGL):null}),viewport:[640,360],deviceScaleFactor:dpr,drawingBuffer:await p.evaluate(()=>{const gl=document.querySelector("canvas")?.getContext("webgl2");return gl?[gl.drawingBufferWidth,gl.drawingBufferHeight]:null}),phase:await p.locator('.rush-page').getAttribute('data-phase'),station:await p.locator('.rush-page').getAttribute('data-station'),wallSeconds:end-start,audioLeadTrim:lead,frames:source.length,telemetrySamples:rows.length,initialGap:source[0].metadata.timestamp-start,tailGap:end-source.at(-1).metadata.timestamp,maxFrameGap:Math.max(...source.slice(1).map((f,i)=>f.metadata.timestamp-source[i].metadata.timestamp)),errors};
  await writeFile(join(out,'frame-times.json'),JSON.stringify(source.map(f=>f.metadata.timestamp-start)));
  await writeFile(join(out,'capture.json'),JSON.stringify(report,null,2));console.log(report);if(errors.length)process.exitCode=1;
 }finally{await b.close()}
