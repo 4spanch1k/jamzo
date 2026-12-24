@@ -1,0 +1,19 @@
+# Almaty Rush: recorded sound-effect credits
+
+These are separate third-party sound recordings, **not** a music track. JAMZO edits are mono downmixes, cuts, high/low-pass filters, level changes, short fades and, where appropriate, loop-edge crossfades. The modified clips retain the licenses listed below. No endorsement is implied. No paid pack, generated melody, external request or account is required at runtime.
+
+| Shipped files | Source, credit and license |
+| --- | --- |
+| plastic-a, plastic-b, rattle | [Plastic tube (0628)](https://bigsoundbank.com/plastic-tube-s0628.html), cecilegatina, [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Studio recording of a falling plastic tube, cut into strike and bounce elements. |
+| body-a, body-b, body-c | Stunt Rally data/sounds/crash/02.wav, 03.wav, 04.wav. Metal recordings by [Halleck](https://freesound.org/people/Halleck/); crash pack also credits [sagetyrtle](https://freesound.org/people/sagetyrtle/sounds/40158/) (CC0). Stunt Rally edits and JAMZO cuts distributed under [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/). |
+| scrape, rail | Stunt Rally data/sounds/crash/scrap.wav, screech.wav: Halleck, [metal roll cage hits heavy](https://freesound.org/people/Halleck/sounds/121669/), [metal screech and scraping](https://freesound.org/people/Halleck/sounds/121677/), [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/). |
+| barrier-a, barrier-b, barrier-c | SuperTuxKart crash.ogg, crash2.ogg, crash3.ogg, © 2017 [The Audio Monkey](https://theaudiomonkey.co.uk/), [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Used as a heavy chassis crunch, not as the principal plastic sound. |
+| rail-hit, checkpoint, final-lap | SuperTuxKart metal_clang.ogg. © 2008 dADDoiT, © 2009 Mike Koenig, © 2012 Marianne “Auria” Gagnon, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). Different excerpts of recorded metal. |
+| tyres | SuperTuxKart skid.ogg: © 2009 Tom “audible-edge” Haigh, © 2012 Iwan “qubodup” Gabovitch, [tire squeal loop](https://opengameart.org/content/car-tire-squeal-skid-loop), [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). |
+| air | 0 A.D. ambient/weather/wind_11.ogg; © 2009 [Wildfire Games](https://www.wildfiregames.com/). Original and adapted wind loop [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/). |
+| nitro, nitro-bed, nitro-tail, pad | SuperTuxKart nitro.ogg, © 2012 [Nic3_one](https://freesound.org/people/Nic3_one/sounds/166542/), minor edits © 2015 Marianne “Auria” Gagnon, [CC0](https://creativecommons.org/publicdomain/zero/1.0/). Separate onset, sustain, release and filtered pad accent. |
+| pickup | SuperTuxKart plopp.ogg, © 2015 [pacomav](https://freesound.org/people/pacomav/sounds/273792/), [CC0](https://creativecommons.org/publicdomain/zero/1.0/). |
+| tick, go, finish | SuperTuxKart pre_start_race.ogg and start_race.ogg, © 2008–2010 Ulrich Metzner and © 2010–2011 Iwan “qubodup” Gabovitch, [race start beeps](https://opengameart.org/content/race-start-beeps), [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/). Individual recorded marshal signals, not the STK finish fanfare. |
+| crowd | SuperTuxKart gp_end.ogg: © 2009 Mike Koenig, [10 Second Applause](https://soundbible.com/989-10-Second-Applause.html), [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). |
+
+Source manifests: [SuperTuxKart](https://svn.code.sf.net/p/supertuxkart/code/stk-assets/sfx/licenses.txt), [Stunt Rally](https://github.com/stuntrally/stuntrally/blob/9a7efa5aea7f792f88220d75a6e0d9e22c8ea6e6/data/sounds/_crash.txt), [0 A.D.](https://github.com/0ad/0ad/blob/61a3b9507d974084e6badb88a0826bd89a6d5b8b/binaries/data/mods/public/audio/LICENSE.txt). Original file names, unmodified source hashes and release hashes are in manifest.json. The reproducible edit recipe is under art/reports/almaty-v7/sfx/prepare-samples.py in the JAMZO repository.
