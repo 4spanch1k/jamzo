@@ -225,3 +225,13 @@ V7 integrated specialist code, 2026-12-24:
 - Preliminary integrated Chromium tests: full `pnpm check` 267 tests and production builds; five browser cases pass (audio, all-team barriers, QR four touch clients/reconnect/full race, two solo). Final exact runtime QA and portable archive pending; do not conflate previous capture with hardware FPS.
 
 V7 final runtime `8df65008ed2d3a1a7906a544e542c2ccef73c84d` verified exact tree `3c304c2169b8d5e120e7438d6aeacc9423e92ea1`: 275/275 tests, 5/5 actual Chromium production browser cases including decoded QR/four touch users/reconnect and all-team barriers; Linux WebKit/WPE native + production audio passed on mixer branch. The recorded solo full race/sound, A/B clips, four engine WAVs, three bot hits and overtaking clip were delivered. Runtime ZIP 9,115,508 bytes SHA-256 `283b4f5b811fe394de41716c5c32a4c020257d2eb700275ef8cc5a906e022e9f`; fresh extraction 1,045 manifest files checked, real server/join/asset smoke. Six specialist branches verified: engine 6086cdef; profiles 82d80d3; SFX f09c326; fair a1249ca; bots 77b1a1d; mixer d2bd3c5. Final evidence merge is reports and optional bench scripts only, same production code/assets as 8df65008. `art/reports/almaty-v7/README.md` is the final acceptance report; `benchmark/summary.json` paired software measurement (720p 1.319→1.127 FPS, 1080p .729→.867). No hardware or Apple Safari claim. Main/develop retained; no deploy.
+
+## Almaty Rush V7 — Mac frame-time investigation (2026-12-24)
+
+User observed 40–50 FPS on Mac. Freeze V7 at `f4f85cfe6cc56d6fd17345a00f469f4d2cdf0d9d` (runtime `8df65008ed2d3a1a7906a544e542c2ccef73c84d`). Work on `performance/almaty-v7-fps`, preserving V7, develop, main, other games, racing rules and audio assets.
+
+- Separate investigations: `performance/almaty-v7-audio`, `performance/almaty-v7-render`, `performance/almaty-v7-cpu`, `performance/almaty-v7-qa`.
+- Baseline production check passed 275 tests; building and packaging a portable archive verified startup and local asset serving.
+- Actual Apple M4 hardware (ANGLE Metal, isolated Chromium) initially sustained 60 FPS at 2304×1440 with audio both off and on on the 199–650 m section. This does not reproduce the reported issue in the user's original browser/compositor. Full-lap/native and exact before/after measurement remain required.
+- Known control gap: existing adaptive quality responds to >36 ms (under 28 FPS), missing sustained 40–50 FPS. Investigate adaptive response separately from fixed-buffer render optimization. Do not claim a measured pixel-for-pixel speedup from resolution reduction.
+- Remote evidence and accepted runtime integration checkpoints will be linked below.
