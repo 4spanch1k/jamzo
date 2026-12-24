@@ -3,6 +3,7 @@ import { slotBoosting, jetEnvelope } from "./rush-nitro";
 import { neonContactPatch, exhaustTints } from "./rush-neon";
 import { addEnergyOptics } from "./rush-energy-optics";
 import { installCityHorizon } from "./rush-city-horizon";
+import { gateWidth, gateDepth } from "../../../games/almaty-rush/src/barrier";
 import { createContactVfx, type ContactState } from "./rush-contact-vfx";
 import { facadeProbe } from "./rush-facade-probe";
 import { rushDiagnosticEnabled } from "./rush-diagnostics";
@@ -29,6 +30,7 @@ import { addRushHeroCity,heroCitySites } from "./rush-hero-city";
 import { addRushWayfinding } from "./rush-wayfinding";
 import {
 	gates,
+	impactSeconds,
 	lapCount,
 	lapLength,
 	pads,
@@ -633,6 +635,7 @@ function buildScenery(scene: T.Scene, redraw: () => void) {
 		feet: T.Matrix4[] = [],
 		stripes: T.Matrix4[] = [],
 		cones: T.Matrix4[] = [];
+	const gateFrames: T.Matrix4[] = [];
 	const local = new T.Object3D(),
 		gateHolder = new T.Object3D();
 	const gatePart = (
@@ -653,7 +656,8 @@ function buildScenery(scene: T.Scene, redraw: () => void) {
 	for (const gate of gates.filter(({ distance }) => distance < lapLength)) {
 		place(gateHolder, gate.distance, gate.lane * 4.3);
 		gateHolder.updateMatrix();
-		barricades.push(gatePart(0, 0.56, 0, 2.35, 0.93, 0.52));
+		gateFrames.push(gateHolder.matrix.clone());
+		barricades.push(gatePart(0, 0.56, 0, gateWidth, 0.93, gateDepth));
 		for (const x of [-0.7, 0, 0.7])
 			stripes.push(gatePart(x, 0.56, 0.27, 0.24, 0.8, 0.045, 0.32));
 		for (const x of [-0.9, 0.9])
@@ -663,8 +667,32 @@ function buildScenery(scene: T.Scene, redraw: () => void) {
 			feet.push(gatePart(x, 0.06, 0.12, 0.64, 0.12, 0.64));
 		}
 	}
-	instances(scene, box, barrier, barricades);
-	instances(scene, box, warm, stripes);
+	const boards = instances(scene, box, barrier, barricades);
+	const gatePaint = instances(scene, box, warm, stripes);
+	const inverseFrames = gateFrames.map(frame => frame.clone().invert());
+	const angles = new Float32Array(gateFrames.length);
+	const transform = new T.Matrix4(), hinge = new T.Matrix4(), gateMatrix = new T.Matrix4();
+	function flexGates(race: Race, present: readonly boolean[] | undefined) {
+		for (let g = 0; g < gateFrames.length; g++) {
+			let angle = 0;
+			for (let i = 0; i <= race.rivals.length; i++) {
+				const driver = i === 0 ? race : race.rivals[i-1];
+				if (present?.[i] === false || driver.lastBarrier < 0 ||
+					driver.lastBarrier % gateFrames.length !== g || driver.impact <= 0) continue;
+				const age = impactSeconds - driver.impact;
+				const pulse = Math.min(1, age / .075) * Math.max(0, 1 - age / .48) ** 2;
+				angle = Math.max(angle, pulse * Math.min(1, driver.barrierEntrySpeed/30) * .95);
+			}
+			if (Math.abs(angle - angles[g]) < 0.001) continue;
+			angles[g] = angle;
+			// The board yields but never disappears: the weighted base and cones
+			// stay put. No extra meshes, dynamic shadows, or particle allocations.
+			transform.copy(gateFrames[g]).multiply(hinge.makeRotationX(-angle)).multiply(inverseFrames[g]);
+			boards.setMatrixAt(g,gateMatrix.multiplyMatrices(transform,barricades[g]));
+			for(let j=g*3; j<g*3+3; j++) gatePaint.setMatrixAt(j,gateMatrix.multiplyMatrices(transform,stripes[j]));
+			boards.instanceMatrix.needsUpdate = gatePaint.instanceMatrix.needsUpdate = true;
+		}
+	}
 	instances(scene, box, black, feet);
 	instances(scene, coneGeo, barrier, cones);
 
@@ -743,7 +771,7 @@ function buildScenery(scene: T.Scene, redraw: () => void) {
 		scene.add(holder);
 		return { holder, ornament, distance: p.distance };
 	});
-	return { items, boostPads, sampleTyres, energy: addEnergyOptics(scene, place, districtRoad instanceof T.MeshStandardMaterial ? districtRoad.normalMap : null) };
+	return { items, boostPads, sampleTyres, flexGates, energy: addEnergyOptics(scene, place, districtRoad instanceof T.MeshStandardMaterial ? districtRoad.normalMap : null) };
 }
 
 export function Circuit({
@@ -843,7 +871,7 @@ export function Circuit({
 				needsDraw = true;
 			}
 		});
-		const { items, boostPads, sampleTyres, energy } = buildScenery(scene, () => {
+		const { items, boostPads, sampleTyres, flexGates, energy } = buildScenery(scene, () => {
 			if (!disposed) needsDraw = true;
 		});
 		const cars = [0x167eff, 0xd62a45, 0xf3b839, 0x12a973].map(sportsCar);
@@ -979,6 +1007,7 @@ export function Circuit({
 			if (r !== last || needsDraw || effectsChanged || cameraSettling) {
 				last = r;
 				needsDraw = false;
+				flexGates(r, active);
 				for (let i = 0; i < cars.length; i++) {
 					const driver = i === 0 ? r : r.rivals[i - 1], v = cars[i];
 					if (!driver || !v.car.visible) continue;
@@ -989,7 +1018,7 @@ export function Circuit({
 					v.car.rotateY(chassisSteering(driver));
 					v.car.updateMatrix();
 					sampleTyres(driver.distance, v.car.matrix, v.inputs.contacts);
-					const contact = liveContacts.current?.[i] ?? (i === 0 ? r : undefined);
+					const contact = liveContacts.current?.[i] ?? driver;
 					const p = v.solve(driver, r.seconds, roadYaw, contact?.impact, v.inputs.contacts, rawBoost[i], contact?.lastContact ?? driver.lastContact);
 					drawSkid(i, driver, r.seconds);
 					v.chassis.position.y = p.heave;
@@ -1055,15 +1084,15 @@ export function Circuit({
 					camera, r, liveFocus.current, active, now,
 					rawBoost[liveFocus.current] === true,
 					motionPreference.matches,
-					liveContacts.current?.[liveFocus.current]?.impact,
+					liveContacts.current?.[liveFocus.current]?.impact ?? subject.impact,
 					liveContacts.current?.[liveFocus.current]?.lastContact ?? (liveFocus.current === 0 ? r.lastContact : r.rivals[liveFocus.current - 1]?.lastContact),
 				);
 				contacts.begin();
 				wakes.begin();
 				for (let i = 0; i < cars.length; i++) {
 					wakes.car(i,r.seconds,rawBoost[i],cars[i].car,cars[i].car.visible && !motionPreference.matches);
-					const state = liveContacts.current?.[i] ?? (i === 0 ? r : undefined);
 					const driver = i === 0 ? r : r.rivals[i - 1];
+					const state = liveContacts.current?.[i] ?? driver;
 					if (!driver || !cars[i].car.visible) continue;
 					contacts.tyres(i, r.seconds, tyreScrub(driver), cars[i].car, camera, motionPreference.matches);
 					contacts.exhaust(i, r.seconds, rawBoost[i], cars[i].car, camera, motionPreference.matches);

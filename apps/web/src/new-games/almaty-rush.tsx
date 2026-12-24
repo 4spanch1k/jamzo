@@ -25,7 +25,8 @@ function driverView(car: AlmatyCarView) {
     distance: car.distance, x: car.x, lane: car.lane, velocity: car.speed,
     lastContact: car.lastContact,
     turbo:car.turbo, hits:car.hits, impact:car.impact, impactSide:car.impactSide, lastBarrier:car.lastBarrier,
-    pickupFlash:car.pickupFlash, collected:car.collected,
+    barrierEntrySpeed:car.barrierEntrySpeed, barrierHitAt:car.barrierHitAt,
+    lastPad:car.lastPad, pickupFlash:car.pickupFlash, collected:car.collected,
     sideSpeed: car.sideSpeed, bodyYaw: car.bodyYaw, yawRate: car.yawRate,
     steerAngle: car.steerAngle, slipAngle: car.slipAngle, longAccel: car.longAccel,
   };
@@ -106,7 +107,6 @@ export default function AlmatyRushRoomScene({ room, language }: GameSceneProps) 
     <div style={{ position: "relative", aspectRatio: "16 / 9", overflow: "hidden", borderRadius: 12 }}>
       <Circuit race={visual} failed={failed} onFailed={setFailed} unavailable={t.no3d} label={t.track}
         focusSlot={focusSlot} focusPickups={slots[focusSlot]?.collected}
-        contactStates={slots}
         present={slots.map((car) => !!car && visibleCars.includes(car))}
         boosting={slots.map((car) => !!car && car.turbo > 0)} />
       <div className="rush-overlay">

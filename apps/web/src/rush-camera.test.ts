@@ -380,6 +380,9 @@ describe("Physics V3 chase", () => {
 				cam = new PerspectiveCamera(45, 16 / 9),
 				rig = createRaceCamera(route);
 			r.distance = m - 15;
+			// This measures steering in isolation. At 189 m the centre lane
+			// contains a real barrier and its lateral impulse/camera recoil.
+			if (m === 190) r.x = r.lane = 1;
 			r.velocity = 30;
 			let priorX = 0;
 			for (let i = 0; i <= 31; i++) {
@@ -390,6 +393,7 @@ describe("Physics V3 chase", () => {
 				p.y += 0.8;
 				const x = p.project(cam).x;
 				if (i === 30) {
+					expect(r.hits).toBe(0);
 					priorX = x;
 					steer(r, side);
 				}

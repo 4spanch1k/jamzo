@@ -34,8 +34,11 @@ export interface AlmatyCarView extends Motion {
 	turbo: number;
 	impact: number;
 	lastBarrier: number;
+	barrierEntrySpeed: number;
+	barrierHitAt: number;
 	impactSide: -1 | 1;
 	collected: number[];
+	lastPad: number;
 	pickupFlash: number;
 	lapTimes: number[];
 	lap: number;
@@ -217,9 +220,12 @@ function createRound(players: readonly Participant[], startAt = Date.now(), drif
 						turbo: race.turbo,
 						impact: race.impact,
 						lastBarrier: race.lastBarrier,
+						barrierEntrySpeed: race.barrierEntrySpeed,
+						barrierHitAt: race.barrierHitAt,
 						...(race.lastContact && { lastContact: { ...race.lastContact } }),
 						impactSide: race.impactSide,
 						collected: [...race.collected],
+						lastPad: race.lastPad,
 						pickupFlash: race.pickupFlash,
 						lapTimes: [...race.lapTimes],
 						lap: Math.max(1, lap(race)),
